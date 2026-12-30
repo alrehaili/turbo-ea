@@ -1,0 +1,281 @@
+﻿NORA relationship key,Source,Label,Target,Cardinality,An end is a hidden card type,Relationships stored (examined workspace),Recommendation,Finding,GovOrg relationship
+relAppSuccessor,Application,succeeds,Application,n:m,no,5,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-171 Application Depends On Application; REL-172 Application Accessible Through Application; REL-173 Application Replaces Application
+relAppToBC,Application,supports,BusinessCapability,n:m,no,98,Already supported by GovOrg,same relationship type,relAppToBC
+relAppToBeneficiary,Application,serves,Beneficiary,n:m,no,0,Already supported by GovOrg,same relationship type,relAppToBeneficiary
+relAppToBizCtx,Application,supports,BusinessContext,n:m,yes,9,Requires owner decision,an end has no card type in GovOrg,
+relAppToDataExchange,Application,exchanges via,DataExchange,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-143 Application Provides Technical Integration Interface; REL-167 Application Consumes Technical Integration Interface; REL-170 Technical Integration Interface Routed Through Application
+relAppToDataObj,Application,CRUD,DataObject,n:m,no,31,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-119 Application Uses Data Entity; REL-128 Application Produces Data Entity; REL-133 Data Entity Has Authoritative Source Application
+relAppToDataVault,Application,accesses,DataVault,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-130 Application Manages Data Vault; REL-131 Application Reads Data Vault; REL-132 Application Writes Data Vault
+relAppToITC,Application,uses,ITComponent,n:m,yes,28,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-232 Application Developed Using Technology Product; REL-233 Application Uses Technology Product
+relAppToInterface,Application,provides / consumes,Interface,n:m,no,62,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-143 Application Provides Technical Integration Interface; REL-167 Application Consumes Technical Integration Interface; REL-170 Technical Integration Interface Routed Through Application
+relAppToJourney,Application,supports,Journey,n:m,yes,4,Requires owner decision,no relationship between the two types,
+relAppToNetworkCircuit,Application,uses,NetworkCircuit,n:m,no,0,Requires owner decision,no relationship between the two types,
+relAppToPersona,Application,serves,Persona,n:m,no,5,Requires owner decision,no relationship between the two types,
+relBeneficiaryToPersona,Beneficiary,has personas,BeneficiaryPersona,n:m,yes,0,Already supported by GovOrg,one matching relationship,REL-100 Persona Represents Beneficiary
+relBizCtxToBC,BusinessContext,is associated with,BusinessCapability,n:m,yes,34,Requires owner decision,an end has no card type in GovOrg,
+relDataDictToTerm,DataDictionary,defines,DataTerm,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relDataExchangeToDO,DataExchange,carries,DataObject,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-168 Technical Integration Interface Receives Data Entity; REL-169 Technical Integration Interface Delivers Data Entity
+relDataObjToDataDomain,DataObject,belongs to domain,DataDomain,n:1,yes,0,Already supported by GovOrg,one matching relationship,REL-138 Data Domain Contains Data Entity
+relDataObjectSuccessor,DataObject,succeeds,DataObject,n:m,no,0,Requires owner decision,no relationship between the two types,
+relDataObjectToAttribute,DataObject,has attribute,DataAttribute,n:m,no,76,Already supported by GovOrg,one matching relationship,REL-106 Data Entity Contains Data Attribute
+relDataObjectToCapability,DataObject,supports,BusinessCapability,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-064 Business Capability Uses Data Entity
+relDataObjectToITC,DataObject,is stored in,ITComponent,n:m,yes,0,Requires owner decision,no relationship between the two types,
+relDataProductToBC,DataProduct,supports,BusinessCapability,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relDataProductToDataObj,DataProduct,exposes,DataObject,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relDataTermToAttribute,DataTerm,defines,DataAttribute,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relDataVaultToDomain,DataVault,contains,DataObject,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-107 Data Entity Stored In Data Vault; REL-134 Data Entity Has Authoritative Source Data Vault
+relDataVaultToLocation,DataVault,hosted at,Location,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relDatacenterToApp,Datacenter,hosts application,Application,n:m,no,0,Requires owner decision,no relationship between the two types,
+relDatacenterToLocation,Datacenter,located at,Location,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relDatacenterToProvider,Datacenter,operated by,Provider,n:m,yes,0,Already supported by GovOrg,one matching relationship,REL-202 Service Provider Provides Data Center
+relGovServiceToApp,GovService,supported by,Application,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-147 Application Automates Service; REL-174 Service Delivered Through Application; REL-730 Application Supports Service
+relGovServiceToBC,GovService,supports,BusinessCapability,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-062 Business Capability Enables Service
+relGovServiceToDO,GovService,uses,DataObject,n:m,no,0,Already supported by GovOrg,same relationship type,relGovServiceToDO
+relGovServiceToJourney,GovService,part of journey,BeneficiaryJourney,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-104 Beneficiary Journey Covers Service
+relGovServiceToPersona,GovService,serves,BeneficiaryPersona,n:m,yes,0,Already supported by GovOrg,one matching relationship,REL-726 Persona Uses Service
+relGovServiceToProcess,GovService,executes via,BusinessProcess,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-065 Service Provided Through Business Process
+relGovServiceToTemplate,GovService,implements,ModelTemplate,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-068 Service Uses Model/Template
+relITCSuccessor,ITComponent,succeeds,ITComponent,n:m,yes,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-245 Technology Product Depends On Technology Product; REL-246 Technology Product Replaces Technology Product
+relITCToPlatform,ITComponent,implements,Platform,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relITCToTechCat,ITComponent,belongs to,TechCategory,n:m,yes,17,Requires owner decision,an end has no card type in GovOrg,
+relITComponentToLocation,ITComponent,installed at,Location,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relInitiativeSuccessor,Initiative,succeeds,Initiative,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-028 Initiative Depends On Initiative; REL-029 Project Depends On Project
+relInitiativeToApp,Initiative,affects,Application,n:m,no,44,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-581 Project Uses Application; REL-681 Project Changes Application
+relInitiativeToBC,Initiative,improves,BusinessCapability,n:m,no,57,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-027 Initiative Enhances Business Capability; REL-689 Project Changes Business Capability
+relInitiativeToDataObj,Initiative,affects,DataObject,n:m,no,4,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-556 Project Uses Data Entity; REL-700 Project Changes Data Entity
+relInitiativeToITC,Initiative,affects,ITComponent,n:m,yes,9,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-656 Project Uses Technology Product; REL-719 Project Changes Technology Product
+relInitiativeToInterface,Initiative,affects,Interface,n:m,no,15,Already supported by GovOrg,one matching relationship,REL-684 Project Changes Technical Integration Interface
+relInitiativeToKPI,Initiative,improves,KPI,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-031 Initiative Measured By KPI; REL-032 Project Measured By KPI
+relInitiativeToObjective,Initiative,supports,Objective,n:m,no,35,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-019 Objective Achieved Through Initiative; REL-023 Project Supports Objective
+relInitiativeToPlatform,Initiative,affects,Platform,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relInterfaceSuccessor,Interface,succeeds,Interface,n:m,no,0,Requires owner decision,no relationship between the two types,
+relInterfaceToDataObj,Interface,transfers,DataObject,n:m,no,24,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-168 Technical Integration Interface Receives Data Entity; REL-169 Technical Integration Interface Delivers Data Entity
+relInterfaceToITC,Interface,uses,ITComponent,n:m,yes,6,Already supported by GovOrg,one matching relationship,REL-802 Technical Integration Interface Routed Through Technology Product
+relJourneyToCapability,Journey,maps to,BusinessCapability,n:m,yes,6,Requires owner decision,no relationship between the two types,
+relJourneyToChannel,BeneficiaryJourney,uses channel,Channel,n:m,no,0,Requires owner decision,an end has no card type in GovOrg,
+relJourneyToContext,Journey,manifests through,BusinessContext,n:m,yes,4,Requires owner decision,an end has no card type in GovOrg,
+relJourneyToGovService,BeneficiaryJourney,covers,GovService,n:m,no,0,Already supported by GovOrg,same relationship type,relJourneyToGovService
+relJourneyToImprovement,BeneficiaryJourney,has improvement,JourneyImprovement,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relJourneyToPersona,Journey,targets,Persona,n:m,yes,5,Already supported by GovOrg,one matching relationship,REL-101 Persona Owns Beneficiary Journey
+relKPIToBusinessProcess,KPI,measures,BusinessProcess,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-034 Business Process Measured By KPI
+relKPIToGovService,KPI,measures,GovService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-035 Service Measured By KPI
+relKPIToKPI,KPI,contributes to,KPI,n:m,no,0,Already supported by GovOrg,same relationship type,relKPIToKPI
+relKPIToOrgUnit,KPI,belongs to,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-007 Organizational Unit Owns KPI
+relMissionToMission,Mission,contributes to,Mission,n:m,no,0,Already supported by GovOrg,same relationship type,relMissionToMission
+relModelTemplateToActivity,ModelTemplate,is input or output of,Activity,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-727 Activity Uses Model/Template
+relNetworkCircuitToDatacenter,NetworkCircuit,connects,Datacenter,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-182 Data Center Hosts Network Link
+relNora2ActivityBusinessProcess,Activity,belongs to,BusinessProcess,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-078 Business Process Contains Activity
+relNora2ActivityPolicy,Activity,is governed through,Policy,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-084 Policy Governs Activity
+relNora2ActivityRole,Activity,is executed by,Role,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-076 Role Performs Activity
+relNora2ApplicationApplicationModule,Application,contains,ApplicationModule,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2ApplicationApplicationModule
+relNora2ApplicationBusinessProcess,Application,automates,BusinessProcess,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2ApplicationBusinessProcess
+relNora2ApplicationFunctionInterface,ApplicationFunction,exposes,Interface,1:n,no,0,Already supported by GovOrg,one matching relationship,REL-166 Technical Integration Interface Exposes Application Function
+relNora2ApplicationFunctionSecurityHardware,ApplicationFunction,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-308 Security Hardware Secures Application Function
+relNora2ApplicationFunctionSecurityService,ApplicationFunction,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-336 Security Service Secures Application Function
+relNora2ApplicationFunctionSecuritySoftware,ApplicationFunction,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-322 Security Software Secures Application Function
+relNora2ApplicationModuleApplicationFunction,ApplicationModule,contains,ApplicationFunction,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2ApplicationModuleApplicationFunction
+relNora2ApplicationModuleSecurityHardware,ApplicationModule,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-307 Security Hardware Secures Application Module
+relNora2ApplicationModuleSecurityService,ApplicationModule,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-335 Security Service Secures Application Module
+relNora2ApplicationModuleSecuritySoftware,ApplicationModule,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-321 Security Software Secures Application Module
+relNora2ApplicationOrganizationalUnit,Application,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-159 Organizational Unit Business Owner Of Application; REL-160 Organizational Unit Technical Owner Of Application; REL-161 Organizational Unit Uses Application; REL-162 Organizational Unit Develops Application; REL-164 Organizational Unit Maintains Application
+relNora2ApplicationRole,Application,is managed by,Role,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-145 Role Technically Manages Application
+relNora2ApplicationSecurityHardware,Application,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-306 Security Hardware Secures Application
+relNora2ApplicationSecurityService,Application,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-334 Security Service Secures Application
+relNora2ApplicationSecuritySoftware,Application,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-320 Security Software Secures Application
+relNora2BeneficiaryGovService,Beneficiary,benefits from,GovService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-067 Service Provided To Beneficiary
+relNora2BeneficiaryJourneyPersona,BeneficiaryJourney,belongs to,Persona,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-101 Persona Owns Beneficiary Journey
+relNora2BeneficiaryJourneyPhase,BeneficiaryJourney,contains,Phase,1:n,no,0,Already supported by GovOrg,one matching relationship,REL-102 Beneficiary Journey Includes Journey Phase
+relNora2BeneficiaryOrganizationalUnit,Beneficiary,interacts with,OrganizationalUnit,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2BeneficiaryOrganizationalUnit
+relNora2BeneficiaryServiceProvider,Beneficiary,interacts with,ServiceProvider,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2BeneficiaryServiceProvider
+relNora2BusinessCapabilityOrganizationalUnit,BusinessCapability,is achieved through,OrganizationalUnit,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-044 Organizational Unit Owns Business Capability; REL-050 Organizational Unit Operates Business Capability; REL-051 Organizational Unit Contributes To Business Capability
+relNora2BusinessCapabilityProcessesGroup,BusinessCapability,is implemented through,ProcessesGroup,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-061 Business Capability Realized Through Processes Group
+relNora2BusinessProcessActivity,BusinessProcess,is provided through,Activity,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-078 Business Process Contains Activity
+relNora2BusinessProcessModelTemplate,BusinessProcess,uses,ModelTemplate,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2BusinessProcessModelTemplate
+relNora2BusinessProcessPolicy,BusinessProcess,is governed through,Policy,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-083 Policy Governs Business Process
+relNora2BusinessProcessProcessesGroup,BusinessProcess,belongs to,ProcessesGroup,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-072 Processes Group Contains Business Process
+relNora2BusinessProcessProduct,BusinessProcess,produces,Product,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2BusinessProcessProduct
+relNora2BusinessProcessRole,BusinessProcess,is executed by,Role,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-075 Role Performs Business Process
+relNora2ContainerizationEngineSecurityHardware,ContainerizationEngine,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-300 Security Hardware Secures Containerization Engine
+relNora2ContainerizationEngineSecurityService,ContainerizationEngine,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-328 Security Service Secures Containerization Engine
+relNora2ContainerizationEngineSecuritySoftware,ContainerizationEngine,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-314 Security Software Secures Containerization Engine; REL-341 Security Software Runs On Containerization Engine
+relNora2DataObjectApplication,DataObject,is used in,Application,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-119 Application Uses Data Entity; REL-128 Application Produces Data Entity; REL-133 Data Entity Has Authoritative Source Application
+relNora2DataObjectDataVault,DataObject,is stored in,DataVault,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-107 Data Entity Stored In Data Vault; REL-134 Data Entity Has Authoritative Source Data Vault
+relNora2DataObjectOrganizationalUnit,DataObject,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-049 Organizational Unit Owns Data Entity; REL-110 Organizational Unit Produces Data Entity; REL-111 Organizational Unit Consumes Data Entity; REL-112 Organizational Unit Maintains Data Entity; REL-113 Organizational Unit Custodian Of Data Entity
+relNora2DataVaultSecurityHardware,DataVault,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-305 Security Hardware Secures Data Vault
+relNora2DataVaultSecurityService,DataVault,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-333 Security Service Secures Data Vault
+relNora2DataVaultSecuritySoftware,DataVault,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-319 Security Software Secures Data Vault
+relNora2DatacenterSecurityHardware,Datacenter,hosts,SecurityHardware,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2DatacenterSecurityHardware
+relNora2DatacenterSecurityService,Datacenter,hosts,SecurityService,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2DatacenterSecurityService
+relNora2DatacenterSecuritySoftware,Datacenter,hosts,SecuritySoftware,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2DatacenterSecuritySoftware
+relNora2DatacenterServiceProvider,Datacenter,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-202 Service Provider Provides Data Center
+relNora2GovServiceBeneficiary,GovService,is provided to,Beneficiary,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-067 Service Provided To Beneficiary
+relNora2GovServiceOrganizationalUnit,GovService,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-046 Organizational Unit Owns Service; REL-053 Organizational Unit Consumes Service; REL-054 Organizational Unit Provides Service
+relNora2GovServiceProduct,GovService,produces,Product,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2GovServiceProduct
+relNora2GovServiceServiceProvider,GovService,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-066 Service Delivered With Service Provider
+relNora2InfrastructureManagementToolApplication,InfrastructureManagementTool,supports,Application,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2InfrastructureManagementToolApplication
+relNora2InfrastructureManagementToolInterface,InfrastructureManagementTool,supports,Interface,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2InfrastructureManagementToolInterface
+relNora2InfrastructureManagementToolSecurityHardware,InfrastructureManagementTool,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-302 Security Hardware Secures Infrastructure Management Tool
+relNora2InfrastructureManagementToolSecurityService,InfrastructureManagementTool,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-330 Security Service Secures Infrastructure Management Tool
+relNora2InfrastructureManagementToolSecuritySoftware,InfrastructureManagementTool,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-316 Security Software Secures Infrastructure Management Tool
+relNora2InfrastructureServiceSecurityHardware,InfrastructureService,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-303 Security Hardware Secures Infrastructure Service
+relNora2InfrastructureServiceSecurityService,InfrastructureService,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-331 Security Service Secures Infrastructure Service
+relNora2InfrastructureServiceSecuritySoftware,InfrastructureService,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-317 Security Software Secures Infrastructure Service
+relNora2InitiativeOrganizationalUnit,Initiative,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-005 Organizational Unit Owns Initiative; REL-006 Organizational Unit Owns Project; REL-025 Organizational Unit Executes Project
+relNora2InitiativeProject,Initiative,contains,Project,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2InitiativeProject
+relNora2InterfaceApplication,Interface,is consumed by,Application,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-143 Application Provides Technical Integration Interface; REL-167 Application Consumes Technical Integration Interface; REL-170 Technical Integration Interface Routed Through Application
+relNora2InterfaceSecurityHardware,Interface,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-309 Security Hardware Secures Technical Integration Interface
+relNora2InterfaceSecurityService,Interface,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-337 Security Service Secures Technical Integration Interface
+relNora2InterfaceSecuritySoftware,Interface,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-323 Security Software Secures Technical Integration Interface
+relNora2MissionObjective,Mission,translates to,Objective,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2MissionObjective
+relNora2ModelTemplateDataObject,ModelTemplate,uses,DataObject,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2ModelTemplateDataObject
+relNora2NetworkCircuitSecurityHardware,NetworkCircuit,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-304 Security Hardware Secures Network Link; REL-722 Security Hardware Connected Through Network Link
+relNora2NetworkCircuitSecurityService,NetworkCircuit,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-332 Security Service Secures Network Link
+relNora2NetworkCircuitSecuritySoftware,NetworkCircuit,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-318 Security Software Secures Network Link
+relNora2NetworkCircuitServiceProvider,NetworkCircuit,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-200 Service Provider Provides Network Link
+relNora2NetworkDeviceSecurityHardware,NetworkDevice,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-298 Security Hardware Secures Network Device
+relNora2NetworkDeviceSecurityService,NetworkDevice,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-326 Security Service Secures Network Device
+relNora2NetworkDeviceSecuritySoftware,NetworkDevice,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-312 Security Software Secures Network Device
+relNora2ObjectiveInitiative,Objective,is achieved through,Initiative,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-019 Objective Achieved Through Initiative; REL-023 Project Supports Objective
+relNora2ObjectiveOrganizationalUnit,Objective,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-004 Organizational Unit Owns Objective
+relNora2OrganizationalUnitServiceProvider,OrganizationalUnit,enters into contracts with,ServiceProvider,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2OrganizationalUnitServiceProvider
+relNora2PeripheralDeviceSecurityHardware,PeripheralDevice,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-301 Security Hardware Secures Peripheral Device
+relNora2PeripheralDeviceSecurityService,PeripheralDevice,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-329 Security Service Secures Peripheral Device
+relNora2PeripheralDeviceSecuritySoftware,PeripheralDevice,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-315 Security Software Secures Peripheral Device
+relNora2PersonaBeneficiary,Persona,represents,Beneficiary,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2PersonaBeneficiary
+relNora2PhaseBeneficiaryJourney,Phase,constitutes,BeneficiaryJourney,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-102 Beneficiary Journey Includes Journey Phase
+relNora2PhysicalHostSecurityHardware,PhysicalHost,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-296 Security Hardware Secures Physical Host
+relNora2PhysicalHostSecurityService,PhysicalHost,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-324 Security Service Secures Physical Host
+relNora2PhysicalHostSecuritySoftware,PhysicalHost,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-310 Security Software Secures Physical Host
+relNora2PillarInitiative,Pillar,contains,Initiative,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2PillarInitiative
+relNora2PillarObjective,Pillar,contains,Objective,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2PillarObjective
+relNora2PolicyDataObject,Policy,applies to,DataObject,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-085 Policy Governs Data Entity
+relNora2PositionOrganizationalUnit,Position,belongs to,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-041 Organizational Unit Contains Position
+relNora2PositionRole,Position,performs,Role,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2PositionRole
+relNora2ProcessesGroupBusinessCapability,ProcessesGroup,is achieved through,BusinessCapability,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-061 Business Capability Realized Through Processes Group
+relNora2ProcessesGroupBusinessProcess,ProcessesGroup,contains,BusinessProcess,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2ProcessesGroupBusinessProcess
+relNora2ProcessesGroupPosition,ProcessesGroup,is executed by,Position,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-073 Position Executes Processes Group
+relNora2ProductApplication,Product,is provided through,Application,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-094 Product Provided Through Application
+relNora2ProductBeneficiary,Product,is provided to,Beneficiary,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-092 Product Provided To Beneficiary
+relNora2ProductOrganizationalUnit,Product,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-048 Organizational Unit Owns Product; REL-093 Product Provided Through Organizational Unit
+relNora2ProjectOrganizationalUnit,Project,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-006 Organizational Unit Owns Project; REL-025 Organizational Unit Executes Project
+relNora2ProjectServiceProvider,Project,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-026 Service Provider Executes Project; REL-096 Service Provider Contributes To Project
+relNora2RoleDataObject,Role,is responsible for,DataObject,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-077 Role Responsible For Data Entity
+relNora2SecurityHardwareLicense,SecurityHardware,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2SecurityHardwareLicense
+relNora2SecurityHardwareOrganizationalUnit,SecurityHardware,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-290 Organizational Unit Owns Security Hardware
+relNora2SecurityHardwareServiceProvider,SecurityHardware,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-293 Service Provider Provides Security Hardware
+relNora2SecurityServiceLicense,SecurityService,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2SecurityServiceLicense
+relNora2SecurityServiceOrganizationalUnit,SecurityService,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-292 Organizational Unit Owns Security Service
+relNora2SecurityServiceServiceProvider,SecurityService,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-295 Service Provider Provides Security Service
+relNora2SecuritySoftwareLicense,SecuritySoftware,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNora2SecuritySoftwareLicense
+relNora2SecuritySoftwareOrganizationalUnit,SecuritySoftware,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-291 Organizational Unit Owns Security Software
+relNora2SecuritySoftwareServiceProvider,SecuritySoftware,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-294 Service Provider Provides Security Software
+relNora2ServerSecurityHardware,Server,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-297 Security Hardware Secures Server
+relNora2ServerSecurityService,Server,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-325 Security Service Secures Server
+relNora2ServerSecuritySoftware,Server,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-311 Security Software Secures Server; REL-339 Security Software Hosted On Server
+relNora2StepPhase,Step,belongs to,Phase,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-103 Journey Phase Includes Journey Step
+relNora2StorageSecurityHardware,Storage,is secured through,SecurityHardware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-299 Security Hardware Secures Storage
+relNora2StorageSecurityService,Storage,is secured through,SecurityService,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-327 Security Service Secures Storage
+relNora2StorageSecuritySoftware,Storage,is secured through,SecuritySoftware,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-313 Security Software Secures Storage
+relNora2VisionMission,Vision,leads,Mission,1:n,no,0,Already supported by GovOrg,same relationship type,relNora2VisionMission
+relNora2VisionOrganizationalUnit,Vision,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-001 Organizational Unit Owns Vision
+relNoraContainerizationEngineLicense,ContainerizationEngine,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraContainerizationEngineLicense
+relNoraContainerizationEngineOrganizationalUnit,ContainerizationEngine,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-462 Organizational Unit Owns Containerization Engine
+relNoraContainerizationEngineServiceProvider,ContainerizationEngine,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-465 Service Provider Provides Containerization Engine
+relNoraDatacenterContainerizationEngine,Datacenter,hosts,ContainerizationEngine,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterContainerizationEngine
+relNoraDatacenterInfrastructureManagementTool,Datacenter,hosts,InfrastructureManagementTool,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterInfrastructureManagementTool
+relNoraDatacenterInfrastructureService,Datacenter,hosts,InfrastructureService,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterInfrastructureService
+relNoraDatacenterNetworkDevice,Datacenter,hosts,NetworkDevice,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterNetworkDevice
+relNoraDatacenterPeripheralDevice,Datacenter,hosts,PeripheralDevice,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterPeripheralDevice
+relNoraDatacenterPhysicalHost,Datacenter,hosts,PhysicalHost,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterPhysicalHost
+relNoraDatacenterServer,Datacenter,hosts,Server,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterServer
+relNoraDatacenterStorage,Datacenter,hosts,Storage,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraDatacenterStorage
+relNoraInfrastructureManagementToolContainerizationEngine,InfrastructureManagementTool,manages,ContainerizationEngine,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolContainerizationEngine
+relNoraInfrastructureManagementToolInfrastructureService,InfrastructureManagementTool,manages,InfrastructureService,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolInfrastructureService
+relNoraInfrastructureManagementToolLicense,InfrastructureManagementTool,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolLicense
+relNoraInfrastructureManagementToolNetworkCircuit,InfrastructureManagementTool,manages,NetworkCircuit,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolNetworkCircuit
+relNoraInfrastructureManagementToolNetworkDevice,InfrastructureManagementTool,manages,NetworkDevice,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolNetworkDevice
+relNoraInfrastructureManagementToolOrganizationalUnit,InfrastructureManagementTool,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-468 Organizational Unit Owns Infrastructure Management Tool
+relNoraInfrastructureManagementToolPeripheralDevice,InfrastructureManagementTool,manages,PeripheralDevice,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolPeripheralDevice
+relNoraInfrastructureManagementToolPhysicalHost,InfrastructureManagementTool,manages,PhysicalHost,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolPhysicalHost
+relNoraInfrastructureManagementToolServer,InfrastructureManagementTool,manages,Server,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolServer
+relNoraInfrastructureManagementToolServiceProvider,InfrastructureManagementTool,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-471 Service Provider Provides Infrastructure Management Tool
+relNoraInfrastructureManagementToolStorage,InfrastructureManagementTool,manages,Storage,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureManagementToolStorage
+relNoraInfrastructureServiceLicense,InfrastructureService,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraInfrastructureServiceLicense
+relNoraInfrastructureServiceOrganizationalUnit,InfrastructureService,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-476 Organizational Unit Owns Infrastructure Service
+relNoraInfrastructureServiceServiceProvider,InfrastructureService,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-479 Service Provider Provides Infrastructure Service
+relNoraLicenseOrganizationalUnit,License,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-261 Organizational Unit Owns License
+relNoraLicenseServiceProvider,License,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-264 Service Provider Supplies License
+relNoraNetworkCircuitOrganizationalUnit,NetworkCircuit,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-451 Organizational Unit Owns Network Link
+relNoraNetworkDeviceLicense,NetworkDevice,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraNetworkDeviceLicense
+relNoraNetworkDeviceNetworkCircuit,NetworkDevice,is linked through,NetworkCircuit,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-193 Network Device Connected Through Network Link
+relNoraNetworkDeviceOrganizationalUnit,NetworkDevice,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-445 Organizational Unit Owns Network Device
+relNoraNetworkDeviceServiceProvider,NetworkDevice,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-448 Service Provider Provides Network Device
+relNoraPeripheralDeviceLicense,PeripheralDevice,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraPeripheralDeviceLicense
+relNoraPeripheralDeviceNetworkCircuit,PeripheralDevice,is linked through,NetworkCircuit,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-197 Peripheral Device Connected Through Network Link
+relNoraPeripheralDeviceOrganizationalUnit,PeripheralDevice,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-262 Organizational Unit Owns Peripheral Device; REL-265 Organizational Unit Uses Peripheral Device
+relNoraPeripheralDeviceServiceProvider,PeripheralDevice,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-201 Service Provider Provides Peripheral Device
+relNoraPhysicalHostLicense,PhysicalHost,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraPhysicalHostLicense
+relNoraPhysicalHostNetworkCircuit,PhysicalHost,is linked through,NetworkCircuit,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-194 Physical Host Connected Through Network Link
+relNoraPhysicalHostOrganizationalUnit,PhysicalHost,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-433 Organizational Unit Owns Physical Host
+relNoraPhysicalHostServer,PhysicalHost,hosts,Server,1:n,no,0,Already supported by GovOrg,same relationship type,relNoraPhysicalHostServer
+relNoraPhysicalHostServiceProvider,PhysicalHost,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-436 Service Provider Provides Physical Host
+relNoraServerApplication,Server,hosts,Application,1:n,no,0,Already supported by GovOrg,one matching relationship,REL-190 Application Hosted On Server
+relNoraServerDataVault,Server,hosts,DataVault,1:n,no,0,Already supported by GovOrg,one matching relationship,REL-109 Data Vault Hosted On Server
+relNoraServerLicense,Server,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraServerLicense
+relNoraServerOrganizationalUnit,Server,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-439 Organizational Unit Owns Server
+relNoraServerServiceProvider,Server,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-442 Service Provider Provides Server
+relNoraStorageDataVault,Storage,hosts,DataVault,1:n,no,0,Already supported by GovOrg,one matching relationship,REL-108 Data Vault Hosted In Storage
+relNoraStorageLicense,Storage,uses,License,n:m,no,0,Already supported by GovOrg,same relationship type,relNoraStorageLicense
+relNoraStorageNetworkCircuit,Storage,is linked through,NetworkCircuit,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-198 Storage Connected Through Network Link
+relNoraStorageOrganizationalUnit,Storage,is owned by,OrganizationalUnit,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-456 Organizational Unit Owns Storage
+relNoraStorageServiceProvider,Storage,is provided by,ServiceProvider,n:1,no,0,Already supported by GovOrg,one matching relationship,REL-459 Service Provider Provides Storage
+relObjectiveToBC,Objective,improves,BusinessCapability,n:m,no,69,Already supported by GovOrg,one matching relationship,REL-021 Business Capability Supports Objective
+relObjectiveToKPI,Objective,is measured by,KPI,n:m,no,6,Already supported by GovOrg,one matching relationship,REL-030 Objective Measured By KPI
+relObjectiveToObjective,Objective,contributes to,Objective,n:m,no,0,Already supported by GovOrg,same relationship type,relObjectiveToObjective
+relObjectiveToPillar,Objective,supports,Pillar,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-013 Pillar Contains Objective
+relOrgToApp,Organization,uses,Application,n:m,yes,40,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-159 Organizational Unit Business Owner Of Application; REL-160 Organizational Unit Technical Owner Of Application; REL-161 Organizational Unit Uses Application; REL-162 Organizational Unit Develops Application; REL-164 Organizational Unit Maintains Application
+relOrgToBizCtx,Organization,owns,BusinessContext,n:m,yes,8,Requires owner decision,an end has no card type in GovOrg,
+relOrgToGovService,Organization,provides,GovService,n:m,yes,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-046 Organizational Unit Owns Service; REL-053 Organizational Unit Consumes Service; REL-054 Organizational Unit Provides Service
+relOrgToITC,Organization,owns,ITComponent,n:m,yes,0,Requires owner decision,no relationship between the two types,
+relOrgToInitiative,Organization,owns,Initiative,n:m,yes,15,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-005 Organizational Unit Owns Initiative; REL-006 Organizational Unit Owns Project; REL-025 Organizational Unit Executes Project
+relOrgToMandate,Organization,operates under,Mandate,n:m,yes,0,Already supported by GovOrg,one matching relationship,REL-043 Organizational Unit Has Mandate Mandate
+relOrgToObjective,Organization,owns,Objective,n:m,yes,10,Already supported by GovOrg,one matching relationship,REL-004 Organizational Unit Owns Objective
+relOrgToPosition,Organization,defines,Position,n:m,yes,0,Already supported by GovOrg,one matching relationship,REL-041 Organizational Unit Contains Position
+relOrgUnitExecutesProject,OrganizationalUnit,executes,Project,n:m,no,0,Already supported by GovOrg,same relationship type,relOrgUnitExecutesProject
+relOrgUnitToOrgUnit,OrganizationalUnit,interacts with,OrganizationalUnit,n:m,no,0,Already supported by GovOrg,same relationship type,relOrgUnitToOrgUnit
+relPersonaToCapability,Persona,supports,BusinessCapability,n:m,no,4,Requires owner decision,no relationship between the two types,
+relPersonaToGovService,Persona,uses,GovService,n:m,no,0,Already supported by GovOrg,same relationship type,relPersonaToGovService
+relPersonaToJourney,BeneficiaryPersona,experiences,BeneficiaryJourney,n:m,yes,0,Already supported by GovOrg,one matching relationship,REL-101 Persona Owns Beneficiary Journey
+relPersonaToOrg,Persona,belongs to,Organization,n:m,yes,5,Requires owner decision,no relationship between the two types,
+relPlatformSuccessor,Platform,succeeds,Platform,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relPlatformToApp,Platform,runs,Application,n:m,yes,19,Requires owner decision,an end has no card type in GovOrg,
+relPlatformToITC,Platform,implements,ITComponent,n:m,yes,6,Requires owner decision,an end has no card type in GovOrg,
+relPlatformToObjective,Platform,supports,Objective,n:m,yes,6,Requires owner decision,an end has no card type in GovOrg,
+relPolicyToBC,Policy,governs,BusinessCapability,n:m,no,0,Already supported by GovOrg,same relationship type,relPolicyToBC
+relPolicyToGovService,Policy,governs,GovService,n:m,no,0,Already supported by GovOrg,same relationship type,relPolicyToGovService
+relPolicyToProcess,Policy,governs,BusinessProcess,n:m,no,0,Already supported by GovOrg,same relationship type,relPolicyToProcess
+relPositionToMandate,Position,holds mandate,Mandate,n:m,yes,0,Requires owner decision,no relationship between the two types,
+relProcessCalls,BusinessProcess,calls,BusinessProcess,n:m,no,0,Already supported by GovOrg,same relationship type,relProcessCalls
+relProcessDependency,BusinessProcess,depends on,BusinessProcess,n:m,no,13,Already supported by GovOrg,same relationship type,relProcessDependency
+relProcessSuccessor,BusinessProcess,succeeds,BusinessProcess,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-723 Business Process Depends On Business Process; REL-724 Business Process Calls Business Process
+relProcessToApp,BusinessProcess,is supported by,Application,n:m,no,49,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-146 Application Automates Business Process; REL-729 Application Supports Business Process
+relProcessToBC,BusinessProcess,supports,BusinessCapability,n:m,no,45,Already supported by GovOrg,one matching relationship,REL-060 Business Capability Realized Through Business Process
+relProcessToBizCtx,BusinessProcess,realizes,BusinessContext,n:m,yes,10,Requires owner decision,an end has no card type in GovOrg,
+relProcessToDataObj,BusinessProcess,uses,DataObject,n:m,no,19,Already supported by GovOrg,same relationship type,relProcessToDataObj
+relProcessToITC,BusinessProcess,uses,ITComponent,n:m,yes,6,Requires owner decision,no relationship between the two types,
+relProcessToInitiative,BusinessProcess,is affected by,Initiative,n:m,no,11,Already supported by GovOrg,one matching relationship,REL-690 Project Changes Business Process
+relProcessToObjective,BusinessProcess,supports,Objective,n:m,no,11,Already supported by GovOrg,same relationship type,relProcessToObjective
+relProcessToOrg,BusinessProcess,is owned by,Organization,n:m,yes,13,Already supported by GovOrg,one matching relationship,REL-045 Organizational Unit Owns Business Process
+relProjectToKPI,Project,is measured by,KPI,n:m,no,0,Already supported by GovOrg,one matching relationship,REL-032 Project Measured By KPI
+relProviderToApp,Provider,offers,Application,n:m,yes,31,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-163 Service Provider Develops Application; REL-165 Service Provider Maintains Application
+relProviderToITC,Provider,offers,ITComponent,n:m,yes,13,Already supported by GovOrg,one matching relationship,REL-808 Service Provider Supplies Technology Product
+relProviderToInitiative,Provider,supports,Initiative,n:m,yes,5,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-026 Service Provider Executes Project; REL-096 Service Provider Contributes To Project
+relSecCtrlToApp,SecurityControl,protects,Application,n:m,no,0,Requires owner decision,an end has no card type in GovOrg,
+relSecCtrlToData,SecurityControl,protects,DataObject,n:m,no,0,Requires owner decision,an end has no card type in GovOrg,
+relSecCtrlToITC,SecurityControl,secures,ITComponent,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relSecurityFunctionToApp,SecurityFunction,protects,Application,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relSecurityFunctionToITComponent,SecurityFunction,implemented on,ITComponent,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relSecurityFunctionToLocation,SecurityFunction,deployed at,Location,n:m,yes,0,Requires owner decision,an end has no card type in GovOrg,
+relSecurityHardwareToNetworkCircuit,SecurityHardware,is linked through,NetworkCircuit,n:m,no,0,Already supported by GovOrg,several matching relationships: a rule or a person chooses,REL-304 Security Hardware Secures Network Link; REL-722 Security Hardware Connected Through Network Link
+relSecurityServiceToProvider,SecurityService,provided by,Provider,n:m,yes,0,Already supported by GovOrg,one matching relationship,REL-295 Service Provider Provides Security Service
+relVisionToVision,Vision,contributes to,Vision,n:m,no,0,Already supported by GovOrg,same relationship type,relVisionToVision

@@ -95,7 +95,7 @@ Sources: the product owner's review and the independent UX/UI review of v2.92.0.
 | 4 | UX-04, UX-05 | UX-04 implemented in 2.95.0 and manually verified; CI verification pending. Its pull request is based on the branch of PR 55 (Phase 3), which was still open: merge PR 55 first. UX-05: implemented in 2.96.0 in a pull request of its own, based on the branch of PR 56. **Merge order: PR 55, PR 56, then UX-05** |
 
 Out of scope: metamodel configuration, database records and infrastructure scoring.
-Consolidating the metamodel profiles is a separate, deferred initiative.
+Consolidating the metamodel profiles is Phase 5, a separate initiative: see section 8.
 
 **CI baseline before Phase 2.** Every job that ran passed, on the last commit of PR 51 (`746abdc03`, run 52740894910) and on main after the merge (`5f79d0636`, run 52742223428). Not run, because nothing they cover had changed: Docs Build, Helm, Terraform, MCP and Devcontainer. Before PR 51, 354 tests failed (172 backend, 182 frontend).
 
@@ -288,7 +288,7 @@ The gain is up to 12% and depends on how much is empty. Two cards grew by 16 and
 Deferred:
 
 - [ ] Rows 5, 7, 10, 12 and 13 of the proposal
-- [ ] GovOrg: the column count and *Hidden from filters* of an approved section are not stored, because saving a type restores the section from the definition. Confirmed in a test workspace while building UX-05; the cause is older
+- [x] *(Corrected in 2.96.1)* GovOrg: the column count and *Hidden from filters* of an approved section are not stored, because saving a type restores the section from the definition. Confirmed in a test workspace while building UX-05; the cause is older
 
 ### UX-06 — Relation heading spacing (P2)
 
@@ -429,3 +429,26 @@ None of these blocks the next phase.
 - [x] Licences are met and recorded
 - [ ] *(Not reviewed feature by feature)* Features that need the internet by nature say so instead of failing silently
 - [x] *(Size measured: the icon font fell from about 4 MB to 1.07 MB. The time of the first load was not measured)* The effect on download size and first load is measured
+
+---
+
+## 8. Phase 5: one government metamodel (recorded 2026-12-30)
+
+**Status: decided on 2026-12-30. Stage 5.1 is built and waits for approval; no later stage starts before that.** [Plan, decisions and analysis](dev/metamodel-consolidation/ASSESSMENT-AND-PLAN.md).
+
+Direction: a fresh installation with one government metamodel, GovOrg as the foundation. **No legacy NORA or TOGAF data is migrated**, and no migration check, converter or conversion is built. Existing databases stay until the owner authorizes their removal.
+
+- [ ] Merge PR 55, PR 56 and PR 57, in this order, then the pull request of stage 5.1
+- [x] Decisions D-1 to D-11
+- [x] Stage 5.1 (2.96.1): GovOrg criticality in *Resilience*, *Change Impact* and risk proposals; AI building blocks in the compliance scan; column count and *Hidden from filters* are kept
+- [ ] Stage 5.2: seven optional fields, activation and deactivation of unused building blocks
+- [ ] Stage 5.3: one production installation without a profile; TOGAF for internal tests only
+- [ ] Stage 5.4: retirement of the legacy NORA parts, with a clear message for a legacy database
+- [ ] Stage 5.5: acceptance on an isolated fresh installation
+- [ ] *(Found in 5.1)* Subheadings an administrator adds inside an approved section are not stored, for the same reason as the column count was not
+
+### NORA EA Program: redesign deferred
+
+The owner deferred this on 2026-12-30; its future is studied separately. During Phase 5 its functions, data, routes, permissions and integrations stay as they are. It is not redesigned, extended, removed or turned into an extension.
+
+- [ ] Study the future of the NORA EA Program (deferred, no date)
