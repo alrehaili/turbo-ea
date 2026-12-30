@@ -34,7 +34,8 @@ describe("MoneyText", () => {
 
   it("is plain text when nothing was shortened", () => {
     const { container } = render(<MoneyText value={0} />);
-    expect(plain(container.innerHTML)).toBe("\u20c1 0");
+    expect(plain(container.textContent)).toBe("\u20c1 0");
+    expect(container.childElementCount).toBe(0);
   });
 
   it("uses an amount's own currency, and no tab stop inside a control", () => {

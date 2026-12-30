@@ -111,15 +111,19 @@ async def pair(departments, coordinator):  # noqa: F811
 
 class TestOneNewCardInTwoFiles:
     async def test_the_second_file_fills_what_the_first_left_empty(self, pair):
-        pair.add(
+        # The files are read in the order of their assignments' random ids, so the
+        # file read first gets the row without an alias, whichever that is.
+        rows = [
             {"name": "Billing", "description": "Invoices"},
             {"name": "billing", "description": "Bills", "alias": "BIL"},
-        )
+        ]
+        if pair.health["id"] < pair.finance["id"]:
+            rows.reverse()
+        pair.add(*rows)
         await pair.hand_in()
         issue, preview = await pair.settle()
         assert issue["code"] == "card_in_other_file"
         first, second = preview["changes"]
-        # The files are read in the order of their assignments.
         names = {pair.finance["id"]: "Finance", pair.health["id"]: "Health"}
         assert issue["file"] == second["file"]
         assert issue["params"] == {
@@ -129,7 +133,7 @@ class TestOneNewCardInTwoFiles:
         }
         assert (first["action"], second["action"]) == ("create", "update")
         ((_, stored, refused),) = _kept(preview)
-        assert {stored, refused} == {"Invoices", "Bills"}
+        assert (stored, refused) == ("Invoices", "Bills")
         billing = await pair.card(first["name"])
         assert (billing.description, billing.alias) == (stored, "BIL")
 

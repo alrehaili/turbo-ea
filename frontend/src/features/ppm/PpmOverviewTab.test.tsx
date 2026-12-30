@@ -343,9 +343,10 @@ describe("PpmOverviewTab — beneath this initiative", () => {
   const barOf = (label: string) =>
     (screen.getByText(label).parentElement!.nextElementSibling as HTMLElement);
   /** The [actual, budget] figures of a budget bar's caption. */
+  /** The two figures of a budget bar, spend first. */
   const captionOf = (label: string) =>
     Array.from(
-      (screen.getByText(label).nextElementSibling as HTMLElement).querySelectorAll("span"),
+      (screen.getByText(label).nextElementSibling as HTMLElement).querySelectorAll("bdi bdi"),
     );
   const BUDGET_TIP = "No budget lines of its own: budget of the 3 initiatives beneath it";
   const ACTUAL_TIP = "No cost lines of its own: actuals of the 3 initiatives beneath it";
@@ -575,7 +576,7 @@ describe("PpmOverviewTab — beneath this initiative", () => {
     show({ ...ROLLUP, descendant_count: 1 }, [], OWN_COSTS);
     await screen.findByTestId("ppm-beneath");
     expect(
-      screen.getAllByLabelText(
+      screen.getAllByTitle(
         "No budget lines of its own: budget of the 1 initiative beneath it",
       ),
     ).toHaveLength(2);

@@ -151,7 +151,7 @@ describe("BudgetBar", () => {
     expect(bar).toHaveStyle({ border: `1px solid ${BAR}`, boxSizing: "border-box" });
     expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(screen.getByText("1")).toHaveStyle({ fontStyle: "italic" });
-    expect(screen.getByText("0")).not.toHaveStyle({ fontStyle: "italic" });
+    expect(screen.getByText("0.25")).not.toHaveStyle({ fontStyle: "italic" });
     expect(fill).toHaveStyle({ backgroundColor: BAR });
   });
 
@@ -162,7 +162,7 @@ describe("BudgetBar", () => {
     expect(fill).toHaveStyle({ border: `1px solid ${BAR}`, boxSizing: "border-box" });
     expect(getComputedStyle(fill).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     expect(bar).toHaveStyle({ backgroundColor: "rgba(0, 0, 0, 0.04)" });
-    expect(screen.getByText("0")).toHaveStyle({ fontStyle: "italic" });
+    expect(screen.getByText("0.4")).toHaveStyle({ fontStyle: "italic" });
     expect(screen.getByText("1")).not.toHaveStyle({ fontStyle: "italic" });
   });
 });

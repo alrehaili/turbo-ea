@@ -1223,8 +1223,11 @@ describe("PpmPortfolioView Filters section slot", () => {
 
   const kpiBar = () => screen.getByText("Total Initiatives").closest(".MuiPaper-root") as HTMLElement;
   const total = () => within(kpiBar()).getByText("Total Initiatives").nextElementSibling?.textContent;
-  const budget = () =>
-    within(kpiBar()).queryByText("Total Budget")?.nextElementSibling?.textContent ?? null;
+  /** The figure drawn, without the full amount beside it for a screen reader. */
+  const budget = () => {
+    const tile = within(kpiBar()).queryByText("Total Budget")?.nextElementSibling;
+    return (tile?.querySelector("[aria-hidden]") ?? tile)?.textContent ?? null;
+  };
   const health = () =>
     ["On Track", "At Risk", "Off Track"].map(
       (label) => within(kpiBar()).getByText(label).previousElementSibling?.textContent,
@@ -1286,6 +1289,7 @@ describe("PpmPortfolioView Filters section slot", () => {
     });
     expect(total()).toBe("3");
     expect(budget()).toBe("CHF9310");
+    expect(within(kpiBar()).getByText("9,310 Swiss francs")).toBeInTheDocument();
     expect(health()).toEqual(["1", "0", "1"]);
   });
 

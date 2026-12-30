@@ -185,9 +185,15 @@ describe("field help icon in an editable control's label", () => {
       />,
     );
     const position = side === "start" ? "positionStart" : "positionEnd";
-    expect(screen.getByText(sign).closest(".MuiInputAdornment-root")).toHaveClass(
-      `MuiInputAdornment-${position}`,
-    );
+    try {
+      expect(screen.getByText(sign).closest(".MuiInputAdornment-root")).toHaveClass(
+        `MuiInputAdornment-${position}`,
+      );
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    }
   });
 
   it("names the icon by the help text and adds no help button", () => {
