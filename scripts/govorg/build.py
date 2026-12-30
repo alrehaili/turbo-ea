@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 
 import amendments as am  # noqa: E402
 
-VERSION = "1.9.0"
+VERSION = "1.10.0"
 SPEC_VERSION = "FC06.1"
 HELD_IN = {
     "Native hierarchy": "hierarchy",
@@ -171,6 +171,14 @@ class Build:
         return vocab[text]
 
     # ── Specification ──────────────────────────────────────────────────
+    @staticmethod
+    def validation(new: dict) -> str:
+        limits = new.get("number")
+        if limits is None:
+            return "Controlled list"
+        kind = "Whole number" if limits.get("integer") else "Number"
+        return f"{kind}, {limits['min']} or more"
+
     def amend_attributes(self) -> None:
         added = []
         for new in am.NEW_ATTRIBUTES:
@@ -186,10 +194,10 @@ class Build:
                         "Description and purpose": new["purpose"],
                         "Data type": new["type"],
                         "Requirement level": "Optional",
-                        "Allowed values / reference targets": new["values"],
+                        "Allowed values / reference targets": new.get("values"),
                         "Origin": "GovOrg amendment",
-                        "Validation rule": "Controlled list",
-                        "Exact current field key (if matched)": None,
+                        "Validation rule": self.validation(new),
+                        "Exact current field key (if matched)": new.get("key"),
                     },
                     "disposition": "on_demand_field",
                     "reason": f"Added by {new['decision']}.",
@@ -331,12 +339,15 @@ class Build:
                 )
 
     # ── Definitions ────────────────────────────────────────────────────
-    def options(self, type_key: str, field: str, labels: list[str]) -> list[dict]:
+    def options(
+        self, type_key: str, field: str, labels: list[str], fixed: dict[str, str] | None = None
+    ) -> list[dict]:
         known = self.legacy["options"].get(f"{type_key}.{field}", {})
         out = []
         for label in labels:
             old = known.get(label.lower(), {})
-            opt = {"key": old.get("key") or option_key(label), "label": label}
+            key = (fixed or {}).get(label) or old.get("key") or option_key(label)
+            opt = {"key": key, "label": label}
             if old.get("color"):
                 opt["color"] = old["color"]
             opt["translations"] = {"ar": self.ar(self.ar_options, label)}
@@ -405,9 +416,10 @@ class Build:
             self.enforced[aid] = "required field"
         if kind in ("single_select", "multiple_select"):
             labels = split_values(d["Allowed values / reference targets"])
-            field["options"] = self.options(type_key, key, labels)
+            field["options"] = self.options(type_key, key, labels, am.OPTION_KEYS.get(aid))
             if aid in am.OPEN_LISTS:
                 field["open_options"] = True
+        field |= am.NUMBER_LIMITS.get(aid, {})
         help_text = am.HELP.get(aid) or self.help.pop(f"{type_key}.{key}", None)
         if d["English name"] == "Automation Level":
             scale = self.semantics["automation_scale"].values()
@@ -418,9 +430,7 @@ class Build:
                 )
                 for r in ("rule", "rule_ar")
             )
-        elif d["English name"] == "Support End Date" and d["Block ID"] in {
-            *am.PRODUCT_FACT_BLOCKS
-        }:
+        elif d["English name"] == "Support End Date" and d["Block ID"] in {*am.PRODUCT_FACT_BLOCKS}:
             help_text = (am.SUPPORT_EXCEPTION_NOTE, am.SUPPORT_EXCEPTION_NOTE_AR)
         if help_text:
             field["help"] = help_text[0]
@@ -522,7 +532,9 @@ class Build:
                     if "multi" in kind
                     else "single_select"
                     if kind in ("enumeration", "single select")
-                    else {"decimal": "number", "integer": "number", "currency": "cost"}.get(kind, kind)
+                    else {"decimal": "number", "integer": "number", "currency": "cost"}.get(
+                        kind, kind
+                    )
                 )
                 if kind == "reference":
                     kind = "text"
@@ -785,7 +797,9 @@ class Build:
         counts = {
             "blocks": len(types),
             "attributes": len(attributes),
-            "attribute_disposition": dict(sorted(count(a["disposition"] for a in attributes).items())),
+            "attribute_disposition": dict(
+                sorted(count(a["disposition"] for a in attributes).items())
+            ),
             "stored_fields": sum(len(s["fields"]) for t in types for s in t["fields_schema"]),
             "required_fields": sum(
                 f["required"] for t in types for s in t["fields_schema"] for f in s["fields"]
@@ -803,14 +817,24 @@ class Build:
             "relationships": len(rels),
             "relationship_disposition": dict(sorted(count(r["disposition"] for r in rels).items())),
             "relation_types_created": len(relations),
-            "relation_keys_reused": sum(not r["key"].startswith(("govorgRel",)) and not r["key"].endswith("Successor") for r in relations),
-            "relation_types_with_source_limit": sum(r["max_sources_per_target"] == 1 for r in relations),
+            "relation_keys_reused": sum(
+                not r["key"].startswith(("govorgRel",)) and not r["key"].endswith("Successor")
+                for r in relations
+            ),
+            "relation_types_with_source_limit": sum(
+                r["max_sources_per_target"] == 1 for r in relations
+            ),
             "relation_types_mandatory": sum(r["target_mandatory"] for r in relations),
-            "impact_direction": dict(sorted(count(r["impact_propagation"] for r in relations).items())),
+            "impact_direction": dict(
+                sorted(count(r["impact_propagation"] for r in relations).items())
+            ),
             "relationship_attribute_rows": len(ras),
-            "relationship_attributes_replaced": sum(ra.get("amendment", {}).get("change") == "replaced" for ra in ras),
+            "relationship_attributes_replaced": sum(
+                ra.get("amendment", {}).get("change") == "replaced" for ra in ras
+            ),
             "relationship_attributes_on_deferred": sum(
-                ra["Target ID"] not in live_rel and ra.get("amendment", {}).get("change") != "replaced"
+                ra["Target ID"] not in live_rel
+                and ra.get("amendment", {}).get("change") != "replaced"
                 for ra in ras
             ),
             "relationship_attributes_created": sum(len(r["attributes_schema"]) for r in relations),
@@ -841,20 +865,28 @@ class Build:
             "release": VERSION,
             "counts": counts,
             "exclusive_groups": am.EXCLUSIVE_GROUPS,
-            "cycle_rules": {v: {"policy": r[0], "family": r[1], "reason": r[2]} for v, r in self.cycles.items()},
+            "cycle_rules": {
+                v: {"policy": r[0], "family": r[1], "reason": r[2]} for v, r in self.cycles.items()
+            },
             "placement": {**self.semantics["placement"], "relationships": am.PLACEMENT},
         }
         self.spec["summary_baseline"] = self.spec["summary"]
-        self.spec["summary"] = {**self.spec["summary"], **{
-            "semantic_attribute_entries": counts["attributes"],
-            "attribute_disposition": counts["attribute_disposition"],
-            "semantic_relationship_definitions": counts["relationships"],
-            "relationship_disposition": counts["relationship_disposition"],
-            "relationship_attribute_assignments": counts["relationship_attribute_rows"],
-        }}
-        self.spec["semantics"] = {**self.semantics, "verbs": {
-            v: {"group": r[0], "rule": r[1], "rule_ar": r[2]} for v, r in self.verbs.items()
-        }}
+        self.spec["summary"] = {
+            **self.spec["summary"],
+            **{
+                "semantic_attribute_entries": counts["attributes"],
+                "attribute_disposition": counts["attribute_disposition"],
+                "semantic_relationship_definitions": counts["relationships"],
+                "relationship_disposition": counts["relationship_disposition"],
+                "relationship_attribute_assignments": counts["relationship_attribute_rows"],
+            },
+        }
+        self.spec["semantics"] = {
+            **self.semantics,
+            "verbs": {
+                v: {"group": r[0], "rule": r[1], "rule_ar": r[2]} for v, r in self.verbs.items()
+            },
+        }
         return self.files(types, relations)
 
     def files(self, types: list[dict], relations: list[dict]) -> dict[Path, str]:
@@ -951,25 +983,66 @@ class Build:
         out[DEV / "counts.json"] = js(self.counts)
         sheet(
             "block-mapping.csv",
-            ["Block ID", "GovOrg name", "Arabic name", "Layer", "Card type key", "Basis", "Stored fields", "Approval rules"],
             [
-                [t["ref"], t["label"], t["translations"]["label"]["ar"], t["category"], t["key"],
-                 "new" if t["ref"] in am.NEW_KEYS else "key reused",
-                 sum(len(s["fields"]) for s in t["fields_schema"]), len(t["approval_rules"])]
+                "Block ID",
+                "GovOrg name",
+                "Arabic name",
+                "Layer",
+                "Card type key",
+                "Basis",
+                "Stored fields",
+                "Approval rules",
+            ],
+            [
+                [
+                    t["ref"],
+                    t["label"],
+                    t["translations"]["label"]["ar"],
+                    t["category"],
+                    t["key"],
+                    "new" if t["ref"] in am.NEW_KEYS else "key reused",
+                    sum(len(s["fields"]) for s in t["fields_schema"]),
+                    len(t["approval_rules"]),
+                ]
                 for t in types
             ],
         )
         sheet(
             "attribute-mapping.csv",
-            ["Attribute ID", "Card type key", "English name", "Arabic name", "Data type", "FC06 disposition", "Final disposition", "Storage", "Decision", "Requirement level", "Approval check", "Note"],
             [
-                [a["id"], self.keys[a["definition"]["Block ID"]], a["definition"]["English name"],
-                 a["definition"]["Arabic name"], a["definition"]["Data type"],
-                 (a.get("amendment") or {}).get("disposition_before", "" if (a.get("amendment") or {}).get("change") == "added" else a["disposition"]),
-                 a["disposition"], a["implementation"]["storage"],
-                 (a.get("amendment") or {}).get("decision", ""),
-                 a["definition"]["Requirement level"], a["implementation"]["approval_check"] or "",
-                 (a.get("amendment") or {}).get("note", "")]
+                "Attribute ID",
+                "Card type key",
+                "English name",
+                "Arabic name",
+                "Data type",
+                "FC06 disposition",
+                "Final disposition",
+                "Storage",
+                "Decision",
+                "Requirement level",
+                "Approval check",
+                "Note",
+            ],
+            [
+                [
+                    a["id"],
+                    self.keys[a["definition"]["Block ID"]],
+                    a["definition"]["English name"],
+                    a["definition"]["Arabic name"],
+                    a["definition"]["Data type"],
+                    (a.get("amendment") or {}).get(
+                        "disposition_before",
+                        ""
+                        if (a.get("amendment") or {}).get("change") == "added"
+                        else a["disposition"],
+                    ),
+                    a["disposition"],
+                    a["implementation"]["storage"],
+                    (a.get("amendment") or {}).get("decision", ""),
+                    a["definition"]["Requirement level"],
+                    a["implementation"]["approval_check"] or "",
+                    (a.get("amendment") or {}).get("note", ""),
+                ]
                 for a in attributes
             ],
         )
@@ -978,15 +1051,48 @@ class Build:
         made = {r["ref"]: r for r in relations}
         sheet(
             "relationship-mapping.csv",
-            ["Relationship ID", "Source key", "Forward label", "Target key", "Inverse label", "Storage key", "Disposition", "Max sources per target", "Mandatory for target", "Exclusive group", "Placement", "Verb group", "Purpose", "Direct only", "Impact direction", "Attributes", "Circle policy", "Circle family", "DGA mapped", "Decision"],
             [
-                [r["id"], self.keys[r["definition"]["Source ID"]], r["definition"]["Forward label"],
-                 self.keys[r["definition"]["Target ID"]], r["definition"]["Inverse label"],
-                 (made[r["id"]]["key"] if r["id"] in made else "native: " + r["definition"]["Persistence method"] if r["disposition"] == "native_projection" else "not created"),
-                 r["disposition"], *self.rel_columns(made.get(r["id"])),
-                 *self.cycle(r["definition"]["Forward label"])[:2],
-                 "yes" if r["dga_source_mapped"] else "",
-                 (r.get("amendment") or {}).get("decision", "")]
+                "Relationship ID",
+                "Source key",
+                "Forward label",
+                "Target key",
+                "Inverse label",
+                "Storage key",
+                "Disposition",
+                "Max sources per target",
+                "Mandatory for target",
+                "Exclusive group",
+                "Placement",
+                "Verb group",
+                "Purpose",
+                "Direct only",
+                "Impact direction",
+                "Attributes",
+                "Circle policy",
+                "Circle family",
+                "DGA mapped",
+                "Decision",
+            ],
+            [
+                [
+                    r["id"],
+                    self.keys[r["definition"]["Source ID"]],
+                    r["definition"]["Forward label"],
+                    self.keys[r["definition"]["Target ID"]],
+                    r["definition"]["Inverse label"],
+                    (
+                        made[r["id"]]["key"]
+                        if r["id"] in made
+                        else "native: " + r["definition"]["Persistence method"]
+                        if r["disposition"] == "native_projection"
+                        else "not created"
+                    ),
+                    r["disposition"],
+                    *self.rel_columns(made.get(r["id"])),
+                    *self.cycle(r["definition"]["Forward label"])[:2],
+                    "yes" if r["dga_source_mapped"] else "",
+                    (r.get("amendment") or {}).get("decision", ""),
+                ]
                 for r in rels
             ],
         )
@@ -1011,9 +1117,7 @@ class Build:
             if not (flag or override):
                 continue
             change = a.get("amendment") or {}
-            kind = " + ".join(
-                n for n, on in (("Flag", flag), ("Override", override)) if on
-            )
+            kind = " + ".join(n for n, on in (("Flag", flag), ("Override", override)) if on)
             rows.append(
                 f"| {a['id']} | {a['definition']['Building block']} | "
                 f"{a['definition']['English name']} | {kind} | "
@@ -1058,7 +1162,8 @@ class Build:
         """The circle classification of every relationship (GD-27)."""
         closing = self.closing(rels)
         loose = [
-            r["id"] for r in rels
+            r["id"]
+            for r in rels
             if r["id"] in closing and r["definition"]["Forward label"] not in self.cycles
         ]
         if loose:
@@ -1082,16 +1187,25 @@ class Build:
 
         def row(r: dict, *cells: str) -> str:
             d = r["definition"]
-            return "| " + " | ".join([r["id"], d["Source"], d["Forward label"], d["Target"], *cells]) + " |"
+            return (
+                "| "
+                + " | ".join([r["id"], d["Source"], d["Forward label"], d["Target"], *cells])
+                + " |"
+            )
 
         def policy(r: dict) -> str:
             return words[self.cycle(r["definition"]["Forward label"])[0]]
 
         counts = {
-            w: (sum(policy(r) == w for r in rels), sum(policy(r) == w and r["id"] in closing for r in rels))
+            w: (
+                sum(policy(r) == w for r in rels),
+                sum(policy(r) == w and r["id"] in closing for r in rels),
+            )
             for w in words.values()
         }
-        self.counts["cycle_policy"] = {w.lower(): {"relationships": a, "can_form_a_circle": b} for w, (a, b) in counts.items()}
+        self.counts["cycle_policy"] = {
+            w.lower(): {"relationships": a, "can_form_a_circle": b} for w, (a, b) in counts.items()
+        }
         lines = [
             "# Circle policy of every relationship",
             "",
@@ -1115,14 +1229,31 @@ class Build:
             "",
             "| ID | Source | Relationship | Target | Policy | Family | Stored as | Reason |",
             "|---|---|---|---|---|---|---|---|",
-            *(row(r, policy(r), *self.cycle(r["definition"]["Forward label"])[1:2], where(r), self.cycle(r["definition"]["Forward label"])[2])
-              for r in rels if r["id"] in closing),
+            *(
+                row(
+                    r,
+                    policy(r),
+                    *self.cycle(r["definition"]["Forward label"])[1:2],
+                    where(r),
+                    self.cycle(r["definition"]["Forward label"])[2],
+                )
+                for r in rels
+                if r["id"] in closing
+            ),
             "",
             f"## All {len(rels)} relationships",
             "",
             "| ID | Source | Relationship | Target | Policy | Family | Can form a circle |",
             "|---|---|---|---|---|---|---|",
-            *(row(r, policy(r), self.cycle(r["definition"]["Forward label"])[1], "yes" if r["id"] in closing else "no") for r in rels),
+            *(
+                row(
+                    r,
+                    policy(r),
+                    self.cycle(r["definition"]["Forward label"])[1],
+                    "yes" if r["id"] in closing else "no",
+                )
+                for r in rels
+            ),
             "",
         ]
         return "\n".join(lines)
@@ -1132,9 +1263,14 @@ class Build:
         if m is None:
             return [""] * 9
         return [
-            m["max_sources_per_target"] or "", "yes" if m["target_mandatory"] else "",
-            m["exclusive_group"] or "", m["placement"] or "", m["verb_group"], m["purpose"],
-            "yes" if m["direct_only"] else "", m["impact_propagation"],
+            m["max_sources_per_target"] or "",
+            "yes" if m["target_mandatory"] else "",
+            m["exclusive_group"] or "",
+            m["placement"] or "",
+            m["verb_group"],
+            m["purpose"],
+            "yes" if m["direct_only"] else "",
+            m["impact_propagation"],
             "; ".join(a["label"] for a in m["attributes_schema"]),
         ]
 

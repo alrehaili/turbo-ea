@@ -5,7 +5,8 @@ Maps critical business services down through their dependency chains
 
 * **Critical services** — cards flagged business-critical, with RTO/RPO and
   recovery tier read from the first-class ``rto`` / ``rpo`` / ``recoveryTier``
-  Application fields (migration 158).
+  Application fields (migration 158). GovOrg records both targets in hours, as
+  numbers: 0 is the strictest target, never a missing one.
 * **Single points of failure (SPOFs) / concentration risk** — nodes that two or
   more distinct critical services depend on (the more critical services reach a
   node, the higher its blast radius if it fails).
@@ -38,9 +39,14 @@ from app.services.lifecycle import lifecycle_in_effect_sql
 TARGETS = ("rto", "rpo")
 
 
-def _attr(card: Card, key: str) -> str | None:
-    val = (card.attributes or {}).get(key)
-    return str(val) if val else None
+def recorded(attributes: dict | None, key: str) -> str | int | float | None:
+    """The recorded recovery value; ``None`` when nothing is. 0 is a value."""
+    val = (attributes or {}).get(key)
+    if val is None or isinstance(val, (bool, dict, list)):
+        return None
+    if isinstance(val, (int, float)):
+        return val if semantics.is_govorg() else str(val)
+    return str(val).strip() or None
 
 
 def _is_critical(card: Card) -> bool:
@@ -116,8 +122,8 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
             if nid != root.id:
                 concentration.setdefault(nid, set()).add(root.id)
 
-        rto = _attr(root, "rto")
-        rpo = _attr(root, "rpo")
+        rto = recorded(root.attributes, "rto")
+        rpo = recorded(root.attributes, "rpo")
         critical_rows.append(
             {
                 "id": str(root.id),
@@ -126,7 +132,7 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
                 "criticality": criticality_value(root.attributes),
                 "rto": rto,
                 "rpo": rpo,
-                "recovery_tier": _attr(root, "recoveryTier"),
+                "recovery_tier": recorded(root.attributes, "recoveryTier"),
                 "chain_size": len(visited) - 1,
             }
         )
@@ -165,7 +171,7 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
     # no field for is not available, never missing.
     gaps: list[dict] = []
     for row in critical_rows:
-        missing = [k for k in TARGETS if k in targets[row["type"]] and not row[k]]
+        missing = [k for k in TARGETS if k in targets[row["type"]] and row[k] is None]
         if missing:
             promoted = risk_by_card.get(row["id"])
             gaps.append(

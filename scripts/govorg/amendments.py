@@ -100,23 +100,73 @@ NATIVE, PROJECTION, FIELD_CORE, FIELD_OD = (
 _LIFECYCLE = "cards.lifecycle"
 ATTRIBUTES: dict[str, tuple[str, str, str | None, str]] = {
     # GD-01: only states that mean the same as a native phase move to it.
-    "AA-01-A011": (NATIVE, "GD-01", _LIFECYCLE, "Planned, Under Development, Active, Phasing Out and Retired are the native phases. Cancelled is kept in Exceptional Status."),
-    "ST-07-A018": (NATIVE, "GD-01", _LIFECYCLE, "Draft, Active and Retired are the native phases Plan, Active and End of Life."),
-    "BA-07-A005": (NATIVE, "GD-01", _LIFECYCLE, "Active and Inactive describe whether the organization works with the provider, which is the card's lifecycle. The state of each agreement is on the contract relationship (GD-10)."),
+    "AA-01-A011": (
+        NATIVE,
+        "GD-01",
+        _LIFECYCLE,
+        "Planned, Under Development, Active, Phasing Out and Retired are the native phases. Cancelled is kept in Exceptional Status.",
+    ),
+    "ST-07-A018": (
+        NATIVE,
+        "GD-01",
+        _LIFECYCLE,
+        "Draft, Active and Retired are the native phases Plan, Active and End of Life.",
+    ),
+    "BA-07-A005": (
+        NATIVE,
+        "GD-01",
+        _LIFECYCLE,
+        "Active and Inactive describe whether the organization works with the provider, which is the card's lifecycle. The state of each agreement is on the contract relationship (GD-10).",
+    ),
     # GD-02: only the actual go-live and retirement dates equal a native date.
-    "AA-01-A009": (NATIVE, "GD-02", _LIFECYCLE + ".active", "The actual go-live date is the native Active date."),
-    "AA-01-A024": (NATIVE, "GD-02", _LIFECYCLE + ".endOfLife", "The actual retirement date is the native End of Life date."),
+    "AA-01-A009": (
+        NATIVE,
+        "GD-02",
+        _LIFECYCLE + ".active",
+        "The actual go-live date is the native Active date.",
+    ),
+    "AA-01-A024": (
+        NATIVE,
+        "GD-02",
+        _LIFECYCLE + ".endOfLife",
+        "The actual retirement date is the native End of Life date.",
+    ),
     # GD-08: partly derived fields are stored; a suggestion is shown beside them later.
-    "BA-05-A022": (FIELD_OD, "GD-08", None, "Explicit choice. A suggestion from related applications is added in WP3."),
+    "BA-05-A022": (
+        FIELD_OD,
+        "GD-08",
+        None,
+        "Explicit choice. A suggestion from related applications is added in WP3.",
+    ),
     "AA-01-A025": (FIELD_CORE, "GD-08", None, "Explicit choice. No rule can derive the scope."),
-    "AA-04-A008": (FIELD_CORE, "GD-08", None, "Explicit choice, several values allowed. A suggestion is added in WP3."),
+    "AA-04-A008": (
+        FIELD_CORE,
+        "GD-08",
+        None,
+        "Explicit choice, several values allowed. A suggestion is added in WP3.",
+    ),
     # Mandate: one citation, not two.
-    "BA-02-A004": (PROJECTION, "GD-26", "cards.attributes.authorityReference (BA-02-A006)", "Same citation as Authority Reference; stored once there."),
+    "BA-02-A004": (
+        PROJECTION,
+        "GD-26",
+        "cards.attributes.authorityReference (BA-02-A006)",
+        "Same citation as Authority Reference; stored once there.",
+    ),
     # GD-25: one platform currency.
-    "ST-06-A014": (NATIVE, "GD-25", "platform currency setting (SAR)", "One platform currency, so totals can be added."),
+    "ST-06-A014": (
+        NATIVE,
+        "GD-25",
+        "platform currency setting (SAR)",
+        "One platform currency, so totals can be added.",
+    ),
     # GD-26: endpoints that FC06 named without a relationship.
     "ST-06-A005": (PROJECTION, "GD-26", "projection of REL-805", "Position Sponsors Project."),
-    "DA-03-A006": (PROJECTION, "GD-26", "projection of REL-806", "Organizational Unit Owns Data Attribute; empty means the entity's owner."),
+    "DA-03-A006": (
+        PROJECTION,
+        "GD-26",
+        "projection of REL-806",
+        "Organizational Unit Owns Data Attribute; empty means the entity's owner.",
+    ),
 }
 
 # GD-11: facts of a product, read from Technology Product by the asset blocks
@@ -145,7 +195,9 @@ PRODUCT_FACT_BLOCKS_LICENSE = {"TA-09": "REL-260"}
 SUPPORT_EXCEPTION_NOTE = (
     "Fill in only when this asset's support ends on a different date than its Technology Product."
 )
-SUPPORT_EXCEPTION_NOTE_AR = "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+SUPPORT_EXCEPTION_NOTE_AR = (
+    "يُعبأ فقط إذا كان انتهاء دعم هذا الأصل يختلف عن انتهاء دعم منتجه التقني."
+)
 
 # Attributes the decisions add.
 NEW_ATTRIBUTES = [
@@ -167,7 +219,100 @@ NEW_ATTRIBUTES = [
         "decision": "GD-01",
         "purpose": "Development stopped before the application went live. Empty means none.",
     },
+    # GD-54, GD-56: seven optional fields without weight. ``number`` holds the limits a
+    # value must respect; ``keys`` the stored key of each option, where the label is not
+    # its source.
+    {
+        "id": "AA-01-A049",
+        "block": "AA-01",
+        "name": "Recovery Time Objective (RTO, hours)",
+        "key": "rto",
+        "type": "Decimal",
+        "number": {"min": 0},
+        "decision": "GD-56",
+        "purpose": "Longest acceptable interruption, in hours. Empty means not recorded.",
+    },
+    {
+        "id": "AA-01-A050",
+        "block": "AA-01",
+        "name": "Recovery Point Objective (RPO, hours)",
+        "key": "rpo",
+        "type": "Decimal",
+        "number": {"min": 0},
+        "decision": "GD-56",
+        "purpose": "Most data, in hours of work, that may be lost. Empty means not recorded.",
+    },
+    {
+        "id": "AA-01-A051",
+        "block": "AA-01",
+        "name": "Recovery Tier",
+        "key": "recoveryTier",
+        "type": "Single select",
+        "values": "Tier 1 – Recover First; Tier 2 – Recover Early; Tier 3 – Recover Later; "
+        "Tier 4 – Recover Last; Not Assessed",
+        "keys": {
+            "Tier 1 – Recover First": "tier1",
+            "Tier 2 – Recover Early": "tier2",
+            "Tier 3 – Recover Later": "tier3",
+            "Tier 4 – Recover Last": "tier4",
+        },
+        "decision": "GD-56",
+        "purpose": "Order in which applications are recovered. It states no hours.",
+    },
+    {
+        "id": "AA-01-A052",
+        "block": "AA-01",
+        "name": "Number of Users",
+        "key": "numberOfUsers",
+        "type": "Integer",
+        "number": {"min": 0, "integer": True},
+        "decision": "GD-56",
+        "purpose": "People who use the application. 0 means nobody; empty means not recorded.",
+    },
+    {
+        "id": "DA-01-A017",
+        "block": "DA-01",
+        "name": "Personal Data",
+        "key": "personalData",
+        "type": "Single select",
+        "values": "Yes; No; Not Assessed",
+        "decision": "GD-56",
+        "purpose": "Whether the data identifies a person. Says nothing about classification.",
+    },
+    {
+        "id": "DA-01-A018",
+        "block": "DA-01",
+        "name": "Retention Period (years)",
+        "key": "retentionPeriod",
+        "type": "Decimal",
+        "number": {"min": 0},
+        "decision": "GD-56",
+        "purpose": "How long the data is kept, in years. Empty means not recorded.",
+    },
+    {
+        "id": "ST-07-A019",
+        "block": "ST-07",
+        "name": "Executive Indicator",
+        "key": "metricKey",
+        "type": "Single select",
+        "values": "Projects on Track; Risks Needing Executive Attention; "
+        "EA Review Coverage; Technology Standards Compliance; "
+        "Decision Implementation; Open Architecture Risks",
+        # The registered calculations (services/executive/registry.py).
+        "keys": {
+            "Projects on Track": "TR-03",
+            "Risks Needing Executive Attention": "DEC-01",
+            "EA Review Coverage": "GOV-01",
+            "Technology Standards Compliance": "GOV-03",
+            "Decision Implementation": "GOV-05",
+            "Open Architecture Risks": "RSK-01",
+        },
+        "decision": "GD-56",
+        "purpose": "The calculated figure of the executive dashboard this KPI sets the target for.",
+    },
 ]
+OPTION_KEYS = {new["id"]: new["keys"] for new in NEW_ATTRIBUTES if "keys" in new}
+NUMBER_LIMITS = {new["id"]: new["number"] for new in NEW_ATTRIBUTES if "number" in new}
 
 _BENEFICIARIES = "Internal Beneficiary; Government Entity; Business Sector; Individuals"
 _AUTOMATION = (
@@ -263,22 +408,123 @@ UNCHECKED_CONDITIONS = {
 
 # Relationships the decisions add (IDs from 801 so they never meet an FC06 ID).
 NEW_RELATIONSHIPS = [
-    ("REL-801", "TA-01", "Hosts", "TA-14", "Hosted In", "0..*", "Source to target", "GD-06", "A private cloud may stand in one or more of the organization's data centers."),
-    ("REL-802", "AA-04", "Routed Through", "TA-12", "Routes", "0..*", "Target to source", "GD-26", "FC06 names Technology Product as an integration platform but defines no relationship."),
-    ("REL-803", "AA-04", "Routed Through", "TA-10", "Routes", "0..*", "Target to source", "GD-26", "An installed message queue or gateway is an Infrastructure Service, not an Application."),
-    ("REL-804", "AI-01", "Serves", "BA-01", "Served By", "0..*", "None", "GD-26", "Internal units can be beneficiaries of an AI use case."),
-    ("REL-805", "BA-11", "Sponsors", "ST-06", "Sponsored By", "0..1", "None", "GD-26", "FC06 names Position as the Project Sponsor but defines no relationship."),
-    ("REL-806", "BA-01", "Owns", "DA-03", "Owned By", "0..1", "None", "GD-26", "Owner override for one attribute; empty means the entity's owner."),
-    ("REL-807", "BA-07", "Participates In", "BA-04", "Has Participant", "0..*", "Source to target", "GD-26", "FC06 names Service Provider as a process participant but defines no relationship."),
-    ("REL-808", "BA-07", "Supplies", "TA-12", "Supplied By", "0..*", "None", "GD-26", "FC06 names Technology Product among the services provided but defines no relationship."),
+    (
+        "REL-801",
+        "TA-01",
+        "Hosts",
+        "TA-14",
+        "Hosted In",
+        "0..*",
+        "Source to target",
+        "GD-06",
+        "A private cloud may stand in one or more of the organization's data centers.",
+    ),
+    (
+        "REL-802",
+        "AA-04",
+        "Routed Through",
+        "TA-12",
+        "Routes",
+        "0..*",
+        "Target to source",
+        "GD-26",
+        "FC06 names Technology Product as an integration platform but defines no relationship.",
+    ),
+    (
+        "REL-803",
+        "AA-04",
+        "Routed Through",
+        "TA-10",
+        "Routes",
+        "0..*",
+        "Target to source",
+        "GD-26",
+        "An installed message queue or gateway is an Infrastructure Service, not an Application.",
+    ),
+    (
+        "REL-804",
+        "AI-01",
+        "Serves",
+        "BA-01",
+        "Served By",
+        "0..*",
+        "None",
+        "GD-26",
+        "Internal units can be beneficiaries of an AI use case.",
+    ),
+    (
+        "REL-805",
+        "BA-11",
+        "Sponsors",
+        "ST-06",
+        "Sponsored By",
+        "0..1",
+        "None",
+        "GD-26",
+        "FC06 names Position as the Project Sponsor but defines no relationship.",
+    ),
+    (
+        "REL-806",
+        "BA-01",
+        "Owns",
+        "DA-03",
+        "Owned By",
+        "0..1",
+        "None",
+        "GD-26",
+        "Owner override for one attribute; empty means the entity's owner.",
+    ),
+    (
+        "REL-807",
+        "BA-07",
+        "Participates In",
+        "BA-04",
+        "Has Participant",
+        "0..*",
+        "Source to target",
+        "GD-26",
+        "FC06 names Service Provider as a process participant but defines no relationship.",
+    ),
+    (
+        "REL-808",
+        "BA-07",
+        "Supplies",
+        "TA-12",
+        "Supplied By",
+        "0..*",
+        "None",
+        "GD-26",
+        "FC06 names Technology Product among the services provided but defines no relationship.",
+    ),
 ]
 
 # Relationship attributes the decisions add: (targets, attribute, type, values, requiredness, decision).
 CHANGE_RELATIONSHIPS = [f"REL-{n}" for n in range(681, 722)]
 NEW_RELATIONSHIP_ATTRIBUTES = [
-    (CHANGE_RELATIONSHIPS, "Delivery Status", "Single select", "Proposed; Delivered", "Required", "GD-14"),
-    (["REL-055"], "Contract Type", "Single select", "Supply; Managed Service; Outsourcing; Framework Agreement; Government Agreement; Partnership; Other", "Optional", "GD-10"),
-    (["REL-055"], "Relationship Status", "Single select", "Planned; Active; Suspended; Ended; Not Assessed", "Optional", "GD-10"),
+    (
+        CHANGE_RELATIONSHIPS,
+        "Delivery Status",
+        "Single select",
+        "Proposed; Delivered",
+        "Required",
+        "GD-14",
+    ),
+    (
+        ["REL-055"],
+        "Contract Type",
+        "Single select",
+        "Supply; Managed Service; Outsourcing; Framework Agreement; Government Agreement; Partnership; Other",
+        "Optional",
+        "GD-10",
+    ),
+    (
+        ["REL-055"],
+        "Relationship Status",
+        "Single select",
+        "Planned; Active; Suspended; Ended; Not Assessed",
+        "Optional",
+        "GD-10",
+    ),
     (["REL-055"], "Contract Reference", "Text", "", "Optional", "GD-10"),
     (["REL-024"], "Primary Initiative", "Boolean", "At most one per project", "Optional", "GD-25"),
     # What an application does with a data entity. Only on its own "Uses", not on the others.
@@ -301,8 +547,47 @@ TECHNOLOGY_USAGE_ROLES = (
 # GD-06: relationships whose targets may have one source across the whole group.
 EXCLUSIVE_GROUPS = {"application_function_parent": ["REL-141", "REL-142"]}
 PLACEMENT = {
-    "physical_location": ["REL-176", "REL-177", "REL-178", "REL-179", "REL-180", "REL-181", "REL-182", "REL-287", "REL-801"],
-    "logical_hosting": ["REL-108", "REL-109", "REL-183", "REL-184", "REL-185", "REL-186", "REL-190", "REL-191", "REL-210", "REL-211", "REL-213", "REL-214", "REL-215", "REL-216", "REL-283", "REL-284", "REL-288", "REL-289", "REL-339", "REL-340", "REL-341", "REL-370", "REL-371", "REL-372", "REL-373", "REL-388", "REL-389", "REL-390"],
+    "physical_location": [
+        "REL-176",
+        "REL-177",
+        "REL-178",
+        "REL-179",
+        "REL-180",
+        "REL-181",
+        "REL-182",
+        "REL-287",
+        "REL-801",
+    ],
+    "logical_hosting": [
+        "REL-108",
+        "REL-109",
+        "REL-183",
+        "REL-184",
+        "REL-185",
+        "REL-186",
+        "REL-190",
+        "REL-191",
+        "REL-210",
+        "REL-211",
+        "REL-213",
+        "REL-214",
+        "REL-215",
+        "REL-216",
+        "REL-283",
+        "REL-284",
+        "REL-288",
+        "REL-289",
+        "REL-339",
+        "REL-340",
+        "REL-341",
+        "REL-370",
+        "REL-371",
+        "REL-372",
+        "REL-373",
+        "REL-388",
+        "REL-389",
+        "REL-390",
+    ],
     "cloud_membership": ["REL-272", "REL-273", "REL-274", "REL-275", "REL-276"],
 }
 
@@ -314,7 +599,17 @@ MANDATORY_TARGET = {"REL-013", "REL-043", "REL-138"}
 CONDITIONAL_OWNERS = ["REL-159", "REL-160"]
 
 # GD-21: the stakeholder roles of each block. Every type also has "observer".
-DIRECT_ACCOUNTABLE = {"BA-07", "BA-08", "BA-12", "BA-13", "BE-01", "BE-02", "BE-03", "TA-12", "AA-04"}
+DIRECT_ACCOUNTABLE = {
+    "BA-07",
+    "BA-08",
+    "BA-12",
+    "BA-13",
+    "BE-01",
+    "BE-02",
+    "BE-03",
+    "TA-12",
+    "AA-04",
+}
 STEWARD = {"BA-02", "BA-11", "BA-13", "DA-01", "DA-03", "DA-05"}
 TECHNICAL_MANAGER = {"AA-01", "AA-02", "AA-04"}
 
@@ -328,6 +623,7 @@ def is_mandatory_target(rel_id: str, approval_minimum: str) -> bool:
         or approval_minimum.startswith(_OWNER_MINIMUM)
         or approval_minimum.startswith(_PARENT_MINIMUMS)
     )
+
 
 # Amounts on a relationship: cost fields, so the cost permissions cover them.
 MONEY_RELATIONSHIP_ATTRIBUTES = {"Incremental Annual Cost": "GD-29"}

@@ -100,6 +100,7 @@ export default function PortfolioTab({ canManage }: { canManage: boolean }) {
         },
       },
       { label: t("govorg.time.alternatives"), text: (r) => names(r.alternatives), cell: (r) => <CardLinks cards={r.alternatives} empty={t("govorg.noneRecorded")} /> },
+      { label: t("govorg.time.users"), text: (r) => r.number_of_users ?? t("govorg.notRecorded") },
       {
         label: t("govorg.time.cost"),
         // Unavailable is said, never shown as 0.

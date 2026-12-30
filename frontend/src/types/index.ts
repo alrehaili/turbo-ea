@@ -1021,6 +1021,9 @@ export interface FieldDef {
   required?: boolean;
   weight?: number;
   readonly?: boolean;
+  // Limits of a `number` field (`numberProblem`); the API refuses the rest.
+  min?: number;
+  integer?: boolean;
   // Kept in the metamodel with its values, but shown nowhere outside metamodel
   // administration: it repeats another field. `useMetamodel` leaves it out.
   hidden?: boolean;
@@ -6526,6 +6529,8 @@ export interface MetamodelReleaseStatus {
     action: "create" | "update";
     parts: string[];
   }[];
+  /** Local fields a new definition field would break; the release waits for them. */
+  conflicts: { type: string; type_label: string; key: string; label: string }[];
   outside_definition: {
     kind: "type" | "relation_type";
     key: string;

@@ -193,6 +193,8 @@
   "lifecycle.skipped": "Skipped",
   "attributes.calculated": "calculated",
   "attributes.percentageRange": "Enter a number between 0 and 100",
+  "attributes.number.min": "Enter {{min}} or more",
+  "attributes.number.integer": "Enter a whole number",
   "attributes.auto": "auto",
   "attributes.extLocked": "read-only",
   "attributes.extLockedTooltip": "Read-only: the extension that provides this field is not active or licensed",

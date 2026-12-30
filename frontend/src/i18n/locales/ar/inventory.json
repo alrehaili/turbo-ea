@@ -381,6 +381,8 @@
   "import.errors.requiredFieldEmpty": "الصف {{row}}: الحقل المطلوب «{{field}}» فارغ",
   "import.errors.costNotAllowed": "الصف {{row}}: لا يحق لك إدخال «{{field}}» في بطاقة جديدة. أفرغ الخلية.",
   "import.errors.expectsNumber": "الصف {{row}}: «{{field}}» يتوقّع رقمًا، وتم إدخال «{{value}}»",
+  "import.errors.number.min": "الصف {{row}}: يجب أن تكون قيمة «{{field}}» {{min}} أو أكثر، وتم إدخال «{{value}}»",
+  "import.errors.number.integer": "الصف {{row}}: يجب أن تكون قيمة «{{field}}» عددًا صحيحًا، وتم إدخال «{{value}}»",
   "import.errors.expectsPercentage": "الصف {{row}}: «{{field}}» يتوقّع رقمًا بين 0 و100، وتم إدخال «{{value}}»",
   "import.errors.expectsBoolean": "الصف {{row}}: «{{field}}» يتوقّع true/false، وتم إدخال «{{value}}»",
   "import.errors.invalidSelectValue": "الصف {{row}}: قيمة غير صالحة «{{value}}» للحقل «{{field}}» (الصالح: {{valid}})",

@@ -2,7 +2,7 @@
 
 **Status:** approved by the product owner on 2026-12-30, with one change of direction: **Turbo EA is installed fresh, and no legacy NORA or TOGAF workspace is migrated.** Turbo EA becomes a government-ready platform based on NORA with one production metamodel. Priorities: adoption, usefulness in daily work, simplicity, maintainability.
 
-Stage 5.1 is built (2.96.1) and waits for approval. No later stage starts before that. The decisions are in chapter 10.
+Stage 5.1 (2.96.1) is accepted. Stage 5.2 is built (2.97.0, GovOrg metamodel 1.10.0) and waits for approval. No later stage starts before that. The decisions are in chapter 10.
 
 ## Summary
 
@@ -218,8 +218,8 @@ Each stage is its own pull request with its own approval. Pull requests #55, #56
 
 | Stage | Content | Status |
 |---|---|---|
-| **5.1 Correct defects** | M-1, M-5, M-8 | Built (2.96.1), waits for approval |
-| **5.2 Unified metamodel** | Seven optional fields, activation of building blocks (M-2, M-3, M-4, M-6, M-7) | Not started |
+| **5.1 Correct defects** | M-1, M-5, M-8 | Accepted (2.96.1) |
+| **5.2 Unified metamodel** | Seven optional fields, activation of building blocks (M-2, M-3, M-4, M-6, M-7) | Built (2.97.0), waits for approval |
 | **5.3 One production installation** | No profile in installation, examples, guides and screens; no accidental TOGAF production workspace | Not started |
 | **5.4 Legacy NORA retirement** | Chapter 5.1 | Not started |
 | **5.5 Fresh installation acceptance** | An isolated Docker installation, chapter 9 | Not started |
@@ -231,6 +231,25 @@ Each stage is its own pull request with its own approval. Pull requests #55, #56
 - **Recovery targets** read *not available* while applications have no field for them. Stage 5.2 adds the fields, and the gaps and risk proposals of the page then appear by themselves.
 - **AI building blocks** (use case, model, agent, knowledge base) are part of every compliance scan. Their type says that they are AI, so the detector does not ask for them. A person's recorded *no* still wins.
 - **Section settings:** the column count, the column of a field and *Hidden from filters* are the workspace's, and survive a restart and a release. Subheadings inside an approved section are still not stored (section 8 of `nextToDo.md`).
+
+**What 5.2 changed**
+
+- **Seven optional fields** (GovOrg 1.10.0, GD-56). They have no weight and are never required, so no score moves. 0 is a recorded value, empty is not recorded, and *Not Assessed* is an answer of its own.
+
+| Building block | Field | Kind and limits | Section |
+|---|---|---|---|
+| Application | Recovery Time Objective (RTO, hours) | Number, 0 or more | Resilience & Recovery |
+| Application | Recovery Point Objective (RPO, hours) | Number, 0 or more | Resilience & Recovery |
+| Application | Recovery Tier | Tier 1 to 4, Not Assessed | Resilience & Recovery |
+| Application | Number of Users | Whole number, 0 or more | Access & Channels |
+| Data Entity | Personal Data | Yes, No, Not Assessed | Classification & Handling |
+| Data Entity | Retention Period (years) | Number, 0 or more | Classification & Handling |
+| KPI | Executive Indicator | A list of six calculated figures; one KPI per figure, set by a metamodel administrator | Indicator Definition |
+
+- **Where they are used:** *Resilience*, the risk proposed from a gap, *Application Rationalization*, *Data Ownership & Sources* and the executive dashboard. Nothing fills them in or suggests a value.
+- **Activation** (GD-55) is `services/type_activation.py`. A building block stays active while it has cards, archived ones included, while an active one needs a relationship to it, or while a module, extension, open survey, published portal, open data collection or ServiceNow mapping works with it. Its relationship types follow it. Every writer that creates a card refuses an inactive one.
+- **No exemption:** the evidence pack, the viewpoint coverage and the conformance rules go on counting an inactive building block.
+- **A field a workspace added itself** under one of the new keys is taken over, with its values, when it has the same type and known options. Otherwise the update waits and names the field.
 
 ## 9. Acceptance criteria
 
@@ -246,12 +265,12 @@ Each stage is its own pull request with its own approval. Pull requests #55, #56
 
 **Unified metamodel (5.2)**
 
-- [ ] All 734 framework items still have a place; the evidence report agrees
-- [ ] An existing GovOrg workspace takes the release with no change to a field key, option, weight, requirement, value or score
-- [ ] The new fields are optional, weightless and folded while empty, in English and Arabic
-- [ ] An unused building block can be deactivated and reactivated; one with cards or dependencies cannot, and the reason is shown
-- [ ] Deactivation improves no compliance result
-- [ ] Own fields, types, options, sections, names and settings are unchanged
+- [x] All 734 framework items still have a place; the evidence report agrees
+- [x] An existing GovOrg workspace takes the release with no change to a field key, option, weight, requirement, value or score
+- [x] The new fields are optional, weightless and folded while empty, in English and Arabic
+- [x] An unused building block can be deactivated and reactivated; one with cards or dependencies cannot, and the reason is shown
+- [x] Deactivation improves no compliance result
+- [x] Own fields, types, options, sections, names and settings are unchanged
 
 **Legacy (5.4)**
 
@@ -281,6 +300,6 @@ Decided by the product owner on 2026-12-30.
 | **D-7 to D-10** | Initiatives, business context, option tables, approvals after conversion | Not applicable |
 | **D-11** | Existing databases | Kept until the owner explicitly authorizes their removal |
 
-In the GovOrg decision register these are GD-54 and GD-55 (`dev/govorg-metamodel/decision-register.md`).
+In the GovOrg decision register these are GD-54, GD-55 and GD-56 (`dev/govorg-metamodel/decision-register.md`).
 
 **Already decided and respected here:** the NORA EA Program is studied separately; administrators keep customizing; content has one value in any language (GD-50); no upstream update.

@@ -100,7 +100,7 @@ def test_every_relation_type_has_a_known_purpose():
 def test_counts():
     assert len(RELEASE.types) == 55
     assert len(RELEASE.relations) == 472
-    assert RELEASE.counts["attributes"] == 714
+    assert RELEASE.counts["attributes"] == 721
     assert RELEASE.counts["relationships"] == 502
     assert RELEASE.counts["dga_rows"] == 734
 
@@ -278,6 +278,91 @@ def test_a_local_field_passes_and_lands_after_the_definition():
     assert out["fields_schema"][0]["fields"][-1]["key"] == "mine"
 
 
+def test_a_field_that_waits_for_the_next_release_is_not_missing_from_an_edit():
+    """Before 1.10.0 is applied the row has no recovery targets, and nobody removed them."""
+    stored = copy.deepcopy(APPLICATION["fields_schema"])
+    for section in stored:
+        section["fields"] = [f for f in section["fields"] if f["key"] not in ("rto", "rpo")]
+    body = {"fields_schema": copy.deepcopy(stored)}
+    out = govorg.check_type_edit("Application", body, stored)
+    assert out["fields_schema"] == stored
+    # Without the row's own fields to compare with, and for one that is there, it is refused.
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_type_edit("Application", body)
+    body["fields_schema"][0]["fields"].pop(0)
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_type_edit("Application", body, stored)
+
+
+RECOVERY = [
+    ("Application", "rto", "number", {"min": 0}),
+    ("Application", "rpo", "number", {"min": 0}),
+    ("Application", "recoveryTier", "single_select", {}),
+    ("Application", "numberOfUsers", "number", {"min": 0, "integer": True}),
+    ("DataObject", "personalData", "single_select", {}),
+    ("DataObject", "retentionPeriod", "number", {"min": 0}),
+    ("KPI", "metricKey", "single_select", {}),
+]
+
+
+@pytest.mark.parametrize(("type_key", "key", "kind", "limits"), RECOVERY)
+def test_the_fields_of_1_10_0_are_optional_and_explained(type_key, key, kind, limits):
+    """GD-56: no completeness weight, so no card's score moves when they arrive."""
+    field = _fields(RELEASE.types[type_key])[key]
+    assert (field["type"], field["required"], field["weight"]) == (kind, False, 0)
+    assert {k: field[k] for k in ("min", "integer") if k in field} == limits
+    assert field["help"] and field["helpTranslations"]["ar"] and field["translations"]["ar"]
+
+
+def test_not_assessed_is_an_answer_of_its_own():
+    options = {
+        key: [o["key"] for o in _fields(RELEASE.types[t])[key]["options"]]
+        for t, key in (("Application", "recoveryTier"), ("DataObject", "personalData"))
+    }
+    assert options == {
+        "recoveryTier": ["tier1", "tier2", "tier3", "tier4", "notAssessed"],
+        "personalData": ["yes", "no", "notAssessed"],
+    }
+
+
+def test_the_executive_indicators_are_registered_calculations():
+    from app.services.executive.registry import METRICS
+
+    offered = {o["key"] for o in _fields(RELEASE.types["KPI"])["metricKey"]["options"]}
+    assert offered and offered <= set(METRICS)
+
+
+def _row(*fields: dict) -> SimpleNamespace:
+    return SimpleNamespace(fields_schema=[{"section": "Local", "fields": list(fields)}])
+
+
+@pytest.mark.parametrize(
+    ("field", "conflict"),
+    [
+        ({"key": "rto", "type": "text", "label": "Our RTO"}, True),
+        ({"key": "rto", "type": "number"}, False),
+        ({"key": "rto", "type": "text", "ref": "AA-01-A049"}, False),
+        ({"key": "ours", "type": "text"}, False),
+        (
+            {"key": "recoveryTier", "type": "single_select", "options": [{"key": "tier1"}]},
+            False,
+        ),
+        (
+            {"key": "recoveryTier", "type": "single_select", "options": [{"key": "gold"}]},
+            True,
+        ),
+    ],
+)
+def test_a_local_field_is_taken_over_only_when_it_agrees(field, conflict):
+    found = govorg.field_conflicts({"Application": _row(field)}, RELEASE)
+    assert [(c["type"], c["key"]) for c in found] == (
+        [("Application", field["key"])] if conflict else []
+    )
+    if field.get("label"):
+        assert found[0]["label"] == "Our RTO"
+        assert found[0]["type_label"] == "Application"
+
+
 def _first(body: dict) -> dict:
     return body["fields_schema"][0]["fields"][0]
 
@@ -286,7 +371,6 @@ def _first(body: dict) -> dict:
     "edit",
     [
         lambda b: b.update(label="App"),
-        lambda b: b.update(is_hidden=True),
         lambda b: b.update(approval_rules=[]),
         lambda b: b.update(approval_requires_fields=False),
         lambda b: b.update(has_hierarchy=not APPLICATION["has_hierarchy"]),

@@ -39,6 +39,7 @@ from app.services import (
     portal_visibility,
     semantics,
     sso_service,
+    type_activation,
 )
 from app.services import ppm_portfolio_service as ppm_portfolio
 from app.services import process_map_service as process_map
@@ -611,6 +612,7 @@ async def create_portal(
         fst = await db.execute(select(CardType).where(CardType.key == card_type))
         if not fst.scalar_one_or_none():
             raise HTTPException(400, f"Card type '{card_type}' not found")
+        await type_activation.require_active(db, card_type)
 
     access_mode, allowed_domains = await _validate_access(
         db, body.access_mode, body.allowed_email_domains
@@ -759,6 +761,9 @@ async def update_portal(
         updates["view"] = view
         if card_type is not None:
             updates["card_type"] = card_type
+            await type_activation.require_active(db, card_type)
+    if updates.get("is_published"):
+        await type_activation.require_active(db, updates.get("card_type", portal.card_type))
 
     # A caller who may not see who is assigned to the stored type cannot
     # change the view or card type of a portal holding a stakeholder preset:

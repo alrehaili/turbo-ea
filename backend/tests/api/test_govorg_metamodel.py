@@ -123,7 +123,6 @@ class TestRepair:
         vision.fields_schema = schema
         vision.label = "Other"
         vision.icon = "home"
-        vision.is_hidden = True
         role = (
             await db.execute(
                 select(StakeholderRoleDefinition).where(
@@ -140,7 +139,6 @@ class TestRepair:
         assert set(found) == {("type", "Vision"), ("role", "Vision.responsible")}
         assert set(found["type", "Vision"]["parts"]) == {
             "label",
-            "is_hidden",
             "fields: Vision Statement",
         }
 
@@ -156,6 +154,34 @@ class TestRepair:
 
 
 class TestRelease:
+    async def test_a_conflicting_local_field_holds_the_release_back(self, client, db, govorg_env):
+        """The workspace's text RTO is not turned into the number of the definition."""
+        app = await _type(db, "Application")
+        schema = copy.deepcopy(app.fields_schema)
+        for section in schema:
+            section["fields"] = [f for f in section["fields"] if f["key"] != "rto"]
+        own = {"key": "rto", "label": "Our RTO", "type": "text"}
+        schema[0]["fields"].append(own)
+        app.fields_schema = schema
+        await db.commit()
+
+        headers = govorg_env["headers"]
+        body = (await client.get(f"{API}/release", headers=headers)).json()
+        assert body["conflicts"] == [
+            {
+                "type": "Application",
+                "type_label": "Application",
+                "key": "rto",
+                "label": "Our RTO",
+            }
+        ]
+        refused = await client.post(
+            f"{API}/release/apply", json={"version": SHIPPED}, headers=headers
+        )
+        assert refused.status_code == 409
+        assert "Application: Our RTO (rto)" in refused.json()["detail"]
+        assert own in (await _type(db, "Application")).fields_schema[0]["fields"]
+
     async def test_a_new_release_waits_for_an_administrator(
         self, client, db, govorg_env, monkeypatch
     ):

@@ -1325,6 +1325,65 @@
       }
      },
      {
+      "key": "metricKey",
+      "ref": "ST-07-A019",
+      "label": "Executive Indicator",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "المؤشر التنفيذي"
+      },
+      "options": [
+       {
+        "key": "TR-03",
+        "label": "Projects on Track",
+        "translations": {
+         "ar": "المشاريع على المسار"
+        }
+       },
+       {
+        "key": "DEC-01",
+        "label": "Risks Needing Executive Attention",
+        "translations": {
+         "ar": "المخاطر التي تتطلب اهتمام القيادة"
+        }
+       },
+       {
+        "key": "GOV-01",
+        "label": "EA Review Coverage",
+        "translations": {
+         "ar": "تغطية المراجعة المعمارية"
+        }
+       },
+       {
+        "key": "GOV-03",
+        "label": "Technology Standards Compliance",
+        "translations": {
+         "ar": "الالتزام بالمعايير التقنية"
+        }
+       },
+       {
+        "key": "GOV-05",
+        "label": "Decision Implementation",
+        "translations": {
+         "ar": "تنفيذ القرارات"
+        }
+       },
+       {
+        "key": "RSK-01",
+        "label": "Open Architecture Risks",
+        "translations": {
+         "ar": "المخاطر المعمارية المفتوحة"
+        }
+       }
+      ],
+      "help": "The executive dashboard shows this KPI's target and owner beside the figure you choose. One KPI per figure. Only a metamodel administrator can change it.",
+      "helpTranslations": {
+       "ar": "تعرض لوحة القيادة التنفيذية مستهدف هذا المؤشر ومالكه بجانب الرقم الذي تختاره. ولكل رقم مؤشر واحد، ولا يغيّره إلا مسؤول النموذج الوصفي."
+      }
+     },
+     {
       "key": "officialSourceReference",
       "ref": "ST-07-A017",
       "label": "Official Source Reference",

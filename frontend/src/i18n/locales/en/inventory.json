@@ -314,6 +314,8 @@
   "import.errors.requiredFieldEmpty": "Row {{row}}: required field \"{{field}}\" is empty",
   "import.errors.costNotAllowed": "Row {{row}}: you are not allowed to enter \"{{field}}\" on a new card. Empty the cell.",
   "import.errors.expectsNumber": "Row {{row}}: \"{{field}}\" expects a number, got \"{{value}}\"",
+  "import.errors.number.min": "Row {{row}}: \"{{field}}\" must be {{min}} or more, got \"{{value}}\"",
+  "import.errors.number.integer": "Row {{row}}: \"{{field}}\" must be a whole number, got \"{{value}}\"",
   "import.errors.expectsPercentage": "Row {{row}}: \"{{field}}\" expects a number between 0 and 100, got \"{{value}}\"",
   "import.errors.expectsBoolean": "Row {{row}}: \"{{field}}\" expects true/false, got \"{{value}}\"",
   "import.errors.invalidSelectValue": "Row {{row}}: invalid value \"{{value}}\" for field \"{{field}}\" (valid: {{valid}})",

@@ -192,6 +192,53 @@ export function profileHiddenPaths(profile: string | null | undefined): string[]
   return profile === "govorg" ? GOVORG_HIDDEN_PATHS : GOVORG_ONLY_PATHS;
 }
 
+/**
+ * What a GovOrg page is about. The page leaves the menus when all of it is
+ * inactive in the metamodel; a page about several building blocks stays while
+ * one of them is active, and a page not listed here always does.
+ */
+export const GOVORG_PATH_TYPES: Record<string, string[]> = {
+  "/layers/ai": ["AIUseCase", "AIModel", "AIAgent", "AIKnowledgeBase"],
+  "/layers/beneficiary": ["Beneficiary", "BeneficiaryJourney", "Persona", "Phase", "Step"],
+  "/layers/security": ["SecurityHardware", "SecuritySoftware", "SecurityService"],
+  "/reports/ai-readiness": ["AIUseCase", "AIModel", "AIAgent", "AIKnowledgeBase"],
+  "/reports/strategic-house": ["Vision", "Mission", "Pillar", "Objective"],
+  "/reports/strategy-cascade": ["Pillar", "Objective", "KPI", "Project"],
+  "/reports/strategy-map": ["Pillar", "Objective"],
+  "/reports/kpi-scorecard": ["KPI"],
+  "/reports/project-alignment": ["Project"],
+  "/reports/capability-map": ["BusinessCapability"],
+  "/reports/value-chain": ["BusinessCapability"],
+  "/reports/capability-coverage": ["BusinessCapability"],
+  "/reports/capability-gaps": ["BusinessCapability"],
+  "/reports/mandate-coverage": ["Mandate"],
+  "/reports/mandate-positions": ["Mandate", "Position"],
+  "/reports/service-catalogue": ["GovService"],
+  "/reports/service-traceability": ["GovService"],
+  "/reports/digitization": ["GovService"],
+  "/reports/process-map": ["BusinessProcess"],
+  "/reports/application-modules": ["ApplicationModule"],
+  "/reports/application-overlap": ["Application"],
+  "/reports/resilience": ["Application"],
+  "/reports/data-ownership": ["DataObject"],
+  "/reports/app-data-crud": ["DataObject"],
+  "/reports/data-model-trace": ["DataModel"],
+  "/reports/integration-status": ["Interface"],
+  "/reports/interoperability": ["Interface"],
+  "/reports/cloud-adoption": ["CloudEnvironment"],
+  "/reports/security-controls": ["SecurityHardware", "SecuritySoftware", "SecurityService"],
+};
+
+/** The pages that show only inactive building blocks. `types` are the active ones;
+ * none means they are not loaded yet, which hides nothing. */
+export function inactivePaths(profile: string | null | undefined, types: { key: string }[]): string[] {
+  if (profile !== "govorg" || types.length === 0) return [];
+  const active = new Set(types.map((x) => x.key));
+  return Object.entries(GOVORG_PATH_TYPES)
+    .filter(([, keys]) => !keys.some((k) => active.has(k)))
+    .map(([path]) => path);
+}
+
 /** A dropdown longer than this gets a filter box at the top. */
 export const MENU_FILTER_THRESHOLD = 15;
 

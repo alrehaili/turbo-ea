@@ -66,6 +66,7 @@ import {
   MENU_FILTER_THRESHOLD,
   NAV_ITEM_DEFS,
   menuRowsFor,
+  inactivePaths,
   profileHiddenPaths,
   withGroupHeadings,
   resolveNavPlacement,
@@ -213,6 +214,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
       }
     }
     profileHiddenPaths(frameworkProfile).forEach((p) => hidden.add(p));
+    inactivePaths(frameworkProfile, metamodelTypes).forEach((p) => hidden.add(p));
     items = items
       .filter((item) => !item.path || !hidden.has(item.path))
       .map((item) =>
@@ -419,7 +421,7 @@ export default function AppLayout({ children, user, onLogout }: Props) {
         // A pathless group whose children were all filtered out leads nowhere.
         .filter((item) => item.path || item.children)
     );
-  }, [bpmEnabled, ppmEnabled, grcEnabled, frameworkProfile, turboLensReady, rmSummary, uiExtensions, can, user, t]);
+  }, [bpmEnabled, ppmEnabled, grcEnabled, frameworkProfile, turboLensReady, rmSummary, uiExtensions, metamodelTypes, can, user, t]);
 
   // Resolve admin item labels via i18n and filter based on permissions.
   // Extension routes that requested the "admin" nav group follow the core

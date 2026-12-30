@@ -516,6 +516,23 @@ class TestImportStampRule:
             "n": g.Contributed(),
         }
 
+    def test_which_active_extensions_add_to_a_type(self):
+        def info(key, status="installed", card_type="App"):
+            section = {"card_type": card_type, "section": "S", "fields": [fd("x")]}
+            return ExtensionInfo(
+                key=key,
+                name=key.upper(),
+                version="1",
+                status=status,
+                enabled=True,
+                manifest={"metamodel": {"field_sections": [section]}},
+            )
+
+        reg = ExtensionRegistry()
+        reg.load_installed([info("a"), info("off", status="disabled"), info("o", card_type="B")])
+        assert g.extensions_contributing_to("App", reg) == [("a", "A")]
+        assert g.extensions_contributing_to("Nope", reg) == []
+
 
 class TestModes:
     def test_only_save_and_import_are_accepted(self):

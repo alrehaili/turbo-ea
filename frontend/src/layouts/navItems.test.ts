@@ -3,10 +3,15 @@
  * top-level living in the group they belong to, and the dropdown filter.
  */
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { describeSourceScan } from "@/test/sourceScan";
 import {
+  GOVORG_PATH_TYPES,
   NAV_ANCHORS,
   NAV_ANCHOR_ALIASES,
   NAV_ITEM_DEFS,
+  inactivePaths,
   menuRowsFor,
   resolveNavPlacement,
   withGroupHeadings,
@@ -187,5 +192,42 @@ describe("the report catalogue", () => {
       { path: "x", dividerLabel: "own" },
     ];
     expect(withGroupHeadings(rows).map((r) => r.dividerLabel)).toEqual(["one", undefined, "own"]);
+  });
+});
+
+describe("inactivePaths — pages about inactive building blocks", () => {
+  const types = (...keys: string[]) => keys.map((key) => ({ key }));
+
+  it("lists a page once everything it is about is inactive", () => {
+    const paths = inactivePaths("govorg", types("Application", "Mission"));
+    expect(paths).toContain("/reports/ai-readiness");
+    expect(paths).toContain("/layers/ai");
+    // One of its building blocks is active.
+    expect(paths).not.toContain("/reports/strategic-house");
+    expect(paths).not.toContain("/reports/resilience");
+  });
+
+  it("lists nothing before the metamodel is loaded, or on another metamodel", () => {
+    expect(inactivePaths("govorg", [])).toEqual([]);
+    expect(inactivePaths("nora", types("Application"))).toEqual([]);
+  });
+});
+
+describeSourceScan("GOVORG_PATH_TYPES against the shipped definition", () => {
+  it("names real building blocks and real pages", () => {
+    const root = path.resolve(__dirname, "../../../backend/app/metamodel/govorg/blocks");
+    const keys = new Set(
+      fs
+        .readdirSync(root)
+        .flatMap((file) => [...fs.readFileSync(path.join(root, file), "utf8").matchAll(/^ {2}"key": "([A-Za-z]+)"/gm)])
+        .map((m) => m[1]),
+    );
+    expect(keys.size).toBeGreaterThanOrEqual(55);
+    expect(Object.values(GOVORG_PATH_TYPES).flat().filter((k) => !keys.has(k))).toEqual([]);
+    const app = fs.readFileSync(path.resolve(__dirname, "../App.tsx"), "utf8");
+    const missing = Object.keys(GOVORG_PATH_TYPES).filter(
+      (p) => !app.includes(`path="${p}"`) && !p.startsWith("/layers/"),
+    );
+    expect(missing).toEqual([]);
   });
 });

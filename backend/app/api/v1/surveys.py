@@ -26,6 +26,7 @@ from app.services import (
     stakeholder_service,
     survey_apply,
     survey_service,
+    type_activation,
 )
 from app.services.cost_redaction import card_cost_redaction_map
 from app.services.cost_write_guard import COST_EDIT_DENIED, closed_card_costs
@@ -194,6 +195,7 @@ async def create_survey(
     type_result = await db.execute(select(CardType).where(CardType.key == body.target_type_key))
     if not type_result.scalar_one_or_none():
         raise HTTPException(400, f"Unknown card type: {body.target_type_key}")
+    await type_activation.require_active(db, body.target_type_key)
     await _validate_fields(db, body.target_type_key, body.fields)
 
     survey = Survey(
@@ -304,6 +306,7 @@ async def update_survey(
         raise HTTPException(404, "Survey not found")
     if survey.status != "draft":
         raise HTTPException(400, "Only draft surveys can be edited")
+    await type_activation.require_active(db, body.target_type_key)
 
     updatable = (
         "name",
@@ -447,6 +450,7 @@ async def send_survey(
         raise HTTPException(404, "Survey not found")
     if survey.status != "draft":
         raise HTTPException(400, "Survey has already been sent")
+    await type_activation.require_active(db, survey.target_type_key)
 
     if not survey.fields:
         raise HTTPException(400, "Survey must have at least one field")

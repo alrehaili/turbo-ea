@@ -56,6 +56,7 @@ from app.services import (
     kpi_metric_link,
     notification_service,
     semantics,
+    type_activation,
 )
 from app.services.calculation_engine import run_calculations_for_card
 from app.services.card_uniqueness import check_sibling_name_unique
@@ -66,6 +67,7 @@ from app.services.data_quality import calc_data_quality
 from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
 from app.services.hierarchy import HIERARCHY_LEVEL_KEY
+from app.services.number_limits import number_problem
 from app.services.relation_orientation import orient_endpoints
 from app.services.relation_rules import RelationRules
 
@@ -274,7 +276,9 @@ async def _validate_boolean_attributes(
         raise HTTPException(422, f"Field '{key}' must be true or false")
 
 
-async def _validate_cost_attributes(db: AsyncSession, card_type: str, attributes: dict) -> None:
+async def _validate_cost_attributes(
+    db: AsyncSession, card_type: str, attributes: dict, previous: dict | None = None
+) -> None:
     """Validate that a ``cost`` or ``number`` attribute holds a number, coercing numeric text.
 
     The readers (``cost_value``) tolerate text so a report never fails on a
@@ -283,6 +287,9 @@ async def _validate_cost_attributes(db: AsyncSession, card_type: str, attributes
     not a plain decimal is a 422. Numeric text (``"1200"``, the one shape an
     integration can plausibly send) is stored as the number it spells, in
     place, so the row never carries a string a reader has to re-parse.
+
+    A field may limit its numbers (``number_limits``). A value equal to the one
+    in ``previous`` is not held to a limit that came later.
     """
     if not attributes:
         return
@@ -290,28 +297,29 @@ async def _validate_cost_attributes(db: AsyncSession, card_type: str, attributes
     schema = result.scalar_one_or_none()
     if not schema:
         return
-    numeric_keys: set[str] = set()
+    numeric: dict[str, dict] = {}
     for section in schema:
         for field in section.get("fields", []):
             if field.get("type") in ("cost", "number"):
-                numeric_keys.add(field["key"])
-    for key in numeric_keys:
+                numeric[field["key"]] = field
+    for key, field in numeric.items():
         val = attributes.get(key)
         if val is None or val == "":
             continue
         if isinstance(val, bool):
             raise HTTPException(422, f"Field '{key}' must be a number")
-        if isinstance(val, (int, float)):
-            if not math.isfinite(val):
+        if not isinstance(val, (int, float)):
+            if not is_numeric_text(val):
                 raise HTTPException(422, f"Field '{key}' must be a number")
-            continue
-        if is_numeric_text(val):
             num = float(val)
-            if not math.isfinite(num):
-                raise HTTPException(422, f"Field '{key}' must be a number")
-            attributes[key] = int(num) if num.is_integer() else num
-            continue
-        raise HTTPException(422, f"Field '{key}' must be a number")
+            if math.isfinite(num):
+                attributes[key] = int(num) if num.is_integer() else num
+            val = num
+        if not math.isfinite(val):
+            raise HTTPException(422, f"Field '{key}' must be a number")
+        problem = number_problem(field, val)
+        if problem and (previous or {}).get(key) != val:
+            raise HTTPException(422, f"Field '{key}' {problem}")
 
 
 def _is_empty_attr(val: object) -> bool:
@@ -868,6 +876,7 @@ async def create_card(
     number its cards with one global scan per prefix instead of one per
     card; without it the reference is allocated exactly as before.
     """
+    await type_activation.require_active(db, type_key)
     # Guard: a field an inactive or unlicensed extension contributed is
     # read-only — a new card may not fill it in (403 extension_fields_locked).
     attributes = await field_gate.enforce_field_lock(db, type_key, {}, attributes)
@@ -1036,7 +1045,9 @@ async def update_card(
         await _validate_boolean_attributes(
             db, card.type, updates["attributes"], previous=card.attributes
         )
-        await _validate_cost_attributes(db, card.type, updates["attributes"])
+        await _validate_cost_attributes(
+            db, card.type, updates["attributes"], previous=card.attributes
+        )
         if strict_attributes:
             await _validate_strict_attributes(db, card.type, updates["attributes"])
 

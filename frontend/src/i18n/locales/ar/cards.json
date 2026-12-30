@@ -188,6 +188,8 @@
   "lifecycle.skipped": "تم تخطيها",
   "attributes.calculated": "محسوب",
   "attributes.percentageRange": "أدخل رقمًا بين 0 و100",
+  "attributes.number.min": "أدخل {{min}} أو أكثر",
+  "attributes.number.integer": "أدخل عددًا صحيحًا",
   "attributes.auto": "تلقائي",
   "attributes.extLocked": "للقراءة فقط",
   "attributes.extLockedTooltip": "للقراءة فقط: الإضافة التي توفر هذا الحقل غير نشطة أو غير مرخّصة",

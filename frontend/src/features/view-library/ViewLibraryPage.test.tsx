@@ -6,11 +6,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
 
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
-vi.mock("@/hooks/useMetamodel", () => ({
-  useMetamodel: () => ({ types: [], relationTypes: [], getType: () => undefined }),
+vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
+const profile = vi.hoisted(() => ({ value: "togaf" }));
+vi.mock("@/hooks/useFrameworkProfile", () => ({
+  useFrameworkProfile: () => ({ profile: profile.value, profileLoaded: true, invalidateProfile: () => {} }),
 }));
 
 import { mockApi } from "@/test/apiMock";
+import { hookState } from "@/test/hooks";
+import type { CardType } from "@/types";
 import { renderWithProviders } from "@/test/render";
 import ViewLibraryPage from "./ViewLibraryPage";
 
@@ -29,6 +33,8 @@ const vp = (code: string, blocks: string[]) => ({
 
 beforeEach(() => {
   mockApi.reset();
+  profile.value = "togaf";
+  hookState.metamodel.types = [];
   mockApi.on("get", "/viewpoints?page=1&page_size=100", {
     data: [vp("APP-01", ["Application", "Interface"]), vp("STR-01", ["Vision"])],
   });
@@ -67,5 +73,21 @@ describe("ViewLibraryPage", () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId("vl-data")).not.toBeInTheDocument();
     expect(screen.queryByTestId("vp-data-APP-01")).not.toBeInTheDocument();
+  });
+
+  it("marks inactive building blocks", async () => {
+    profile.value = "govorg";
+    hookState.metamodel.types = [{ key: "Application", label: "Application" } as CardType];
+    renderWithProviders(<ViewLibraryPage />);
+    expect(await screen.findByText("Vision (inactive)")).toBeInTheDocument();
+    expect(screen.getByText("Interface (inactive)")).toBeInTheDocument();
+    expect(screen.queryByText("Application (inactive)")).not.toBeInTheDocument();
+  });
+
+  it("marks none on another metamodel, whose hidden types are something else", async () => {
+    hookState.metamodel.types = [{ key: "Application", label: "Application" } as CardType];
+    renderWithProviders(<ViewLibraryPage />);
+    expect(await screen.findByText("View STR-01")).toBeInTheDocument();
+    expect(screen.queryByText(/\(inactive\)/)).not.toBeInTheDocument();
   });
 });

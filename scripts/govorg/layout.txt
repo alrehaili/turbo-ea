@@ -29,7 +29,7 @@ Cost & Timeline = startDate completionEndDate budget
 
 [KPI]
 Measurement = actualValue lastMeasuredDate targetValue targetValueDate baselineValue baselineDate measurementUnit polarity
-Indicator Definition = officialCode indicatorLevel measurementFrequency calculationFormula officialSourceReference
+Indicator Definition = officialCode indicatorLevel measurementFrequency calculationFormula metricKey officialSourceReference
 
 [OrganizationalUnit]
 Core Information = unitType effectiveDate geographicLocation officialSourceReference
@@ -96,8 +96,9 @@ Improvement Opportunities = associatedGaps improvementOpportunities expectedImpa
 [Application]
 Core Information = officialCode appLayer criticality targetAudience ownershipScope currentMajorVersion appUrl exceptionalStatus
 * Portfolio Assessment (was Assessment) = businessFit technicalFit timeDecision cloudReadiness cloudMigrationStrategy assessmentDate assessmentJustification
-Access & Channels = channelScope accessMethod authenticationMethod mfa
+Access & Channels = channelScope accessMethod authenticationMethod mfa numberOfUsers
 Technical Information = deploymentModel developmentType developmentSource architecturePattern sourceRepositoryURL aiAdoption aiIntegration
+Resilience & Recovery = rto rpo recoveryTier
 Lifecycle, Support & Licensing (was Lifecycle & Support) = plannedLaunchDate plannedRetirementDate supportEndDate extendedSupportEndDate softwareLicensingModel licenseIdentifierExpression licenseReference
 Cost = costCapex annualOperatingCost costBasis
 
@@ -113,7 +114,7 @@ Connection & Exchange (was Technical Information) = exchangeMode frequency dataF
 
 [DataObject]
 Core Information = officialCode dataSteward glossaryReference
-Classification & Handling = informationClassification storageClassification structureClassification dataStorageRules dataBusinessRules
+Classification & Handling = informationClassification personalData storageClassification structureClassification retentionPeriod dataStorageRules dataBusinessRules
 
 [DataVault]
 Core Information = officialCode vaultType dataStructure

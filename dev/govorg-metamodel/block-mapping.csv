@@ -5,7 +5,7 @@ ST-03,Objective,الهدف,Strategy,Objective,key reused,4,0
 ST-04,Pillar,الركيزة,Strategy,Pillar,key reused,2,0
 ST-05,Initiative,المبادرة,Strategy,Initiative,key reused,7,0
 ST-06,Project,المشروع,Strategy,Project,key reused,11,0
-ST-07,KPI,مؤشر الأداء,Strategy,KPI,key reused,13,3
+ST-07,KPI,مؤشر الأداء,Strategy,KPI,key reused,14,3
 BA-01,Organizational Unit,الوحدة التنظيمية,Business,OrganizationalUnit,key reused,4,0
 BA-02,Mandate,الاختصاص,Business,Mandate,key reused,8,0
 BA-03,Business Capability,قدرة الأعمال,Business,BusinessCapability,key reused,5,1
@@ -24,12 +24,12 @@ BE-02,Beneficiary Journey,رحلة المستفيد,Beneficiary Experience,Benef
 BE-03,Persona,الشخصية,Beneficiary Experience,Persona,key reused,3,0
 BE-04,Journey Phase,مرحلة الرحلة,Beneficiary Experience,Phase,key reused,2,0
 BE-05,Journey Step,خطوة الرحلة,Beneficiary Experience,Step,key reused,7,0
-DA-01,Data Entity,كيان البيانات,Data,DataObject,key reused,8,0
+DA-01,Data Entity,كيان البيانات,Data,DataObject,key reused,10,0
 DA-02,Data Vault,مستودع البيانات,Data,DataVault,key reused,3,0
 DA-03,Data Attribute,سمة البيانات,Data,DataAttribute,key reused,4,0
 DA-04,Data Model,نموذج البيانات,Data,DataModel,new,2,0
 DA-05,Data Domain,مجال البيانات,Data,DataDomain,key reused,1,0
-AA-01,Application,التطبيق,Application,Application,key reused,36,4
+AA-01,Application,التطبيق,Application,Application,key reused,40,4
 AA-02,Application Module,وحدة التطبيق,Application,ApplicationModule,key reused,1,0
 AA-03,Application Function,وظيفة التطبيق,Application,ApplicationFunction,key reused,1,1
 AA-04,Technical Integration Interface,واجهة التكامل التقني,Application,Interface,key reused,9,0

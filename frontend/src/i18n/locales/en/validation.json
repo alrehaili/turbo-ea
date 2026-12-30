@@ -24,5 +24,6 @@
   "relationRule.relation_exclusive": "\"{{card}}\" already has a \"{{relation}}\" link to another type of card. Remove it or give it an end date first.",
   "relationRule.relation_cycle": "This \"{{relation}}\" link would lead back to \"{{card}}\".",
   "relationRule.parent_cycle": "\"{{card}}\" already leads back to this card, so it cannot be its parent.",
-  "relationRule.successor_cycle": "\"{{card}}\" already leads back to this card, so it cannot be its successor."
+  "relationRule.successor_cycle": "\"{{card}}\" already leads back to this card, so it cannot be its successor.",
+  "relationRule.card_type_inactive": "{{type}} is inactive. An administrator can activate it in Admin > Metamodel."
 }

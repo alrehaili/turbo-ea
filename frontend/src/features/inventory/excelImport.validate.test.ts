@@ -856,6 +856,34 @@ describe("validateImport — attributes", () => {
       expect(r.errors).toEqual([attrError("costTotalAnnual", "expectsNumber", { value: "1,000" })]);
     });
 
+    it("holds a number to the limits of its field; 0 is a value", () => {
+      const types = structuredClone(CARD_TYPES);
+      const field = types
+        .find((x) => x.key === "BusinessCapability")!
+        .fields_schema.flatMap((s) => s.fields)
+        .find((f) => f.key === "maturity")!;
+      Object.assign(field, { min: 0, integer: true });
+      const read = (value: string) => run([bc({ attr_maturity: value })], { types });
+      expect(read("0").creates[0].data.attributes).toEqual({ maturity: 0 });
+      for (const [value, rule] of [
+        ["-1", "min"],
+        ["2.5", "integer"],
+      ]) {
+        expect(read(value).errors).toEqual([
+          {
+            row: 2,
+            column: "attr_maturity",
+            message: err(`number.${rule}`, {
+              row: 2,
+              field: label("BusinessCapability", "maturity"),
+              value,
+              min: 0,
+            }),
+          },
+        ]);
+      }
+    });
+
     it("parses a plain number field the same way", () => {
       const r = oneCreate(bc({ attr_maturity: "3" }));
       expect(r.creates[0].data.attributes).toEqual({ maturity: 3 });

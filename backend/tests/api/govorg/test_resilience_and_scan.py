@@ -45,13 +45,12 @@ async def services(ws):
     return cards
 
 
-async def _record_targets(ws) -> None:
-    """The workspace gives applications fields for both recovery targets."""
+async def _without_targets(ws) -> None:
+    """A workspace that has not applied 1.10.0: applications have no recovery targets."""
     row = (await ws.db.execute(select(CardType).where(CardType.key == "Application"))).scalar_one()
     schema = copy.deepcopy(row.fields_schema)
-    schema[0]["fields"] += [
-        {"key": key, "label": key.upper(), "type": "text"} for key in ("rto", "rpo")
-    ]
+    for section in schema:
+        section["fields"] = [f for f in section["fields"] if f["key"] not in ("rto", "rpo")]
     row.fields_schema = schema
     await ws.db.flush()
 
@@ -69,14 +68,14 @@ class TestResilience:
         ]
 
     async def test_a_target_without_a_field_is_not_missing(self, ws, services):
+        await _without_targets(ws)
         body = await ws.get("reader", RESILIENCE)
         assert body["recovery_targets_available"] is False
         assert body["rto_rpo_gaps"] == []
         assert body["summary"]["rto_rpo_gaps"] == 0
 
-    async def test_with_the_fields_the_gaps_are_listed(self, ws, services):
-        await _record_targets(ws)
-        services["portal"].attributes = {**CRITICAL, "rto": "4 hours"}
+    async def test_a_gap_is_a_target_nobody_recorded(self, ws, services):
+        services["portal"].attributes = {**CRITICAL, "rto": 4, "recoveryTier": "notAssessed"}
         await ws.db.flush()
         body = await ws.get("reader", RESILIENCE)
         assert body["recovery_targets_available"] is True
@@ -84,6 +83,28 @@ class TestResilience:
             ("Billing", ["rto", "rpo"]),
             ("Portal", ["rpo"]),
         ]
+        rows = {r["name"]: r for r in body["critical_services"]}
+        assert (rows["Portal"]["rto"], rows["Portal"]["rpo"]) == (4, None)
+        assert rows["Portal"]["recovery_tier"] == "notAssessed"
+
+    async def test_zero_is_a_target(self, ws, services):
+        services["portal"].attributes = {**CRITICAL, "rto": 0, "rpo": 0.25}
+        await ws.db.flush()
+        body = await ws.get("reader", RESILIENCE)
+        assert [g["name"] for g in body["rto_rpo_gaps"]] == ["Billing"]
+        assert body["summary"]["rto_rpo_gaps"] == 1
+
+    async def test_the_proposed_risk_says_what_is_recorded_and_suggests_nothing(self, ws, services):
+        async def proposed(app: str) -> str:
+            path = f"/risks/promote/resilience/{services[app].id}"
+            return (await ws.call("admin", "POST", path, {}))["description"]
+
+        services["portal"].attributes = {**CRITICAL, "rto": 0, "recoveryTier": "tier1"}
+        await ws.db.flush()
+        text = await proposed("portal")
+        assert text.startswith("No RPO defined for critical service 'Portal'.")
+        assert "Recorded: RTO 0 hours; recovery tier: Tier 1 – Recover First." in text
+        assert "Recorded" not in await proposed("billing")
 
     async def test_a_hidden_application_is_left_out(self, ws, services):
         from tests.api.govorg.test_reports import _hide

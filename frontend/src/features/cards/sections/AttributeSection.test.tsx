@@ -1129,3 +1129,34 @@ describe("AttributeSection — optional fields (UX-04)", () => {
     expect(screen.getByRole("button", { name: "إخفاء الحقول الاختيارية: Facts" })).toBeInTheDocument();
   });
 });
+
+describe("AttributeSection — the limits of a number", () => {
+  const users: SectionDef = {
+    section: "Access",
+    fields: [{ key: "numberOfUsers", label: "Number of Users", type: "number", min: 0, integer: true }],
+  };
+
+  it("says what is wrong and does not save it; 0 is saved", async () => {
+    const onSave = vi.fn(async () => {});
+    render(
+      <AttributeSection
+        section={users}
+        card={{ ...baseCard, attributes: { numberOfUsers: 5 } } as Card}
+        onSave={onSave}
+        canEdit
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit Access" }));
+    const input = screen.getByRole("spinbutton");
+    const save = () => screen.getByRole("button", { name: "Save" });
+    fireEvent.change(input, { target: { value: "-1" } });
+    expect(screen.getByText("Enter 0 or more")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+    fireEvent.change(input, { target: { value: "2.5" } });
+    expect(screen.getByText("Enter a whole number")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "0" } });
+    expect(save()).toBeEnabled();
+    fireEvent.click(save());
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ attributes: { numberOfUsers: 0 } }));
+  });
+});

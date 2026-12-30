@@ -41,6 +41,8 @@ export default function DataOwnershipGovorgReport() {
       cards(t("govorg.data.custodians"), (r) => r.custodians),
       sources<Row>(),
       { label: t("govorg.data.classification"), text: (r) => text("informationClassification", r.classification) },
+      { label: t("govorg.data.personal"), text: (r) => (r.personal_data ? text("personalData", r.personal_data) : t("govorg.notRecorded")) },
+      { label: t("govorg.data.retention"), text: (r) => r.retention_years ?? t("govorg.notRecorded") },
       { label: t("govorg.data.glossary"), text: (r) => r.glossary },
       { label: t("govorg.data.missing"), text: (r) => r.missing.map((m) => t(`govorg.data.need.${m}`)).join(", ") || "—" },
     ];
@@ -91,6 +93,8 @@ export default function DataOwnershipGovorgReport() {
               { label: t("govorg.data.withoutDomain"), value: d.summary.without_domain },
               { label: t("govorg.data.withoutGlossary"), value: d.summary.without_glossary },
               { label: t("govorg.data.withoutClassification"), value: d.summary.without_classification },
+              { label: t("govorg.data.personalCount"), value: d.summary.personal_data, help: t("govorg.data.personalHelp") },
+              { label: t("govorg.data.personalNotAssessed"), value: d.summary.personal_data_not_assessed },
             ]}
           />
           <ReportTable title={t("govorg.data.data")} columns={ownership} rows={d.data} rowKey={(r) => r.id} empty={t("govorg.data.empty")} />

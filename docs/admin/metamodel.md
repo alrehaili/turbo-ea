@@ -632,6 +632,24 @@ An import skips a refused link, reports the reason and continues with the rest. 
 
 **Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types. Cards and relationships can be edited in Excel with the [GovOrg workbook](../guide/inventory.md#govorg-workbook).
 
+### Activating and deactivating building blocks { #building-block-activation }
+
+All 55 building blocks are active at first. If your organization does not use one, turn off its switch under **Administration > Metamodel > Card Types** and confirm.
+
+An inactive building block leaves the menus, the **Create** form, the inventory filters, the relationship lists, surveys, portals and data collection templates. A report about nothing but inactive building blocks leaves the menu too. Nobody can create a card of it, not even through an import, an integration or the API.
+
+A building block must stay active while:
+
+- it has cards, archived ones included;
+- an active building block needs a relationship to it;
+- a module, an active extension, an open survey, a published portal, an open data collection or a ServiceNow mapping works with it.
+
+The dialog then lists the reasons, so you know what to change first.
+
+To bring a building block back, turn its switch on again. Its fields, sections, colours and relationships are as you left them. The choice is kept after a restart and a metamodel update.
+
+**Requirements still count.** Deactivating a building block does not make a framework requirement *not applicable*. The [DGA Evidence Pack](../guide/reports.md) still counts all 734 requirements and marks the inactive building blocks. Record a requirement that does not apply in the evidence pack itself.
+
 ### Release 1.8.0: clearer card sections
 
 Release 1.8.0 groups the fields of every building block by subject and replaces the sections *Additional Details*, *Sources and References* and *Key Dates*. Fields only move, and 24 of them get a clearer help text. No field, option, relationship, card or value changes. An application also opens with its assessment, and a government service with its fees and service level.
@@ -651,6 +669,24 @@ Release 1.9.0 renames five sections, so the name says what the section holds. No
 | Technical Integration Interface | Technical Information | Connection & Exchange |
 
 The preview names each section before and after. A renamed section stays hidden, open or in its place as you set it, and keeps the fields you added to it. Sections you added keep their names. If you already have a section with one of the new names, its fields join the renamed section.
+
+### Release 1.10.0: recovery, users, personal data and executive indicators
+
+This version adds seven optional fields. They are never required and have no weight, so no completeness score changes. While a field is empty, the card folds it away.
+
+| Building block | Field | What you can enter |
+|----------------|-------|--------------------|
+| Application | Recovery Time Objective (RTO) | Hours, 0 or more |
+| Application | Recovery Point Objective (RPO) | Hours, 0 or more |
+| Application | Recovery Tier | Tier 1 (recover first) to Tier 4 (recover last), or *Not Assessed* |
+| Application | Number of Users | A whole number, 0 or more |
+| Data Entity | Personal Data | *Yes*, *No* or *Not Assessed* |
+| Data Entity | Retention Period | Years, 0 or more |
+| KPI | Executive Indicator | One of the figures the executive dashboard calculates |
+
+0 is a recorded value. Leave a field empty when nobody knows the answer. Personal data is separate from the information classification: public data can also contain personal data.
+
+If you already added a field with the same key, the update takes it over with its values when both have the same type and options. Otherwise the panel names the field and waits until you remove or replace it.
 
 ## Updates of the NORA metamodel
 

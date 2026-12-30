@@ -86,3 +86,4 @@ Accountable Owner = المالك المساءل
 Steward = المشرف
 Technical Manager = المدير التقني
 Observer = مراقب
+Resilience & Recovery = المرونة والاسترداد

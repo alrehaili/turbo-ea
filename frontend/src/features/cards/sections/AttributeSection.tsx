@@ -22,6 +22,7 @@ import {
   isEnforcedRequiredField,
   requiredFieldState,
   isWriteLockedField,
+  numberProblem,
   useFieldHelp,
   CARD_DETAIL_INTERNAL_FIELD_KEYS,
 } from "@/features/cards/sections/cardDetailUtils";
@@ -225,6 +226,8 @@ function AttributeSection({
         }
       }
     }
+    const limit = numberProblem(f, attrs[f.key], (card.attributes || {})[f.key]);
+    if (limit) fieldErrors[f.key] = t(`cards:attributes.number.${limit}`, { min: f.min });
     if (!calculatedFieldKeys.includes(f.key)) {
       const required = requiredFieldState(f, (card.attributes || {})[f.key], attrs[f.key]);
       if (required === "cleared") fieldErrors[f.key] = t("validation:requiredCleared");

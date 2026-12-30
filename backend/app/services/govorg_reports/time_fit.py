@@ -108,6 +108,8 @@ async def rationalization(
             "decision_approved": app.approval_status == "APPROVED",
             "assessed_on": attribute(app, "assessmentDate"),
             "criticality": attribute(app, "criticality"),
+            # How many people a change reaches. 0 is a count, None is not recorded.
+            "number_of_users": attribute(app, "numberOfUsers"),
             "annual_cost": attribute(app, cost_field) if sees_cost else None,
             "cost_basis": attribute(app, "costBasis") if sees_cost else None,
             "cost_visible": sees_cost,

@@ -64,9 +64,7 @@ def _python_strings(source: str) -> list[tuple[int, str]]:
     return [
         (node.lineno, node.value)
         for node in ast.walk(tree)
-        if isinstance(node, ast.Constant)
-        and isinstance(node.value, str)
-        and id(node) not in prose
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in prose
     ]
 
 
@@ -80,10 +78,7 @@ _TS_NAME = re.compile(
 
 def _typescript_names(source: str) -> list[tuple[int, str]]:
     code = _COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), source)
-    found = [
-        (m.start(), next(g for g in m.groups()[1:] if g))
-        for m in _TS_NAME.finditer(code)
-    ]
+    found = [(m.start(), next(g for g in m.groups()[1:] if g)) for m in _TS_NAME.finditer(code)]
     found += [(m.start(), m.group()) for m in RELATION.finditer(code)]
     return [(code.count("\n", 0, at) + 1, name) for at, name in found]
 
@@ -91,11 +86,7 @@ def _typescript_names(source: str) -> list[tuple[int, str]]:
 def names(path: Path, known: frozenset[str]) -> list[tuple[int, str]]:
     source = path.read_text(encoding="utf-8")
     if path.suffix != ".py":
-        return [
-            (line, name)
-            for line, name in _typescript_names(source)
-            if name not in known
-        ]
+        return [(line, name) for line, name in _typescript_names(source) if name not in known]
     out = []
     for line, text in _python_strings(source):
         if text in TYPES:
@@ -183,9 +174,7 @@ def main() -> int:
             continue
         failures.append(f"{name}: {len(found)} names, {allowed} allowed")
         failures += [f"  line {line}: {what}" for line, what in sorted(found)]
-    failures += [
-        f"{name}: allowed, but names none" for name in sorted(ALLOWED.keys() - seen)
-    ]
+    failures += [f"{name}: allowed, but names none" for name in sorted(ALLOWED.keys() - seen)]
     if failures:
         print("\n".join(failures))
         print("\nAsk semantics for the role instead of naming the type.")

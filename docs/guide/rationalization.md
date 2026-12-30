@@ -16,6 +16,7 @@ Amounts also need **`costs.view`**, or the right to see the costs of that card. 
 This tab is available when the workspace uses the GovOrg metamodel. It lists every application with:
 
 - its **business fit**, **technical fit**, annual cost and cost basis, all read from its card;
+- the **number of users**. When nobody recorded it, the list says so. 0 means no users;
 - the **proposal** that follows from the fit scores. You can change what counts as low and high. A proposal is not a decision;
 - the **decision recorded** on the card, and whether it differs from the proposal;
 - the open assessments it is part of. Select **Add to assessment** to have it reviewed.

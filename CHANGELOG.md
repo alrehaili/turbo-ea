@@ -5,6 +5,23 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.97.0] - 2026-12-30
+
+### Added
+- GovOrg metamodel 1.10.0, applied by an administrator under **Admin > Metamodel**, adds seven optional fields. Applications record recovery time (RTO), recovery point (RPO), recovery tier and number of users. Data entities record personal data and retention period. KPIs name the executive indicator they set the target for. No score or requirement changes.
+- *Resilience* and the risks proposed from it use the recorded recovery targets. A target of 0 hours counts as recorded, and a proposed risk repeats what is on the card without suggesting a target.
+- *Application Rationalization* shows the number of users, and *Data Ownership & Sources* shows personal data and retention, separate from the classification.
+- Administrators can deactivate a building block nobody uses and activate it again with the same settings. An inactive one leaves the menus, forms, filters, lists and templates. If it has cards or something still needs it, the page says why it must stay active.
+- A number field can set a lowest value or ask for whole numbers. Forms, the API and the Excel imports check it.
+
+### Changed
+- The DGA Evidence Pack always counts all 734 requirements and marks the ones of inactive building blocks. Deactivating a building block never improves a compliance or coverage result.
+- Turning BPM off on GovOrg no longer hides the *Business Process* building block.
+- A metamodel update waits when a field you added uses the key of a new field for something else, and names that field.
+
+### Fixed
+- On a narrow screen, the tables of *Resilience* scroll inside their frame.
+
 ## [2.96.1] - 2026-12-30
 
 ### Fixed

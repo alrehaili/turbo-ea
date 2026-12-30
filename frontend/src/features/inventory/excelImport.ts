@@ -3,6 +3,7 @@ import * as XLSX from "xlsx";
 import { api } from "@/api/client";
 import { fieldLabel, relationLabel, typeLabel } from "@/hooks/useResolveLabel";
 import i18n from "@/i18n";
+import { numberProblem } from "@/lib/fieldRules";
 import { relationRuleText } from "@/lib/relationRuleText";
 import type {
   CalculatedFieldsMap,
@@ -1242,6 +1243,18 @@ export function validateImport(
               row: rowNum,
               column: colKey,
               message: t("import.errors.expectsNumber", { row: rowNum, field: fieldLabel(field, i18n.language), value: val }),
+            });
+            rowHasAttrError = true;
+          } else if (numberProblem(field, num, matchedExisting?.attributes?.[field.key])) {
+            errors.push({
+              row: rowNum,
+              column: colKey,
+              message: t(`import.errors.number.${numberProblem(field, num)}`, {
+                row: rowNum,
+                field: fieldLabel(field, i18n.language),
+                value: val,
+                min: field.min,
+              }),
             });
             rowHasAttrError = true;
           } else if (field.type === "cost" && opts.canEnterCosts === false) {

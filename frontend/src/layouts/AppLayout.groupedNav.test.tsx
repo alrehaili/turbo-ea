@@ -51,7 +51,7 @@ import {
   UI_SDK_VERSION,
   type ExtensionRouteContribution,
 } from "@/lib/extensionHost";
-import type { User } from "@/types";
+import type { CardType, User } from "@/types";
 
 type LayoutUser = Parameters<typeof AppLayout>[0]["user"];
 
@@ -182,6 +182,17 @@ describe("AppLayout — grouped bar", () => {
     render(<Layout />);
     await user.click(screen.getByRole("button", { name: /Governance/ }));
     expect(menuLabels()).toContain("NORA Program");
+  });
+
+  it("drops the pages of inactive building blocks once the metamodel is loaded", async () => {
+    profile.current = "govorg";
+    const user = userEvent.setup();
+    const { rerender } = render(<Layout />);
+    hookState.metamodel.types = [{ key: "Application" } as CardType];
+    rerender(<Layout />);
+    await user.click(screen.getByRole("button", { name: /Reports/ }));
+    expect(menuLabels()).not.toContain("Capability Gaps");
+    expect(menuLabels()).toContain("Application Overlap");
   });
 
   it("lists the GovOrg reports on a GovOrg workspace only", async () => {

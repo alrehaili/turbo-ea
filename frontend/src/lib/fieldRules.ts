@@ -76,6 +76,22 @@ export function missingRequiredFields(
   return missing;
 }
 
+// ── Number limits ───────────────────────────────────────────────
+/** Which limit of a number field `value` breaks (`number_limits.py` is the API's
+ * own check). Empty breaks none, 0 is a value, and a stored value that was not
+ * touched stays allowed. */
+export function numberProblem(
+  field: Pick<FieldDef, "type" | "min" | "integer">,
+  value: unknown,
+  savedValue?: unknown,
+): "min" | "integer" | null {
+  if (field.type !== "number" || isEmptyAttrValue(value) || value === savedValue) return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  if (typeof field.min === "number" && n < field.min) return "min";
+  return field.integer && !Number.isInteger(n) ? "integer" : null;
+}
+
 // ── URL validation (matches backend _ALLOWED_URL_SCHEMES) ────────
 const ALLOWED_URL_SCHEMES = ["http://", "https://", "mailto:"];
 export function isValidUrl(value: string): boolean {

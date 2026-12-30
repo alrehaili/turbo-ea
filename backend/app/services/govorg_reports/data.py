@@ -135,6 +135,9 @@ async def ownership(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
                 "sources": found,
                 "source_conflict": conflicting(found),
                 "classification": held["classification"],
+                # A fact of its own: it never follows from the classification.
+                "personal_data": attribute(card, "personalData"),
+                "retention_years": attribute(card, "retentionPeriod"),
                 "glossary": held["glossary"],
                 "missing": [key for key, value in held.items() if value in (None, "", [])],
                 "attributes": [
@@ -161,6 +164,10 @@ async def ownership(db: AsyncSession, scope: CardReadScope) -> dict[str, Any]:
             "owned": len(rows) - lacking["owner"],
             "owned_pct": percent(len(rows) - lacking["owner"], len(rows)),
             **{f"without_{key}": count for key, count in lacking.items()},
+            "personal_data": sum(row["personal_data"] == "yes" for row in rows),
+            "personal_data_not_assessed": sum(
+                row["personal_data"] not in ("yes", "no") for row in rows
+            ),
             "conflicts": flagged("conflict"),
             "source_review": flagged("review"),
         },

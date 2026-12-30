@@ -33,6 +33,7 @@ from app.models.scenario import (
     ScenarioChange,
 )
 from app.models.user import User
+from app.services import type_activation
 from app.services.card_read_scope import CardReadScope, require_card_readable
 from app.services.cost_field_filter import cost_field_keys_from_card_schema
 from app.services.cost_write_guard import (
@@ -681,6 +682,9 @@ async def merge_scenario(
         if authorization == "forbidden":
             outcome = "forbidden"
             complete = False
+        elif c.op == "add" and await type_activation.inactive_name(db, c.card_type):
+            outcome = "conflict"
+            conflicts += 1
         elif c.op == "add":
             if not dry_run:
                 card = Card(

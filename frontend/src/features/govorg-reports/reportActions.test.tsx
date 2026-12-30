@@ -287,14 +287,27 @@ describe("the evidence pack", () => {
     await waitFor(() => expect(sent("post")).toEqual([[`/architecture-assessments/pk/${step}`, body]]));
   });
 
-  it("filters by domain and counts hidden types on request", async () => {
+  it("filters by domain", async () => {
     const { user } = await open({ pack: null, has_draft: true });
     const [domain] = base.requirements.map((r) => r.domain).filter(Boolean) as string[];
     await choose(user, say("evidencePack.domain"), domain);
     expect(tables()[0]).toHaveLength(1 + base.requirements.filter((r) => r.domain === domain).length);
-    await user.click(screen.getByLabelText(say("evidencePack.countHidden")));
     await user.click(screen.getByLabelText(say("evidencePack.showDraft")));
-    await waitFor(() => expect(asked(/dga/).slice(-1)).toEqual(["/reports/govorg/dga-evidence?draft=true&include_hidden=true"]));
+    await waitFor(() => expect(asked(/dga/).slice(-1)).toEqual(["/reports/govorg/dga-evidence?draft=true"]));
+  });
+
+  it("names an inactive building block and says that its requirements still count", async () => {
+    const write = vi.spyOn(alignmentDocx, "exportAlignmentDocx").mockResolvedValue();
+    const [first, ...others] = base.requirements;
+    const { user } = await open({
+      pack: null,
+      requirements: [{ ...first, types: ["Gone"], inactive: { Gone: { en: "Gone block", ar: "لبنة" } } }, ...others],
+    });
+    expect(tables()[0][1][1]).toMatch(/^Gone block \(inactive\)/);
+    expect(tables()[0]).toHaveLength(1 + base.requirements.length);
+    await press(user, say("align.word"));
+    await waitFor(() => expect(write).toHaveBeenCalled());
+    expect(write.mock.calls[0][0].lines).toContain(say("evidencePack.inactiveNote"));
   });
 
   it("says in the file that a mapped requirement is not a met one", async () => {
@@ -310,7 +323,6 @@ describe("the evidence pack", () => {
       `${say("decidedBy")}: Approver · Once`,
       `${say("evidencePack.readiness")}: 50% · ${say("ofTotal", { part: 1, total: 2 })}`,
       `${say("notAssessed")}: 3 / 5`,
-      say("evidencePack.withoutHidden"),
       say("evidencePack.mappingNote"),
       say("evidencePack.internalNote"),
       say("restricted"),

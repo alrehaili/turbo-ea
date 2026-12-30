@@ -65,6 +65,7 @@ from app.services import (
     decision_links_legacy,
     govorg_metamodel,
     kpi_metric_link,
+    type_activation,
 )
 from app.services.attachment_validation import sniff_raster_image
 from app.services.card_resolver import CardResolver
@@ -1903,6 +1904,7 @@ def _make_cards_applier(
                             )
                         else:
                             resolved_reference = None
+                await type_activation.require_active(db, type_key)
                 card = Card(
                     type=type_key,
                     subtype=data.get("subtype"),

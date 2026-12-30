@@ -434,14 +434,14 @@ None of these blocks the next phase.
 
 ## 8. Phase 5: one government metamodel (recorded 2026-12-30)
 
-**Status: decided on 2026-12-30. Stage 5.1 is built and waits for approval; no later stage starts before that.** [Plan, decisions and analysis](dev/metamodel-consolidation/ASSESSMENT-AND-PLAN.md).
+**Status: decided on 2026-12-30. Stage 5.1 is accepted, stage 5.2 is built and waits for approval; no later stage starts before that.** [Plan, decisions and analysis](dev/metamodel-consolidation/ASSESSMENT-AND-PLAN.md).
 
 Direction: a fresh installation with one government metamodel, GovOrg as the foundation. **No legacy NORA or TOGAF data is migrated**, and no migration check, converter or conversion is built. Existing databases stay until the owner authorizes their removal.
 
-- [ ] Merge PR 55, PR 56 and PR 57, in this order, then the pull request of stage 5.1
+- [ ] Merge PR 55, PR 56 and PR 57, in this order, then the pull requests of stages 5.1 (PR 58) and 5.2
 - [x] Decisions D-1 to D-11
 - [x] Stage 5.1 (2.96.1): GovOrg criticality in *Resilience*, *Change Impact* and risk proposals; AI building blocks in the compliance scan; column count and *Hidden from filters* are kept
-- [ ] Stage 5.2: seven optional fields, activation and deactivation of unused building blocks
+- [x] Stage 5.2 (2.97.0, GovOrg 1.10.0): seven optional fields, used by *Resilience*, risk proposals, rationalization, data ownership and the executive dashboard; activation and deactivation of unused building blocks
 - [ ] Stage 5.3: one production installation without a profile; TOGAF for internal tests only
 - [ ] Stage 5.4: retirement of the legacy NORA parts, with a clear message for a legacy database
 - [ ] Stage 5.5: acceptance on an isolated fresh installation

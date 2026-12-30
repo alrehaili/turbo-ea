@@ -17,7 +17,8 @@ import { routePermissionsFor } from "@/components/RequirePermission";
 import { hasPermission } from "@/components/RequirePermission";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useFrameworkProfile } from "@/hooks/useFrameworkProfile";
-import { menuRowsFor, profileHiddenPaths } from "@/layouts/navItems";
+import { useMetamodel } from "@/hooks/useMetamodel";
+import { inactivePaths, menuRowsFor, profileHiddenPaths } from "@/layouts/navItems";
 import { aboutKey, REPORT_GROUPS, REPORT_PURPOSES, type ReportPurpose } from "@/layouts/reportCatalog";
 import ReportShell from "./ReportShell";
 
@@ -25,11 +26,12 @@ export default function ReportCatalogPage() {
   const { t } = useTranslation(["reports", "nav"]);
   const { user } = useAuthContext();
   const { profile: frameworkProfile } = useFrameworkProfile();
+  const { types } = useMetamodel();
   const [query, setQuery] = useState("");
   const [purpose, setPurpose] = useState<ReportPurpose | "">("");
 
   const groups = useMemo(() => {
-    const hidden = new Set(profileHiddenPaths(frameworkProfile));
+    const hidden = new Set([...profileHiddenPaths(frameworkProfile), ...inactivePaths(frameworkProfile, types)]);
     const permissions = routePermissionsFor(user);
     return REPORT_GROUPS.map((group) => ({
       key: group.labelKey,
@@ -42,7 +44,7 @@ export default function ReportCatalogPage() {
         )
         .map((r) => ({ ...r, label: t(`nav:${r.labelKey}`), aboutText: t(`nav:${aboutKey(r)}`) })),
     }));
-  }, [frameworkProfile, user, t]);
+  }, [frameworkProfile, types, user, t]);
 
   const shown = groups
     .map((g) => ({ ...g, rows: menuRowsFor(g.rows, query).filter((r) => !purpose || r.purpose === purpose) }))

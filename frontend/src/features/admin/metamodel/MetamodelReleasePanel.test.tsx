@@ -18,6 +18,7 @@ const CURRENT: MetamodelReleaseStatus = {
   shipped: "1.0.0",
   pending: false,
   changes: [],
+  conflicts: [],
   outside_definition: [],
   local_fields: [],
   native_relationships: [
@@ -29,7 +30,7 @@ const CURRENT: MetamodelReleaseStatus = {
       held_in: "hierarchy",
     },
   ],
-  counts: { blocks: 55, attributes: 714, relationships: 502, dga_rows: 734 },
+  counts: { blocks: 55, attributes: 721, relationships: 502, dga_rows: 734 },
   history: [
     {
       version: "1.0.0",
@@ -68,7 +69,7 @@ describe("MetamodelReleasePanel", () => {
     expect(screen.getByText("Up to date")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Specification FC06.1: 55 building blocks, 714 attributes, 502 relationships",
+        "Specification FC06.1: 55 building blocks, 721 attributes, 502 relationships",
       ),
     ).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Details" }));
@@ -99,6 +100,17 @@ describe("MetamodelReleasePanel", () => {
     await waitFor(() => expect(onApplied).toHaveBeenCalledTimes(1));
     expect(api.post).toHaveBeenCalledWith("/metamodel/release/apply", { version: "1.1.0" });
     await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+  });
+
+  it("does not apply over a local field that holds something else", async () => {
+    answer({
+      ...PENDING,
+      conflicts: [{ type: "Application", type_label: "Application", key: "rto", label: "Our RTO" }],
+    });
+    render(<MetamodelReleasePanel types={[]} onApplied={vi.fn()} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Review changes" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Application: Our RTO (rto)");
+    expect(screen.getByRole("button", { name: "Apply version 1.1.0" })).toBeDisabled();
   });
 
   it("keeps the dialog open with the reason when applying fails", async () => {

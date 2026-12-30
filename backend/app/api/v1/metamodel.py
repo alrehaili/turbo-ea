@@ -4,6 +4,7 @@ import copy
 import logging
 import re
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -21,7 +22,7 @@ from app.core.relation_purposes import RELATION_PURPOSES
 from app.database import get_db
 from app.models.app_settings import AppSettings
 from app.models.authoritative_source import AuthoritativeSource
-from app.models.card import Card
+from app.models.card import KPI_CARD_TYPE, Card
 from app.models.card_type import CardType
 from app.models.card_type_category import CardTypeCategory
 from app.models.compliance_regulation import ComplianceRegulation
@@ -50,8 +51,10 @@ from app.services import (
     card_type_delete,
     data_quality,
     govorg_metamodel,
+    kpi_metric_link,
     nora_updates,
     principle_service,
+    type_activation,
 )
 from app.services.assessment_governance import held_card_ids
 from app.services.card_read_scope import CardReadScope
@@ -710,7 +713,25 @@ def _serialize_type(
     }
     if not include_role_permissions:
         out.pop("role_permissions", None)
+        out["fields_schema"] = _metric_link_locked(t.key, out["fields_schema"])
     return out
+
+
+def _metric_link_locked(type_key: str, schema: list) -> list:
+    """``schema`` with the KPI's executive indicator read-only, for a caller whose
+    change of it ``kpi_metric_link`` refuses. Returns copies, never stored."""
+    if type_key != KPI_CARD_TYPE:
+        return schema
+    return [
+        {
+            **section,
+            "fields": [
+                {**f, "readonly": True} if f.get("key") == kpi_metric_link.FIELD else f
+                for f in section.get("fields") or []
+            ],
+        }
+        for section in schema
+    ]
 
 
 def _serialize_relation_type(r: RelationType) -> dict:
@@ -1478,11 +1499,11 @@ def _remove_injected_hierarchy_level_field(schema: list) -> list:
     return schema
 
 
-def _unlocked_edit(check, key: str, body: dict) -> dict:
+def _unlocked_edit(check, key: str, body: dict, *stored: Any) -> dict:
     """``body`` as the GovOrg lock lets it be saved, or a 409 naming what it would
     have changed. ``error`` is the code the admin UI translates."""
     try:
-        return check(key, body)
+        return check(key, body, *stored)
     except govorg_metamodel.MetamodelLockedError as exc:
         raise HTTPException(
             409, detail={"error": "metamodel_locked", "message": str(exc), "items": exc.items}
@@ -1609,10 +1630,12 @@ async def update_type(
     if not t:
         raise HTTPException(404, "Type not found")
     if t.source_profile == govorg_metamodel.PROFILE:
-        body = _unlocked_edit(govorg_metamodel.check_type_edit, key, body)
+        body = _unlocked_edit(govorg_metamodel.check_type_edit, key, body, t.fields_schema)
     _validate_type_archimate(body, t)
     _validated_approval_policy(body)
     _validate_required_builtins(body, t.section_config)
+    if body.get("is_hidden") is not None:
+        await type_activation.check_switch(db, t, bool(body["is_hidden"]))
 
     # Prevent removing stakeholder roles that are in use
     if "stakeholder_roles" in body:
@@ -1705,11 +1728,16 @@ async def update_type(
             else:
                 setattr(t, field, body[field])
 
+    if t.source_profile == govorg_metamodel.PROFILE and "is_hidden" in body:
+        await db.flush()
+        await type_activation.sync_relation_types(db)
+
     # Auto-provide the self-referential lineage relation type whenever lineage is
-    # enabled. Run unconditionally-when-true (idempotent, one indexed lookup) so it
-    # also self-heals types already stuck in the issue #729 state — flag set, no
+    # enabled (an inactive building block keeps its own hidden). Run
+    # unconditionally-when-true (idempotent, one indexed lookup) so it also
+    # self-heals types already stuck in the issue #729 state — flag set, no
     # relation type — on their next save.
-    if t.has_successors:
+    if t.has_successors and not (t.is_hidden and t.source_profile == govorg_metamodel.PROFILE):
         await _ensure_successor_relation_type(db, t.key)
 
     # Keep the auto-injected hierarchyLevel field in sync with has_hierarchy.
@@ -1838,6 +1866,23 @@ async def get_type_delete_impact(
         raise HTTPException(404, "Type not found")
     impact = await card_type_delete.type_delete_impact(db, t)
     return impact.to_dict()
+
+
+@router.get("/types/{key}/activation")
+async def get_type_activation(
+    key: str, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_user)
+):
+    """Whether a building block is active, and what keeps it from being switched
+    over. Names and counts of landscape-wide admin data, for ``admin.metamodel``."""
+    await PermissionService.require_permission(db, user, "admin.metamodel")
+    t = (await db.execute(select(CardType).where(CardType.key == key))).scalar_one_or_none()
+    if t is None:
+        raise HTTPException(404, "Type not found")
+    return {
+        "key": t.key,
+        "active": not t.is_hidden,
+        "blockers": await type_activation.blockers(db, t),
+    }
 
 
 @router.delete("/types/{key}")
@@ -2079,8 +2124,12 @@ async def list_relation_types(
         q = q.where(
             (RelationType.source_type_key == type_key) | (RelationType.target_type_key == type_key)
         )
-    result = await db.execute(q)
-    return [_serialize_relation_type(r) for r in result.scalars().all()]
+    rows = (await db.execute(q)).scalars().all()
+    if not include_hidden:
+        # One this workspace added itself follows an inactive end too.
+        inactive = await type_activation.inactive_types(db)
+        rows = [r for r in rows if inactive.isdisjoint((r.source_type_key, r.target_type_key))]
+    return [_serialize_relation_type(r) for r in rows]
 
 
 @router.get("/relation-types/{key}")
@@ -2364,6 +2413,8 @@ async def restore_relation_type(
         raise HTTPException(404, "Relation type not found")
     if not r.is_hidden:
         raise HTTPException(400, "Relation type is not hidden")
+    for end in (r.source_type_key, r.target_type_key):
+        await type_activation.require_active(db, end)
 
     r.is_hidden = False
     await audit_log.record(
@@ -3478,7 +3529,7 @@ async def apply_metamodel_release(
     before = await govorg_metamodel.installed_release(db)
     try:
         changes = await govorg_metamodel.apply_release(db, body.version, user)
-    except govorg_metamodel.ReleaseMismatchError as exc:
+    except (govorg_metamodel.ReleaseMismatchError, govorg_metamodel.FieldConflictError) as exc:
         raise HTTPException(409, str(exc)) from exc
     await audit_log.record(
         db,

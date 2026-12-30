@@ -160,6 +160,8 @@ export interface TimeRow extends CardRef {
   processes: CardRef[];
   capabilities: CardRef[];
   dependent_applications: CardRef[];
+  /** 0 is a recorded count; null is not recorded. */
+  number_of_users: number | null;
   authoritative_data: CardRef[];
   alternatives: CardRef[];
   /** The open assessments the application is part of. */
@@ -519,6 +521,9 @@ export interface DataOwnership {
     sources: DataSource[];
     source_conflict: "conflict" | "review" | null;
     classification: string | null;
+    /** yes | no | notAssessed; independent of the classification. */
+    personal_data: string | null;
+    retention_years: number | null;
     glossary: string | null;
     missing: string[];
     attributes: (CardRef & {
@@ -538,6 +543,8 @@ export interface DataOwnership {
     | "without_glossary"
     | "without_source"
     | "without_classification"
+    | "personal_data"
+    | "personal_data_not_assessed"
     | "conflicts"
     | "source_review",
     number
@@ -653,7 +660,8 @@ export interface EvidencePack {
     types: string[];
     elements: string[];
     domain: string | null;
-    hidden: boolean;
+    /** The inactive building blocks it is mapped to, by name. It counts all the same. */
+    inactive: Record<string, Record<string, string>>;
     result: Result;
     artifact: CardRef | null;
     /** Who answers for the approved card: people, then owning units. */

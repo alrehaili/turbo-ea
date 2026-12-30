@@ -862,6 +862,23 @@
       "helpTranslations": {
        "ar": "هل يتطلب تسجيل الدخول إثباتًا ثانيًا مثل رمز التحقق."
       }
+     },
+     {
+      "key": "numberOfUsers",
+      "ref": "AA-01-A052",
+      "label": "Number of Users",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "عدد المستخدمين"
+      },
+      "min": 0,
+      "integer": true,
+      "help": "People who use the application, inside and outside the organization. 0 means nobody uses it. Leave empty when the number is not known.",
+      "helpTranslations": {
+       "ar": "عدد من يستخدمون التطبيق من داخل الجهة وخارجها. وتعني 0 أن لا أحد يستخدمه. اتركه فارغًا إذا كان العدد غير معروف."
+      }
      }
     ]
    },
@@ -1173,6 +1190,98 @@
     ]
    },
    {
+    "section": "Resilience & Recovery",
+    "translations": {
+     "ar": "المرونة والاسترداد"
+    },
+    "fields": [
+     {
+      "key": "rto",
+      "ref": "AA-01-A049",
+      "label": "Recovery Time Objective (RTO, hours)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "الهدف الزمني للاسترداد (RTO بالساعات)"
+      },
+      "min": 0,
+      "help": "The longest time the application may be down, in hours: 0.5 is 30 minutes. 0 means no interruption is accepted. Leave empty when no target is approved.",
+      "helpTranslations": {
+       "ar": "أطول مدة مقبولة لتوقف التطبيق بالساعات: 0.5 تعني 30 دقيقة. وتعني 0 عدم قبول أي توقف. اتركه فارغًا إذا لم يُعتمد هدف."
+      }
+     },
+     {
+      "key": "rpo",
+      "ref": "AA-01-A050",
+      "label": "Recovery Point Objective (RPO, hours)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "هدف نقطة الاسترداد (RPO بالساعات)"
+      },
+      "min": 0,
+      "help": "How many hours of recent data may be lost: 0.25 is 15 minutes. 0 means no data may be lost. Leave empty when no target is approved.",
+      "helpTranslations": {
+       "ar": "مقدار البيانات الحديثة التي يمكن فقدانها بالساعات: 0.25 تعني 15 دقيقة. وتعني 0 عدم قبول أي فقد. اتركه فارغًا إذا لم يُعتمد هدف."
+      }
+     },
+     {
+      "key": "recoveryTier",
+      "ref": "AA-01-A051",
+      "label": "Recovery Tier",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "فئة الاسترداد"
+      },
+      "options": [
+       {
+        "key": "tier1",
+        "label": "Tier 1 – Recover First",
+        "translations": {
+         "ar": "الفئة 1 – تُسترد أولًا"
+        }
+       },
+       {
+        "key": "tier2",
+        "label": "Tier 2 – Recover Early",
+        "translations": {
+         "ar": "الفئة 2 – تُسترد مبكرًا"
+        }
+       },
+       {
+        "key": "tier3",
+        "label": "Tier 3 – Recover Later",
+        "translations": {
+         "ar": "الفئة 3 – تُسترد لاحقًا"
+        }
+       },
+       {
+        "key": "tier4",
+        "label": "Tier 4 – Recover Last",
+        "translations": {
+         "ar": "الفئة 4 – تُسترد أخيرًا"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "The order in which applications are recovered after a disruption.",
+      "helpTranslations": {
+       "ar": "ترتيب استرداد التطبيقات بعد الانقطاع."
+      }
+     }
+    ]
+   },
+   {
     "section": "Lifecycle, Support & Licensing",
     "translations": {
      "ar": "دورة الحياة والدعم والترخيص"
@@ -1393,6 +1502,9 @@
     "defaultExpanded": false
    },
    "Technical Information": {
+    "defaultExpanded": false
+   },
+   "Resilience & Recovery": {
     "defaultExpanded": false
    },
    "Lifecycle, Support & Licensing": {
