@@ -15,16 +15,18 @@ import {
 
 // Read the canonical backend registry rather than a hand-kept subset that
 // silently goes stale when fork modules add permissions (e.g. adm.view).
-const permissionSource = fs.readFileSync(
-  path.resolve(__dirname, "../../../backend/app/core/permissions.py"), "utf-8",
-);
-const appRegistry = permissionSource.slice(
-  permissionSource.indexOf("APP_PERMISSIONS:"),
-  permissionSource.indexOf("ALL_APP_PERMISSION_KEYS:"),
-);
-const KNOWN_PERMISSIONS = new Set(
-  [...appRegistry.matchAll(/"([a-z_]+\.[a-z_]+)"\s*:/g)].map((m) => m[1]),
-);
+// Read inside the scan, never at import: Stryker's sandbox has no backend/, and
+// a read that throws there drops every test in this file from its run.
+function knownPermissions(): Set<string> {
+  const source = fs.readFileSync(
+    path.resolve(__dirname, "../../../backend/app/core/permissions.py"), "utf-8",
+  );
+  const appRegistry = source.slice(
+    source.indexOf("APP_PERMISSIONS:"),
+    source.indexOf("ALL_APP_PERMISSION_KEYS:"),
+  );
+  return new Set([...appRegistry.matchAll(/"([a-z_]+\.[a-z_]+)"\s*:/g)].map((m) => m[1]));
+}
 
 /**
  * A `<Route>`'s `path`, wherever it sits among the tag's attributes and on
@@ -95,6 +97,15 @@ describe("canAccessPath", () => {
       expect(canAccessPath({ "soaw.view": false, "adr.view": false }, path)).toBe(false);
     },
   );
+
+  it("needs both rights for the catalog explorer, and one for a data model", () => {
+    expect(canAccessPath({ "catalog.view": true }, "/data-models/explore")).toBe(false);
+    expect(canAccessPath({ "data_models.view": true }, "/data-models/explore")).toBe(false);
+    expect(
+      canAccessPath({ "catalog.view": true, "data_models.view": true }, "/data-models/explore"),
+    ).toBe(true);
+    expect(canAccessPath({ "data_models.view": true }, "/data-models/abc")).toBe(true);
+  });
 
   it("keeps a SoAW behind soaw.view and a decision behind adr.view", () => {
     expect(canAccessPath({ "adr.view": true }, "/ea-delivery/soaw/abc")).toBe(false);
@@ -200,7 +211,8 @@ describe("parity", () => {
     }
   });
 
-  it("only names permissions the backend actually defines", () => {
+  itSourceScan("only names permissions the backend actually defines", () => {
+    const known = knownPermissions();
     for (const { path: routePath, permission } of ROUTE_PERMISSIONS) {
       const keys =
         typeof permission === "object" && !Array.isArray(permission)
@@ -210,7 +222,7 @@ describe("parity", () => {
             : [permission];
       for (const key of keys) {
         expect(
-          KNOWN_PERMISSIONS.has(key),
+          known.has(key),
           `${routePath} names unknown permission "${key}"`,
         ).toBe(true);
       }

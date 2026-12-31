@@ -16,6 +16,7 @@ import pytest
 
 from app import main
 from app.models import Base
+from app.services import semantics
 
 SENTINEL = object()
 
@@ -144,9 +145,11 @@ def boot(monkeypatch):
     )
     init = AsyncMock(return_value=["job-task"])
     monkeypatch.setattr("app.services.extensions.startup.initialize_extensions", init)
-    return SimpleNamespace(
+    yield SimpleNamespace(
         session=session, stamp=stamp, upgrade=upgrade, patched=patched, init=init, mp=monkeypatch
     )
+    # Booting takes the database's framework profile for the whole process.
+    semantics.use_profile(None)
 
 
 def _engine(monkeypatch, **kw) -> FakeEngine:
@@ -178,6 +181,7 @@ class TestMigrateAndSeed:
         assert boot.patched["app.services.govorg_metamodel.ensure_installed"].await_count == 1
         assert boot.patched["app.services.seed_viewpoints.seed_viewpoints"].await_count == 1
         assert main.settings.SEED_DEMO is False
+        assert semantics.is_govorg()
 
     @pytest.mark.parametrize(("has_alembic", "version"), [(False, None), (True, None)])
     async def test_a_fresh_database_is_created_and_stamped(self, boot, has_alembic, version):
