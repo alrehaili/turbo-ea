@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { keyboardFocusIsVisible } from "@/test/keyboardFocus";
 
 import HelpTip, { HELP_TIP_IN_LABEL_SIZE, HelpTipNotchSpacer, labelWithHelp } from "./HelpTip";
 
@@ -53,6 +54,7 @@ describe("HelpTip", () => {
   });
 
   it("shows the tooltip on keyboard focus", async () => {
+    keyboardFocusIsVisible();
     render(<HelpTip text="Keyboard help" />);
     await userEvent.tab();
     expect(screen.getByTestId("help-tip")).toHaveFocus();
@@ -260,6 +262,7 @@ describe("HelpTip", () => {
   });
 
   it("reopens on Enter after Escape closed the focus tooltip", async () => {
+    keyboardFocusIsVisible();
     render(<HelpTip text="Key help" />);
     await userEvent.tab();
     await screen.findByRole("tooltip");

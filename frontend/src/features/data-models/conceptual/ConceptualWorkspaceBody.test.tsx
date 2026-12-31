@@ -304,7 +304,7 @@ describe("ConceptualWorkspaceBody", () => {
     localStorage.setItem("turboea.conceptual.u1.showContext", "false");
     renderWorkspace();
     await screen.findByTestId("concept-sup");
-    await userEvent.click(screen.getByRole("button", { name: "Concepts 2" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Concepts\s*2$/ }));
     await userEvent.type(screen.getByLabelText("Search model objects"), "SUP");
     const browser = within(screen.getByRole("dialog", { name: "Concepts" }));
     expect(browser.getByRole("status")).toHaveTextContent("Showing 1 of 2");
@@ -312,7 +312,7 @@ describe("ConceptualWorkspaceBody", () => {
     await userEvent.click(browser.getByRole("button", { name: "Supplier" }));
     expect(await screen.findByLabelText("Name")).toHaveValue("Supplier");
     await userEvent.click(await screen.findByRole("button", { name: "Model overview" }));
-    await userEvent.click(screen.getByRole("button", { name: "Context cards 1" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Context cards\s*1$/ }));
     await userEvent.click(screen.getByRole("button", { name: "Manage suppliers" }));
     expect(await screen.findByTestId("context-ctx")).toBeInTheDocument();
     await waitFor(() => expect(rf.fitView).toHaveBeenLastCalledWith(expect.objectContaining({ nodes: [{ id: "ctx" }] })));
@@ -323,7 +323,7 @@ describe("ConceptualWorkspaceBody", () => {
   it("ranks overview search results by match quality, not alphabetically", async () => {
     renderWorkspace();
     await screen.findByTestId("concept-sup");
-    await userEvent.click(screen.getByRole("button", { name: "Relationships 3" }));
+    await userEvent.click(screen.getByRole("button", { name: /^Relationships\s*3$/ }));
     await userEvent.type(screen.getByLabelText("Search model objects"), "sup");
     const browser = within(screen.getByRole("dialog", { name: "Relationships" }));
     // Starts with the term, then the term starting a word (alphabetical within a tier).
@@ -405,7 +405,7 @@ describe("ConceptualWorkspaceBody", () => {
     expect(within(screen.getByRole("region", { name: "Connect selected cards" })).getByRole("status")).toHaveTextContent("Two endpoints are selected");
     expect(rf.props!.nodes.filter((n) => n.selected).map((n) => n.id).sort()).toEqual(["con", "sup"]);
     expect(rf.props!.nodes.find((n) => n.id === "ctx")?.data.connectionRole).toBeUndefined();
-    expect(screen.queryByRole("button", { name: "Concepts 2" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Concepts\s*2$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add business relationship" })).toBeInTheDocument(); // Toolbar only.
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Focus endpoints" }));
@@ -863,7 +863,7 @@ describe("ConceptualWorkspaceBody", () => {
       ] as DmContent["concept_relationships"];
       renderWorkspace();
       await screen.findByTestId("concept-sup");
-      await userEvent.click(screen.getByRole("button", { name: "Relationships 2" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Relationships\s*2$/ }));
       const browser = within(screen.getByRole("dialog", { name: "Relationships" }));
       expect(browser.getAllByRole("listitem").map((li) => li.textContent).sort()).toEqual([
         "Captured process → uses → Supplier",
@@ -922,7 +922,7 @@ describe("ConceptualWorkspaceBody", () => {
     it("browses groups and relationships, and says when nothing matches", async () => {
       renderWorkspace();
       await screen.findByTestId("concept-sup");
-      await userEvent.click(screen.getByRole("button", { name: "Groups 1" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Groups\s*1$/ }));
       let browser = within(screen.getByRole("dialog", { name: "Groups" }));
       await userEvent.type(browser.getByLabelText("Search model objects"), "zzz");
       expect(browser.getByText("No matching objects. Try another search.")).toBeInTheDocument();
@@ -935,7 +935,7 @@ describe("ConceptualWorkspaceBody", () => {
       expect(await screen.findByLabelText("Name")).toHaveValue("Supply");
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Groups" })).not.toBeInTheDocument());
       await userEvent.click(screen.getByRole("button", { name: "Model overview" }));
-      await userEvent.click(screen.getByRole("button", { name: "Relationships 3" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Relationships\s*3$/ }));
       browser = within(screen.getByRole("dialog", { name: "Relationships" }));
       await userEvent.click(browser.getByRole("button", { name: "Contract → is billed by → Supplier" }));
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Relationships" })).not.toBeInTheDocument());
@@ -949,11 +949,11 @@ describe("ConceptualWorkspaceBody", () => {
       content.groups = [];
       const first = renderWorkspace();
       await screen.findByTestId("concept-sup");
-      await userEvent.click(screen.getByRole("button", { name: "Groups 0" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Groups\s*0$/ }));
       expect(screen.getByText("No objects in this category yet.")).toBeInTheDocument();
       await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
       await waitFor(() => expect(screen.queryByRole("dialog", { name: "Groups" })).not.toBeInTheDocument());
-      await userEvent.click(screen.getByRole("button", { name: "Context cards 0" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Context cards\s*0$/ }));
       const browser = within(screen.getByRole("dialog", { name: "Context cards" }));
       expect(browser.getByText(/Add context cards from inventory to show/)).toBeInTheDocument();
       await userEvent.click(browser.getByRole("button", { name: "Add from inventory" }));
@@ -963,7 +963,7 @@ describe("ConceptualWorkspaceBody", () => {
       archive();
       renderWorkspace();
       await screen.findByTestId("concept-sup");
-      await userEvent.click(screen.getByRole("button", { name: "Context cards 0" }));
+      await userEvent.click(screen.getByRole("button", { name: /^Context cards\s*0$/ }));
       expect(within(screen.getByRole("dialog", { name: "Context cards" })).queryByRole("button", { name: "Add from inventory" })).not.toBeInTheDocument();
     });
 

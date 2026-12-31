@@ -7,6 +7,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { restingStyle } from "@/test/restingStyle";
 
 vi.mock("@/hooks/useMetamodel", () => ({
   useMetamodel: () => ({
@@ -170,7 +171,7 @@ describe("DataQualityBreakdownContent", () => {
     expect(within(host).getAllByRole("button")).toHaveLength(4);
     const link = within(host).getByRole("button", { name: "Set lifecycle dates" });
     expect(link).toHaveClass("MuiLink-underlineHover");
-    expect(link).toHaveStyle({ textAlign: "left" });
+    expect(restingStyle(link)).toHaveStyle({ textAlign: "left" });
     await userEvent.click(link);
     expect(onJump).toHaveBeenCalledTimes(1);
     expect(onJump).toHaveBeenCalledWith({
