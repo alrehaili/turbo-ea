@@ -9,6 +9,8 @@ import MetamodelAdmin from "./MetamodelAdmin";
 
 vi.mock("@/api/client", () => ({
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  // The GovOrg release panel reads through `useApiQuery`, which asks this of a rejected GET.
+  isAbortError: () => false,
 }));
 
 const framework = vi.hoisted(() => ({ profile: "togaf" }));
