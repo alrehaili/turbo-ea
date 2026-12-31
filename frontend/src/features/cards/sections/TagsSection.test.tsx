@@ -70,6 +70,26 @@ describe("TagsSection expansion", () => {
   });
 });
 
+describe("TagsSection — empty groups", () => {
+  const group = (id: string, name: string, mandatory: boolean) => ({
+    id,
+    name,
+    mode: "multi",
+    mandatory,
+    restrict_to_types: null,
+    tags: [{ id: `${id}-t`, name: `${name} tag`, color: null, tag_group_id: id }],
+  });
+
+  it("marks a required group nobody tagged, and only that one", async () => {
+    vi.mocked(api.get).mockReset();
+    vi.mocked(api.get).mockResolvedValue([group("g1", "Domain", true), group("g2", "Region", false)]);
+    render(<TagsSection card={{ ...card, tags: [] }} onUpdate={() => {}} />);
+    expect(await screen.findByText("Domain")).toBeInTheDocument();
+    expect(screen.getAllByText("Required")).toHaveLength(1);
+    expect(screen.queryByText("Region")).not.toBeInTheDocument();
+  });
+});
+
 describe("TagsSection — a jump opens the tag editor", () => {
   const GROUP = {
     id: "g1",

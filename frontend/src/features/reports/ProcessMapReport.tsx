@@ -7,7 +7,7 @@
  *
  * Modeled after CapabilityMapReport.
  */
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, type ReactNode } from "react";
 import { useTheme, type PaletteMode } from "@mui/material/styles";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
@@ -22,6 +22,7 @@ import Link from "@mui/material/Link";
 import ReportShell from "./ReportShell";
 import FilterSelect from "@/components/FilterSelect";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { MoneyText } from "@/components/MoneyText";
 import CardDetailSidePanel from "@/components/CardDetailSidePanel";
 import ColumnCountPicker from "@/components/ColumnCountPicker";
 import {
@@ -278,9 +279,9 @@ function heatColor(value: number, max: number, metric: Metric, mode: PaletteMode
   return heatShade("amount", ratio, mode);
 }
 
-function metricLabel(attrs: Record<string, unknown>, metric: Metric, appCount: number, fmtCost: (v: number) => string, totalCost: number, scales: Scales): string {
+function metricLabel(attrs: Record<string, unknown>, metric: Metric, appCount: number, totalCost: number, scales: Scales): ReactNode {
   if (metric === "app_count") return String(appCount);
-  if (metric === "total_cost") return fmtCost(totalCost);
+  if (metric === "total_cost") return <MoneyText value={totalCost} />;
   if (isRated(metric)) return levelOf(scales[metric], attrs)?.label ?? "\u2014";
   return "\u2014";
 }
@@ -463,7 +464,6 @@ function ProcessCard({
   maxVal,
   onProcClick,
   onItemClick,
-  fmtCost,
   tr,
 }: {
   node: ProcNode;
@@ -477,13 +477,12 @@ function ProcessCard({
   maxVal: number;
   onProcClick: (p: ProcNode) => void;
   onItemClick: (id: string) => void;
-  fmtCost: (v: number) => string;
   tr: (key: string, options?: Record<string, unknown>) => string;
 }) {
   const scales = useScales();
   const attrs = node.attributes || {};
   const val = metricValue(attrs, metric, node.deepAppCount, node.deepCost, scales);
-  const label = metricLabel(attrs, metric, node.deepAppCount, fmtCost, node.deepCost, scales);
+  const label = metricLabel(attrs, metric, node.deepAppCount, node.deepCost, scales);
   const isLeaf = node.level >= displayLevel || node.children.length === 0;
   // Related-card chips carry the metamodel color of their card type
   // (admin-editable), with the static token as fallback.
@@ -661,7 +660,6 @@ function ProcessCard({
               maxVal={maxVal}
               onProcClick={onProcClick}
               onItemClick={onItemClick}
-              fmtCost={fmtCost}
               tr={tr}
             />
           </Box>
@@ -678,7 +676,7 @@ function ProcessCard({
 export default function ProcessMapReport() {
   const { t } = useTranslation(["reports", "common"]);
   const theme = useTheme();
-  const { fmt, fmtShort } = useCurrency();
+  const { fmt } = useCurrency();
   const { options: processTypeOptions, resolve: resolveProcessType } = useProcessTypeOptions();
   const subtypeLabel = useCardSubtypeLabel();
   const { getType } = useMetamodel();
@@ -847,10 +845,6 @@ export default function ProcessMapReport() {
     return mx;
   }, [displayTree, metric, scales]);
 
-  const fmtVal = useCallback(
-    (v: number) => (metric === "total_cost" ? fmtShort(v) : String(v)),
-    [metric, fmtShort],
-  );
 
   const handleItemClick = useCallback((id: string) => {
     setDrawer(null);
@@ -1118,7 +1112,11 @@ export default function ProcessMapReport() {
               </Box>
               <Typography variant="caption" color="text.secondary">{t("processMap.high")}</Typography>
               <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                {t("processMap.max", { value: fmtVal(maxVal) })}
+                {metric === "total_cost" ? (
+                  <MoneyText value={maxVal} label={(value) => t("processMap.max", { value })} />
+                ) : (
+                  t("processMap.max", { value: maxVal })
+                )}
               </Typography>
             </Box>
           )}
@@ -1194,7 +1192,6 @@ export default function ProcessMapReport() {
               maxVal={maxVal}
               onProcClick={handleProcClick}
               onItemClick={handleItemClick}
-              fmtCost={fmtShort}
               tr={t}
             />
           ))}

@@ -199,9 +199,19 @@ export default function TagsSection({
                           <Box component="span" sx={{ color: "error.main", ml: 0.5 }}>*</Box>
                         </Tooltip>
                       </Typography>
-                      <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic" }}>
-                        {t("tags.noTagsYet")}
-                      </Typography>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          {t("tags.noTagsYet")}
+                        </Typography>
+                        {/* Missing, as an empty required field reads on the card. */}
+                        <Chip
+                          size="small"
+                          color="warning"
+                          variant="outlined"
+                          label={t("common:labels.required")}
+                          sx={{ height: 20, fontSize: "0.65rem" }}
+                        />
+                      </Box>
                     </Box>
                   ))}
               </>

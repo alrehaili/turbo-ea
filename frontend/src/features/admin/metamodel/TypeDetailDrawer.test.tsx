@@ -889,7 +889,7 @@ describe("TypeDetailDrawer — subtypes", () => {
     expect(boxes).toHaveLength(2);
     // The verb is read from this type's side: forward at the source end,
     // reverse at the target end of the self-pair.
-    const uses = within(list).getByRole("checkbox", { name: /^uses/ });
+    const uses = within(list).getByRole("checkbox", { name: "uses IT Component" });
     const received = within(list).getByRole("checkbox", { name: /^receives data from/ });
     expect(within(list).getByText("IT Component")).toBeInTheDocument();
     expect(within(list).queryByText(/is shadowed by|supports|is supported by/)).toBeNull();

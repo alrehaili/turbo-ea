@@ -1511,7 +1511,7 @@ export default function CardDetailContent({
         <ErrorBoundary label="Risks">
           <MuiCard>
             <CardContent>
-              <RisksTab cardId={card.id} />
+              <RisksTab cardId={card.id} canCreate={can("risks.manage")} />
             </CardContent>
           </MuiCard>
         </ErrorBoundary>
@@ -1520,7 +1520,7 @@ export default function CardDetailContent({
         <ErrorBoundary label="Compliance">
           <MuiCard>
             <CardContent>
-              <ComplianceTab cardId={card.id} />
+              <ComplianceTab cardId={card.id} canScan={can("compliance.manage")} />
             </CardContent>
           </MuiCard>
         </ErrorBoundary>

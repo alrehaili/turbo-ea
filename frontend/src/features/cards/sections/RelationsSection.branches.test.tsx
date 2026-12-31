@@ -489,7 +489,7 @@ describe("RelationsSection — group decorations", () => {
     withMetamodel([APP, OBJ], [APP_TO_OBJ_MANDATORY]);
     renderSection();
     expect(await screen.findByText("Required")).toBeInTheDocument();
-    expect(screen.getByText("No relations yet — this relation is required.")).toBeInTheDocument();
+    expect(screen.getByText("No Objective linked yet. This relation is required.")).toBeInTheDocument();
   });
 
   it("shows the descendant roll-up chip and opens its drawer", async () => {
@@ -504,6 +504,17 @@ describe("RelationsSection — group decorations", () => {
     expect(drawer).toHaveAttribute("data-source", "true");
     await user.click(screen.getByText("rollup-close"));
     expect(screen.queryByTestId("rollup-drawer")).not.toBeInTheDocument();
+  });
+
+  it("reads its heading as words, and says when only sub-items are linked", async () => {
+    mockApi.on("get", `/cards/${FS}/descendant-relations/summary`, [
+      { relation_type_key: "appToOrg", direction: "outgoing", count: 3 },
+    ]);
+    const { container } = renderSection();
+    await screen.findByText("+3 in sub-items");
+    const group = container.querySelector("[id^='card-relation'], [id*='appToOrg']");
+    expect(group).toHaveTextContent(`${APP_TO_ORG.label} Organization`);
+    expect(group).toHaveTextContent("Nothing linked to this card itself, only to its sub-items.");
   });
 
   it("asks for no roll-up while the section is collapsed", async () => {

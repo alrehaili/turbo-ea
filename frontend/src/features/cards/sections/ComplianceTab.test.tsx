@@ -164,8 +164,8 @@ const REGULATIONS: ComplianceRegulation[] = [
   { key: "gdpr", label: "GDPR (custom label)", is_enabled: true } as ComplianceRegulation,
 ];
 
-function renderTab() {
-  return renderWithProviders(<ComplianceTab cardId={CARD_ID} />, {
+function renderTab(canScan?: boolean) {
+  return renderWithProviders(<ComplianceTab cardId={CARD_ID} canScan={canScan} />, {
     route: "/cards/x",
     routes: [
       { path: "/cards/x" },
@@ -189,6 +189,17 @@ describe("ComplianceTab", () => {
     renderTab();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
     expect(await screen.findByText(/No compliance findings recorded/)).toBeInTheDocument();
+  });
+
+  it("says where to run a scan only to somebody who may run one", async () => {
+    mockApi.on("get", LIST, []);
+    const { unmount } = renderTab();
+    expect(await screen.findByText(/No compliance findings recorded/)).not.toHaveTextContent("scan");
+    unmount();
+    renderTab(true);
+    expect(await screen.findByText(/No compliance findings recorded/)).toHaveTextContent(
+      "To look for findings, run a scan under GRC, Compliance.",
+    );
   });
 
   it("paints the spinner first, never a flash of the empty state", () => {

@@ -48,18 +48,21 @@ export function MoneyText({
   value,
   currency,
   focusable = true,
+  label = (amount) => amount,
 }: {
   value: number;
   currency?: string;
   /** Off inside a button or link, which must not hold a second tab stop. */
   focusable?: boolean;
+  /** Words around the amount, for the short and the spoken one: "Max: ⃁ 1.2 M". */
+  label?: (amount: string) => string;
 }) {
   const { i18n } = useTranslation();
   const workspace = useCurrency();
   const locale = i18n?.language || "en";
   const short = currency ? moneyCompact(value, currency, locale) : workspace.fmtShort(value);
   const exact = currency ? moneyExact(value, currency, locale) : workspace.fmt.format(value);
-  if (short === exact) return <>{short}</>;
+  if (short === exact) return <>{label(short)}</>;
   return (
     <Tooltip title={exact} placement="top" describeChild>
       <Box
@@ -68,9 +71,9 @@ export function MoneyText({
         sx={{ whiteSpace: "nowrap", position: "relative" }}
         {...{ [MONEY_EXPORT_ATTR]: moneyMachine(value, currency ?? workspace.currency) }}
       >
-        <span aria-hidden="true">{short}</span>
+        <span aria-hidden="true">{label(short)}</span>
         <Box component="span" sx={VISUALLY_HIDDEN_SX}>
-          {moneySpoken(value, currency ?? workspace.currency, locale)}
+          {label(moneySpoken(value, currency ?? workspace.currency, locale))}
         </Box>
       </Box>
     </Tooltip>
