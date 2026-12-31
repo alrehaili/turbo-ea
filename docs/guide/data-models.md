@@ -6,19 +6,30 @@ Open it from **Architecture → Modelling → Data Models**.
 
 ## The list of models
 
-The page shows every model you may open as a card, with its kind, status (**Draft** or **Published**), when it was last updated, its working-draft edit count and the start of its description. A **Restricted** badge marks a model that is not open to everyone, and **View only** a model shared with you to read only (see [Sharing a model](#sharing-a-model)). **Observed** marks a physical model created from a metadata catalog: it shows what the database reported, not an approved design (see [Creating a physical model from a catalog](#creating-a-physical-model-from-a-catalog)).
+The page shows every model you may open as a card. A card names the kind, whether the model is a **Draft** or has a **published** revision, its architecture state, its owner, the applications and data domains its elements are linked to, and when it was last updated. **Observed** marks a physical model read from a metadata catalog. Its card names the catalog, database and schema it was read from. It shows what the database reported, not an approved design (see [Creating a physical model from a catalog](#creating-a-physical-model-from-a-catalog)). A **Restricted** badge marks a model that is not open to everyone, and **View only** a model shared with you to read only (see [Sharing a model](#sharing-a-model)).
 
-The number beside the title counts the models. Type in **Search models** to narrow the list by name or description, pick a **Kind** to show only conceptual, logical or physical models, and use **Sort by** to order them by name or by most recent update. When nothing matches, **Clear search and filter** brings the whole list back.
+- **Search models** looks in names and descriptions.
+- The **kind** and **status** chips show how many models each holds. Click one to see only those.
+- **Architecture state**, **Source**, **Application** and **Data domain** appear when your models hold such values. An application or domain is shown only when an element of the model is linked to its card. Nothing is guessed.
+- **Group related models** puts models that are linked to one another together, from conceptual to physical.
+- **Sort by** orders the list by name or by most recent update.
 
 Click a card to open the model. Its **⋮** menu offers **Open in a new tab**, **Share…** (on a model you own, or as an administrator) and **Export as JSON**.
 
-To create a model, click **New data model** and give it a name and a kind:
+## Creating a model
 
-| Kind | Use it for |
+Click **New data model** and choose where to start:
+
+| Start with | Use it to |
 |---|---|
-| **Conceptual** | The main things the business talks about and how they relate, without columns or keys |
-| **Logical** | Entities with typed columns, keys and foreign keys, independent of any database product |
-| **Physical** | The design as a particular database will hold it |
+| **Conceptual model** | Understand business data and its context, without columns or keys |
+| **Logical model** | Define entities, attributes and relationships, independent of any database product |
+| **Physical model** | Design the tables, columns, keys and native types of a database |
+| **Discover from OpenMetadata** | Read the structure of an existing database |
+
+Then name the model and choose whether to start **from the inventory** or **empty**. From the inventory, the designer opens with the card picker. A physical model can also record its database engine and database name.
+
+No level depends on another. You can start at any of them and link the models later.
 
 A logical model must give every entity a primary key before it can be published.
 
@@ -28,35 +39,44 @@ A logical model must give every entity a primary key before it can be published.
 
 Give the model a description and choose **As-Is**, **To-Be**, **Transition**, or **Not stated**. A business scope is optional: the picker offers only visible domain cards configured for this metamodel. Under NORA, domain cards are hidden; organise concepts in model-local **groups** instead.
 
-**Add from inventory** previews concepts, context cards and eligible relationships. Review the rows before applying them. A new concept can also remain a local draft; linking it to an existing card never creates an inventory card. The designer never creates or edits inventory relationships.
+**Add from inventory** previews concepts, context cards and eligible relationships. Review the rows before applying them. **New concept** asks for a name, a definition and a group, and creates a concept that exists only in the model until you link it to a card. The designer never creates or edits inventory relationships.
+
+**Register in the inventory**, in the inspector of a concept that exists only in the model, creates a card with its name and definition and links the two. Cards that already have a similar name are offered first, so that you can link one of them. The new card starts as a draft and follows the inventory's normal approval. You need the permission to create cards.
 
 Draw relationships using business wording, with an optional reverse label and definition. Cardinality is optional and available only between concepts: an unspecified value remains **Not stated**. Context cards provide business context without becoming entities. Hide context or filter by card type without changing the saved model.
 
-Select a concept, context card, relationship or group to inspect it. Concept definitions and group membership are editable; inventory metadata, including classification and personal-data indicators, is read-only. Older attributes and keys remain in **Legacy structure — read-only**. Cross-model links list the logical entities that explicitly refine a concept; links may pin a published target revision and appear only when you may view both models.
+Select a concept, context card, relationship or group to inspect it. Concept definitions and group membership are editable; inventory metadata, including classification and personal-data indicators, is read-only. Attributes and keys that an older version stored on a concept remain under **Technical references — read-only**. **Traceability** shows the logical entities and tables linked to the concept, where you may view their models.
 
-Groups have their own names, definitions, order and layout. Moving a group moves its concepts; deleting it leaves the concepts intact. A group can explicitly reference a visible domain card. Groups never match inventory cards by name. **Auto-layout** arranges groups and context while preserving the saved model's meaning.
+Groups have their own names, definitions, order and layout. Moving a group moves its concepts; deleting it leaves the concepts intact. A group can explicitly reference a visible domain card. Groups never match inventory cards by name. **Auto-arrange** arranges groups and context while preserving the saved model's meaning.
 
-**Compare with inventory** reports matched, changed, missing, manual and new relationships. Changes are never accepted silently: explicitly accept a difference or detach an inventory relationship to retain a manual one. Published revisions retain their saved topology, direction and labels.
+**Compare with inventory** lists the concepts that exist only in the model, the concepts whose card has another name, and the matched, changed, missing, manual and new relationships. Changes are never accepted silently: explicitly accept a difference or detach an inventory relationship to retain a manual one. Published revisions retain their saved topology, direction and labels.
 
 Open a revision number above the conceptual canvas to view its immutable snapshot. The banner identifies its publisher and publication date. Inventory drift appears separately as **Inventory now** or **Card archived or removed**, without replacing the captured labels. Return to the working model to edit.
 
 Administrators with `admin.metamodel` open **Conceptual modelling roles** from the models list or conceptual workspace. Assign each visible card type to a single concept, domain or context role and explicitly select eligible discovery relation types. Several relation types may connect the same ordered type pair. No additional relation type is enabled automatically.
 
-The inspector becomes an overlay on compact screens. Keyboard users can reach labelled toolbar buttons and form controls with **Tab**; **Esc** closes dialogs and the compact inspector. Arabic mirrors the workspace and preserves the direction of each saved relationship.
+The model explorer and the inspector become overlays on compact screens. Keyboard users can reach labelled toolbar buttons and form controls with **Tab**; **Esc** closes dialogs and the compact inspector. Arabic mirrors the workspace and preserves the direction of each saved relationship.
+
+### Working in the conceptual designer
+
+- The **model explorer** lists the concepts by group, then the business context. The pencil beside a group opens it. **Relationships** at the bottom finds a relationship and shows both its ends.
+- **New conceptual group** names a group and puts concepts in it in one step.
+- **Add business relationship** opens the relationship form, with the selected concept as **From**. **Connect cards** lets you click the two cards on the canvas instead: first From, then To. **Swap endpoints**, **Change From** and **Change To** correct the choice.
+- In the form, enter the relationship **verb** and check the sentence it reads back. The reverse wording, the inventory relation type, the cardinality and the definition are under **Additional details**.
+- **Context filters** hides the business context or shows one card type. Browsing to a hidden card shows it again.
+- **Apply** saves the name, definition, group and inventory link of a concept. **Discard changes** restores them. Selecting something else with unapplied changes asks what to do first.
+
+On the canvas, a concept linked to the inventory has a solid border and an inventory icon. One that exists only in the model has a dashed border.
 
 ## The logical and physical designer
 
-The designer has three parts: the **entity list** on the left, the **canvas** in the middle and the **side panel** on the right.
+The designer has three parts, the same for every kind of model:
 
-The toolbar, from left to right:
+- The **model explorer** on the left lists every element of the model, on the canvas or not. Search it, or use **Show** to list only what is linked to the inventory, only in this model, not linked to another model, or not on this view. In a physical model the tables stand under their schema. An icon tells an element linked to the inventory from one that exists only in this model.
+- The **canvas** in the middle. Its controls are in the lower corner: zoom, **Fit model**, **Auto-arrange**, the minimap, and **Focus mode**, which gives the designer the whole window.
+- The **inspector** on the right shows the selected element. With nothing selected it shows the model overview.
 
-- the back arrow to the list of models, the model's name, its revision and the view it shows;
-- **Undo** and **Redo**;
-- **Zoom in**, **Zoom out**, **Fit to screen** and **Auto-arrange**;
-- **Validate**, to list the model's problems;
-- the button that hides or shows the side panel;
-- **Share…** (to its owner and administrators: a lock when the model is restricted);
-- **Publish** (when your role may publish).
+The header holds the model's name and state, **Undo** and **Redo**, the view, **Validate**, **Trace**, **Revision history**, **Compare revisions**, **Share…** (to its owner and administrators) and **Publish** (when your role may publish).
 
 Every change is saved as you make it. There is no Save button.
 
@@ -64,7 +84,7 @@ Every change is saved as you make it. There is no Save button.
 
 Two ways:
 
-- **Add entity** on the palette at the canvas's left edge: click it to place a new entity near what you are looking at, or drag it onto the canvas to place it where you drop it.
+- **Add entity** in the toolbar: click it to place a new entity near what you are looking at, or drag it onto the canvas to place it where you drop it.
 - **Import from inventory**, beside it. Pick one or more Data Object cards. Each becomes an entity named after the card, and the **Data Attribute** cards related to it become its columns. You can rename each entity, choose each column's type, leave a card out, and have an identifier column added as the primary key, all before anything is created. Each imported entity stays linked to its card.
 
 An empty model offers both on the canvas itself.
@@ -73,23 +93,31 @@ New entities never land on top of each other. **Auto-arrange** lays out every en
 
 ### Editing an entity
 
-Select an entity on the canvas or in the entity list to open it in the side panel. There you:
+Select an entity on the canvas or in the model explorer to open it in the inspector. Its name is at the top, and the rest is in tabs:
 
-- rename it and write its **definition**;
-- add, rename and reorder its **attributes** (columns), and set each one's **type** and whether it may be empty (**Null**);
-- choose which attributes form the **primary key**;
-- add **alternate keys** — each a named, ordered set of attributes;
-- see and edit its **relationships**;
-- link it to inventory cards (**Traces to EA cards**);
-- delete it, with its keys and relationships (**Undo** restores them).
+- **Overview** — its description, its schema (in a physical model), where it was read from, and **Delete**. Deleting removes its keys and relationships too; **Undo** restores them.
+- **Attributes** (**Columns** in a physical model) — each row holds the primary-key tick, the name, the type and whether the value may be empty. **FK** and **AK** mark foreign-key and alternate-key members. The arrow at the end of a row opens its details: the description and, in a physical model, the native type, length, precision and scale. The **⋮** menu moves or deletes the attribute.
+- **Keys** — the primary key and the **alternate keys**, each a named, ordered set of attributes.
+- **Relationships** — the entity's relationships, and **Add relationship**.
+- **Traceability** — links to inventory cards and to other models (see [Traceability](#traceability)).
 
 The attribute types are identifier, text, integer, decimal, boolean, date, timestamp, uuid, binary and money.
 
+A text field saves when you leave it or press Enter, and says whether it was saved. A failed edit stays in the field: use **Retry** to save again or **Escape** to discard it. Type and tick-box choices save at once.
+
+**Compare with inventory** on the attributes tab compares the attributes, by name, with those the inventory records for the linked Data Object card. It shows which are in both and which exist only in the model, and offers the missing ones. The model keeps no link per attribute, so a renamed attribute counts as only in this model.
+
 On the canvas, a key icon marks primary-key columns and a link icon foreign-key columns. **Hide attributes** on an entity collapses it to its header.
+
+### Physical designs and observed structures
+
+In a physical model you design, you can record the **database engine** and **database** in the model overview, the **schema** of each table, and the **native type**, **length**, **precision** and **scale** of each column. All are optional, and none is guessed from the logical type. The logical type beside a column says what kind of value it holds; it does not change the native type. These are model edits and never change a database.
+
+A model read from a catalog is different: the catalog is the authority. The names, schema, columns, native types, reported nullability and keys of its tables are read-only, and the inspector says so. You can still write descriptions, set logical types, decide a nullability the catalog did not report, and link the tables to other models. To plan a change, make it in a designed model.
 
 ### Relationships
 
-To relate two entities, point at the entity that holds the foreign key, drag from one of its dots and drop on the other entity. While you drag, every entity you can drop on is outlined. You can also use **Add relationship** in the side panel.
+To relate two entities, point at the entity that holds the foreign key, drag from one of its dots and drop on the other entity. While you drag, every entity you can drop on is outlined. You can also use **Add relationship** in the toolbar or in the inspector.
 
 The relationship dialog asks for:
 
@@ -102,7 +130,7 @@ The relationship dialog asks for:
 
 The dialog reads the result back in a sentence, for example *Each Order refers to exactly one Customer; each Customer has zero or more Order*. The canvas draws it with Crow's Foot ends.
 
-Double-click a relationship's line, or pick it in the side panel's list, to edit it. Select it and press **Delete** to remove it.
+Double-click a relationship's line, or pick it in the inspector's list, to edit it. Select it and press **Delete** to remove it.
 
 A key that a relationship uses cannot be deleted, and its members keep their order; point those relationships at another key first.
 
@@ -118,15 +146,17 @@ An entity can be linked to one or more cards of the inventory, each with a link 
 
 Linking never changes the card. You only see links to cards you may read.
 
-### Cross-model links
+### Traceability
 
-An entity in a logical model can record the concept it **refines** in a conceptual model. A table in a physical model can record the logical entity it **implements**. When there is no logical model, the table can implement a concept directly; you do not need to create a logical model only for the trace. Open the entity's panel and, under **Cross-model links**, choose **Refines a concept…** or **Implements…**. Then pick a model you may view and one of its entities.
+An entity in a logical model can record the concept it **refines** in a conceptual model. A table in a physical model can record the logical entity it **implements**. When there is no logical model, the table can implement a concept directly; you do not need to create a logical model only for the trace. Open the entity's **Traceability** tab and, under **Cross-model links**, choose **Refines a concept…** or **Implements…**. Then pick a model you may view and one of its entities.
 
 A link always points to a more conceptual level, so links never form a circle.
 
 - **Version.** Keep *Working draft* to follow later changes to the target model, or pin the link to one of its published revisions.
-- **Suggestions.** Entities that link to the same inventory card as this one are listed first and marked **Suggested**. That is a hint only: a link is created only when you choose one.
+- **Suggestions.** Elements of two models that name the same inventory card are suggested as a match. **Suggested links** in the toolbar lists them for the whole model, and the **Traceability** tab for one element, each with its reason. A link is created only when you confirm it.
 - **Removing.** Remove a link with the icon beside it.
+
+The **Traceability** tab also shows the element's place **from inventory to implementation**: its inventory card, concept, logical entity and tables. Click one to go straight to that element in its model. A level with nothing linked says so. No level is required.
 
 Links are recorded on the logical or physical model, which needs edit access. A conceptual model only shows the logical entities and tables linked to its concepts. A published revision is read-only, so its links cannot be added or removed.
 
@@ -155,7 +185,7 @@ Mapped entities and cross-model links also appear as relationships between cards
 
 ### Views
 
-A model can have several views of the same entities. A view decides only which entities are shown and where; entities, columns, keys and relationships are shared by every view, so a change made in one view is in all of them. Pick the view in the toolbar. **Show in this view** and **Remove from this view** in the entity list add an entity to the current view or take it out of it, without deleting it.
+A model can have several views of the same entities. A view decides only which entities are shown and where; entities, columns, keys and relationships are shared by every view, so a change made in one view is in all of them. Pick the view in the header. **Show in this view** and **Remove from this view** in the model explorer add an entity to the current view or take it out of it, without deleting it.
 
 ### Keyboard shortcuts
 
@@ -172,7 +202,7 @@ Several people can edit the same model. When someone else saves a change first, 
 
 ## Validating and publishing
 
-**Validate** lists the model's findings. A structural problem — a duplicate name, a key with no members, a relationship whose columns do not match its key — is refused when you make the change, so a saved model is always structurally sound. Publishing adds its own checks: in a logical model every entity needs a primary key, and an entity without a definition is pointed out.
+**Validate** lists the model's findings in three groups. **Errors** stop publishing, **warnings** point at something important that is incomplete, and **suggestions** are optional. Each finding says what was found, why it matters and how to resolve it, and names the elements concerned. Click an element to open it where it can be fixed. A structural problem — a duplicate name, a key with no members, a relationship whose columns do not match its key — is refused when you make the change, so a saved model is always structurally sound. Publishing adds its own checks: in a logical model every entity needs a primary key, and an entity without a definition is pointed out.
 
 In a physical model, columns without a native database type are reported as a warning. The model still describes the data, but it is not an implementable database design until each column's native type is recorded. The warning does not prevent publishing, and no type is inferred from the logical mapping.
 
@@ -205,7 +235,9 @@ When an administrator has connected a metadata catalog ([OpenMetadata](../admin/
 
 The diagram keeps most of the window. On a laptop screen (narrower than 1440 pixels) the side panels start narrower, though a width you dragged a panel to is kept wherever it fits. Narrower than 1024 pixels, the inspector floats over the diagram: open it from its rail, or it opens when you click a table or a foreign key, and **Esc** or a click on the empty canvas closes it. Narrower than 768 pixels, the catalog floats the same way. Right-to-left languages mirror the layout.
 
-To keep what you see, click **Save as physical draft**. A preview lists what the new model will hold — tables, columns, keys and foreign keys — and what the catalog did not say. Give the model a name, tick the confirmation and click **Create draft**. The catalog is read again as you save: if it changed since the preview, nothing is saved and the updated preview is shown so you can review it first. The new model opens as a **Physical** draft marked **Observed**, laid out as you arranged the explorer.
+When models were already saved from the open schema, **saved models** in the bar above the diagram lists them and opens one with a click.
+
+To keep what you see, click **Save as physical draft**. A preview lists what the new model will hold — tables, columns, keys and foreign keys — and what the catalog did not say. The suggested name holds the database and the schema. Change it if you like, tick the confirmation and click **Create draft**. The catalog is read again as you save: if it changed since the preview, nothing is saved and the updated preview is shown so you can review it first. The new model opens as a **Physical** draft marked **Observed**, laid out as you arranged the explorer.
 
 The draft keeps exactly what the catalog reported, and marks what it did not:
 
@@ -241,28 +273,9 @@ A [workspace transfer](../admin/workspace-transfer.md) carries every model, owne
 
 Administrators set these per role under [Users & Roles](../admin/users.md). Creating, editing, publishing, importing and sharing a model are recorded in the [Security & admin log](../admin/audit-log.md).
 
-### Editing concepts safely
+### The relationship form
 
-Select a concept or group to edit its name, definition and grouping at the top of the inspector. **Apply** saves the changes; **Discard changes** restores the saved values. Relationships, legacy structure and inventory metadata are in collapsible sections below.
-
-If you select another item, clear the selection, or start another modelling action with unapplied changes, choose **Apply**, **Discard changes**, or **Cancel**. Leaving the page or reloading also warns about unapplied changes. Undo and redo become available after applying or discarding the inspector changes.
-
-The labelled toolbar provides **New concept**, **Add from inventory**, and **Add business relationship**. **More actions** contains groups, inventory comparison, auto-arrange, validation, published revisions and role settings. Canvas zoom controls remain in the lower corner.
-
-### Logical and physical workspace
-
-The entity list can be folded with the list button at any screen width. The properties panel opens when you select an entity and floats over the canvas when docking would leave too little room. Use **Expand attribute editor** in its header for a wider grid, or resize the panel. The grid supports attribute search, horizontal scrolling and sticky column headings.
-
-**Add entity**, **Import from inventory** and **Add relationship** are labelled toolbar actions. Select an entity before adding a relationship. **More actions** contains auto-arrange and validation; zoom controls remain on the canvas. You can still drag **Add entity** onto the canvas.
-
-Names save when you leave a field or press Enter; type and checkbox options save immediately. The editor reports editing, saving, saved and failed states. Failed text edits remain in the field: use **Retry** to save again or **Escape** to discard. Leaving the page or switching entities warns about an unsaved draft. Other changes and publishing wait until the text draft has saved or been discarded.
-
-### Relationships and physical database types
-
-The relationship editor separates **Relationship meaning** (participants, cardinality and the sentence preview) from **Key mapping** (referenced key and ordered column pairs). Each mapping previews the direction as `referencing_table.column → referenced_table.column`. An information notice lists any columns that **Apply** will create in the model. Duplicate mappings are blocked. An unreported parent minimum stays unreported unless you explicitly choose a cardinality.
-
-Physical models use **Tables** and **Columns** throughout the browser, canvas and editor. Table names are qualified by schema when recorded. The column grid shows **Native database type** separately from its editable **Logical mapping**, with captured length, precision and scale where available. Missing native types display **Not recorded**, including models created from inventory without database type metadata. The editor never infers a database type from a logical mapping. The canvas uses native types with a nullability legend; schema and source-table details appear in the inspector. These are model edits, not database schema deployments.
-
+The form separates **Relationship meaning** (participants, cardinality and the sentence it reads back) from **Key mapping** (the referenced key and the ordered column pairs). A notice lists the columns that **Apply** will create. A column cannot be mapped twice. A parent minimum the catalog did not report stays unreported unless you choose a cardinality.
 
 ### Validation and published revisions
 
@@ -280,31 +293,3 @@ Each table group now lists changed columns in a compact grid: change status, nam
 The fixed comparison header reports “Showing X of Y changes” for the selected tab, including active filters and the current results limit. Clear filters resets both search and change type while preserving the chosen revisions and tab. Column details prioritize additional properties such as definition, position and source metadata. Values already shown in the grid stay available in a separate collapsed section, including full before/after comparisons. Physical-model details consistently use Logical mapping, Table, Referenced/Referencing table and Referenced/Referencing column.
 
 Revision selectors and comparison help are expandable from the compact header; the comparison direction, tabs, filters and counts remain visible. Each table heading stays with its group while scrolling. One keyboard-focusable results scroll region keeps table names and column headings pinned together, with horizontal scrolling for wide grids. Layout changes describe view creation/removal/renaming and object placement, movement, collapse or expansion in plain language. Raw coordinate/property differences remain available under Technical details. Removing an object from a view describes a layout change, not deletion from the model.
-
-
-### Conceptual modelling workflow
-
-Starting Add business relationship from a selected concept or business-context object prefills From. Choose the other endpoint and enter a Relationship verb; the dialog previews the forward and optional reverse sentence, with directed or undirected markers. Existing inventory-backed endpoints retain their restrictions. Concept cards show three lines of the saved model definition, with the full text available on hover. Inventory source details remain in the inspector. Their shared layout dimensions include the preview. The inspector keeps Business relationships open, lists readable relationship sentences for selection, and offers Add business relationship. Cross-model links and preserved attributes/keys live under collapsed read-only Technical references; inventory metadata remains separate. Existing Apply/Discard and unsaved-edit protection still apply before changing selection or opening another action.
-
-
-### Conceptual toolbar and relationship navigation
-
-The conceptual workspace keeps creation, relationship browsing, Fit model, context filters and secondary actions in a compact toolbar. Hover or focus the information icon for the business-perspective explanation. Context visibility and type filters open on demand. Initial framing and Fit model cap automatic zoom at 100%; manual zoom remains available.
-
-Choose a relationship from the toolbar or inspector to highlight its source and target without selecting them as a multi-node drag group. The inspector offers Previous/Next, Focus endpoints and endpoint navigation. Browsing a relationship reveals any hidden business-context endpoint and clears its context-type filter. Endpoint framing accounts for an overlaid inspector. Navigation uses the same Apply/Discard/Cancel protection for unapplied concept edits and does not write model or layout data.
-
-The toolbar shows the current zoom percentage. Use minus/plus to zoom, click the percentage to reset to 100%, or use Fit model to frame visible objects. Context filter status stays visible beside the filter button; Reset filters restores all context types and visibility. With no selection, the inspector shows model counts and relationship guidance. An empty relationship browser is replaced by No relationships yet; creation requires two endpoints and editing permission. For selected concepts and context cards, Business relationships appears above the editing fields.
-
-Overview counts open searchable concept, context, relationship and group lists. Selecting a result opens its inspector and frames it; hidden context is revealed. With no context cards, the filter popover explains how to add context from inventory. Connect cards enters endpoint selection mode: click From, then To, and choose Connect selected to open the relationship editor with both endpoints prefilled. Click a chosen card again to deselect it, or Cancel to leave selection mode. Groups cannot be endpoints; dragging is disabled during selection. Creating the relationship still requires a verb and Apply, with the existing permissions and unsaved-edit guard.
-
-Connection selection now stays in a fixed inspector section, with From and To badges on the chosen concept or context cards. The section shows endpoint names, Swap endpoints, Connect selected and Cancel without expanding the toolbar. Swapping updates the badges and editor prefills but saves nothing. Model overview remains above the scrolling inspector content and preserves the unsaved-edit guard.
-
-While connecting, the inspector shows only connection tasks. Change From or Change To makes the next canvas click replace that endpoint; duplicate endpoints and groups are rejected with guidance. A third-card click leaves the pair and its highlighting unchanged and explains how to replace an endpoint. Clear selection empties both slots; clearing one card preserves the other card’s From/To role. Focus endpoints frames the chosen cards. These actions do not save model or layout data; Connect selected still opens the editor for explicit Apply.
-
-Concept cards now use three lines of larger definition text and omit inventory/draft footers; inventory source details and links remain in the inspector. Card dimensions stay unchanged. Cancel replacement exits only the pending From/To replacement and keeps both current endpoints. Continue to relationship details is the primary next-step action, separated from Swap, Clear and Focus; it opens the existing relationship editor. Cancel connection exits the selection workflow.
-
-Relationship details now prioritize the verb, direction and sentence preview. Reverse wording, inventory mapping, cardinality and definition are under collapsed Additional details; existing optional values remain preserved. Back to endpoint selection retains both endpoint roles and unsaved wording/details, including changes made in the dialog. Continue uses the current canvas endpoints while keeping the draft wording. Cancel still exits the workflow. Cancel replacement occupies the active Change button’s space, and connection guidance reserves space so the lower actions stay stationary.
-
-Inventory relation choices now match the ordered From/To card types and conceptual role configuration; multiple relation types for the same pair remain separate choices. Unlinked concepts use configured concept-role types, while linked concepts use all realises-concept traces. Changing an endpoint retains an incompatible mapping visibly for correction and blocks Apply until it is replaced or made model-local. Unchanged existing mappings remain editable for wording-only changes. Required endpoints and verbs, and verb length limits, have inline feedback. Additional details summarizes configured reverse wording, mapping, cardinality and definition while collapsed; invalid optional fields open for correction.
-
-Relationship forms mark required fields and explain how to enable Add relationship. Inventory mapping guidance distinguishes missing endpoints, loading, and no compatible types; model-local relationships remain available. Swap endpoints also swaps their cardinalities. Self-relationships display a neutral hint. Optional details summarize reverse wording and cardinalities.

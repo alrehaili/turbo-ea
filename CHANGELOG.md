@@ -5,6 +5,29 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.98.0] - 2026-12-31
+
+### Added
+- *Data Models* can be filtered by architecture state, source, application and data domain, and models linked to one another can be shown together. Each card shows the owner, and an observed model names the database and schema it was read from.
+- **New data model** starts with four paths: conceptual, logical, physical, or discovery from OpenMetadata. Each can start from the inventory or empty.
+- Every designer has a model explorer that lists all elements with search and filters, the same canvas controls, and a focus mode over the whole window.
+- In a physical model you design, you can record the database engine and name, the schema of a table, and the native type, length, precision and scale of a column.
+- The *Traceability* tab shows an element from its inventory card to its tables and opens each one directly. Matches between models that share an inventory card are suggested, and linked only when you confirm them.
+- A concept that exists only in a conceptual model can be registered in the inventory. Similar cards are offered first, to avoid duplicates.
+- *Compare with inventory* also lists concepts that are not in the inventory or have another name there, and compares the attributes of an entity by name.
+- *Explore catalog* lists the models already saved from the open schema.
+
+### Changed
+- The inspector of an entity or table has tabs, and its attribute table no longer scrolls sideways.
+- A new concept or group is named while it is created.
+- Validation findings say what was found, why it matters and how to resolve it, and open the element concerned.
+- A model saved from the catalog is named after its database and schema by default.
+- What a catalog reported about an observed table is read-only, also through the API. Descriptions, logical types and links stay editable.
+
+### Fixed
+- A concept that had not been placed on the canvas was missing from a conceptual model, together with its inventory link.
+- The minimap and canvas controls follow the dark theme.
+
 ## [2.97.0] - 2026-12-30
 
 ### Added
