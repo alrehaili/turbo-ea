@@ -6062,20 +6062,6 @@ export interface DmEntityLink {
   target_missing?: boolean;
 }
 
-export interface DmEntityLinkList {
-  outgoing: DmEntityLinkSummary[];
-  incoming: DmEntityLinkSummary[];
-}
-
-export interface DmEntityLinkSummary {
-  id: string;
-  kind: "refines" | "implements";
-  model: { id: string; name: string; kind: string };
-  entity_id: string;
-  entity_name: string | null;
-  to_revision_number: number | null;
-}
-
 export interface DmPublishedRevision {
   number: number;
   published_at: string | null;

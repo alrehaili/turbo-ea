@@ -181,6 +181,8 @@ describe("CatalogExplorerPage", () => {
       "data_models.edit": true,
       "data_models.import": true,
     };
+    const named = { ...CONNECTION, schemas: [{ ...CONNECTION.schemas[0], service: "demo_svc", database: "demo_db" }] };
+    routes = ((base) => (path: string) => (path === "/catalog/connections" ? [named] : base(path)))(routes);
     vi.mocked(api.post).mockResolvedValue({
       content_hash: "h".repeat(64),
       fetched_at: null,

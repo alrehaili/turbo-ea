@@ -351,7 +351,7 @@ describe("DataModelsPage sharing", () => {
       await screen.findByText("Customer orders");
       expect(screen.queryByRole("combobox", { name: "Data domain" })).toBeNull();
       expect(screen.queryByRole("combobox", { name: "Source" })).toBeNull();
-      await userEvent.click(screen.getByRole("switch", { name: "Group related models" }));
+      await userEvent.click(screen.getByRole("checkbox", { name: "Group related models" }));
       const group = screen.getByTestId("dm-related-group");
       expect(within(group).getAllByRole("listitem")).toHaveLength(2);
       expect(within(group).queryByText("Agreements")).toBeNull();
