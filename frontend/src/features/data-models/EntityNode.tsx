@@ -92,7 +92,7 @@ function PhysicalType({ attribute }: { attribute: DmAttribute }) {
         dir="ltr"
         noWrap
         title={unmapped && native ? t("dataModels.physical.unmapped") : native ?? t("dataModels.physicalUi.nativeMissing")}
-        sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace", maxWidth: 110 }}
+        sx={{ fontSize: 11, color: "text.secondary", fontFamily: native ? "monospace" : undefined, maxWidth: 110 }}
       >
         {native ?? t("dataModels.physicalUi.nativeMissing")}
         {unmapped && native && "*"}
@@ -174,7 +174,8 @@ function EntityNode({ data, selected }: NodeProps<Node<EntityNodeData>>) {
           sx={{ flex: 1, fontSize: 13 }}
           title={data.boundary ? t("dataModels.physical.boundary") : data.physical ? (data.namespace ? `${data.namespace}.${data.name}` : data.name) : undefined}
         >
-          {data.namespace && data.physical ? `${data.namespace}.${data.name}` : data.name}
+          {/* The schema alone: with its service and database in front, the table name would be cut off. */}
+          {data.namespace && data.physical ? `${data.namespace.split(".").pop()}.${data.name}` : data.name}
         </Typography>
         {data.collapsed && hidden > 0 && (
           <Typography variant="caption" color="text.secondary">

@@ -139,4 +139,20 @@ describe("conceptual inspector", () => {
     await userEvent.click(row);
     expect(onSelect).toHaveBeenCalledWith("r");
   });
+  it("says a concept is only in this model and offers to register it, until it is linked", async () => {
+    const onRegister = vi.fn();
+    const { unmount } = render(<MemoryRouter><ConceptualInspector content={content} selected={{ kind: "concept", id: "e" }} readOnly={false} onRun={vi.fn()} onRegister={onRegister} /></MemoryRouter>);
+    expect(screen.getByText("This concept exists only in this model.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Register in the inventory" }));
+    expect(onRegister).toHaveBeenCalledTimes(1);
+    unmount();
+    const linked = { ...content, traces: [{ id: "t", entity_id: "e", card_id: "k", mapping_kind: "realizes_concept", card: { id: "k", type: "DataObject", name: "Supplier" } }] } as unknown as DmContent;
+    render(<MemoryRouter><ConceptualInspector content={linked} selected={{ kind: "concept", id: "e" }} readOnly={false} onRun={vi.fn()} onRegister={onRegister} /></MemoryRouter>);
+    expect(screen.getByText("Linked to an inventory card")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Register in the inventory" })).not.toBeInTheDocument();
+  });
+  it("shows no technical section for a concept without attributes or keys", () => {
+    render(<MemoryRouter><ConceptualInspector content={{ ...content, attributes: [], keys: [] } as unknown as DmContent} selected={{ kind: "concept", id: "e" }} readOnly={false} onRun={vi.fn()} /></MemoryRouter>);
+    expect(screen.queryByRole("button", { name: /Technical references/ })).not.toBeInTheDocument();
+  });
 });

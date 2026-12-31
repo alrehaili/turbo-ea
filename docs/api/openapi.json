@@ -9510,6 +9510,30 @@
             ],
             "title": "Card Id"
           },
+          "database_engine": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Engine"
+          },
+          "database_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Name"
+          },
           "description": {
             "anyOf": [
               {
@@ -9701,6 +9725,30 @@
               }
             ],
             "title": "Architecture State"
+          },
+          "database_engine": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Engine"
+          },
+          "database_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Database Name"
           },
           "description": {
             "anyOf": [
@@ -51806,6 +51854,90 @@
           }
         },
         "summary": "Inventory Proposal",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/link-suggestions": {
+      "get": {
+        "description": "Entities of other models that name the same inventory card and could be\nlinked to this model's. Reads only; each link is a command a person sends.",
+        "operationId": "get_link_suggestions_api_v1_data_models__data_model_id__link_suggestions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Link Suggestions",
+        "tags": [
+          "data-models"
+        ]
+      }
+    },
+    "/api/v1/data-models/{data_model_id}/outline": {
+      "get": {
+        "description": "Every element of the model by name, whether a view shows it or not.",
+        "operationId": "get_outline_api_v1_data_models__data_model_id__outline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Outline",
         "tags": [
           "data-models"
         ]

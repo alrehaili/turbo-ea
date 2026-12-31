@@ -16,11 +16,14 @@ import { useParams } from "react-router";
 import { ReactFlowProvider } from "@xyflow/react";
 import ConceptualWorkspaceBody from "./conceptual/ConceptualWorkspaceBody";
 import ErdWorkspaceBody from "./erd/ErdWorkspaceBody";
+import { WorkspaceGate } from "./workspace/WorkspaceFrame";
 import { useModelSession } from "./workspace/useModelSession";
 
 function Workspace({ modelId }: { modelId: string }) {
   const session = useModelSession(modelId);
-  if (session.detail.data?.kind === "conceptual") return <ConceptualWorkspaceBody session={session} />;
+  // The body reads what the link asks for (an element, the import) once, so it must be the right one.
+  if (!session.detail.data) return <WorkspaceGate session={session} />;
+  if (session.detail.data.kind === "conceptual") return <ConceptualWorkspaceBody session={session} />;
   return <ErdWorkspaceBody session={session} />;
 }
 

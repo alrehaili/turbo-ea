@@ -5,16 +5,15 @@
  * (moved out of ``DataModelWorkspace.tsx`` with no change in behaviour).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
-import Menu from "@mui/material/Menu";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
@@ -33,8 +32,12 @@ import {
 } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import EntityEditor from "../EntityEditor";
+import type { DmFindingObject, DmOutline } from "@/types";
+import { ENTITY_PARAM } from "../elementLink";
+import EntityEditor, { type EditorSection } from "../EntityEditor";
+import LinkSuggestionsDialog, { type SuggestionList } from "../LinkSuggestions";
+import ModelOverview from "../ModelOverview";
+import { START_FROM_INVENTORY, START_PARAM } from "../startParam";
 import { entityNodeCallbacks } from "../EntityNode";
 import ErdCanvas from "../ErdCanvas";
 import ImportFromInventoryDialog from "../ImportFromInventoryDialog";
@@ -53,11 +56,17 @@ import RelationshipDialog, { type RelationshipDraft } from "../RelationshipDialo
 import { ENTITY_WIDTH, project, type EntityNodeData } from "../erdProjection";
 import { useElementWidth } from "../useElementWidth";
 import { workspaceLayout } from "../workspaceLayout";
+import CanvasControls from "../workspace/CanvasControls";
+import type { FindingSection } from "../workspace/FindingsList";
+import ModelExplorer, { type ExplorerItem, type ExplorerSection } from "../workspace/ModelExplorer";
+import { useCanvasPrefs } from "../workspace/useCanvasPrefs";
 import WorkspaceFrame, { ToolButton, WorkspaceGate } from "../workspace/WorkspaceFrame";
 import { sessionReady, type ModelSession } from "../workspace/useModelSession";
 
 /** Drag payload retained after removal of the unused canvas palette. */
 const NEW_ENTITY_DRAG_TYPE = "application/x-turboea-dm-entity";
+
+const shortName = (schema: string) => schema.split(".").pop() ?? schema;
 
 export default function ErdWorkspaceBody({ session }: { session: ModelSession }) {
   const { t, i18n } = useTranslation("diagrams");
@@ -65,13 +74,29 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
   const physical = session.detail.data?.kind === "physical";
   const label = (logical: string, physicalKey: string) => t(physical ? `dataModels.physicalUi.${physicalKey}` : `dataModels.${logical}`);
   const { modelId, content, view, canEdit, canLayout, readOnly, run, patchView, doUndo, doRedo } = session;
-  const [selectedEntity, setSelectedEntity] = useState<string | null>(null);
+  const observed = session.detail.data?.architecture_state === "observed";
+  /** A link to one element (``?entity=``), and the import a new model starts with; both read once. */
+  const [params, setParams] = useSearchParams();
+  const [selectedEntity, setSelectedEntity] = useState<string | null>(() => params.get(ENTITY_PARAM));
+  const [section, setSection] = useState<EditorSection>("attributes");
+  const [reviewing, setReviewing] = useState(false);
   const [selectedRel, setSelectedRel] = useState<string | null>(null);
   const [relDraft, setRelDraft] = useState<RelationshipDraft | null>(null);
-  const [importing, setImporting] = useState(false);
+  const [importing, setImporting] = useState(() => params.get(START_PARAM) === START_FROM_INVENTORY);
+  useEffect(() => {
+    if (!params.has(START_PARAM) && !params.has(ENTITY_PARAM)) return;
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete(START_PARAM);
+        next.delete(ENTITY_PARAM);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [params, setParams]);
   const [dirty, setDirty] = useState(false);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
   const [expandedEditor, setExpandedEditor] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   useUnsavedChangesGuard(dirty, t("dataModels.erdEditing.leaveConfirm"));
@@ -98,7 +123,8 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
   const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null);
   const availableWidth = useElementWidth(bodyEl);
   const layout = workspaceLayout(availableWidth, expandedEditor ? (physical ? 760 : 700) : panelWidth, !railCollapsed);
-  const panelOpen = panelChoice ?? (selectedEntity !== null);
+  // An observed model opens on its overview: where it was read from, and why it is read-only.
+  const panelOpen = panelChoice ?? (selectedEntity !== null || observed);
   const panelFloats = layout.panel.mode === "overlay";
   const [railOpen, setRailOpen] = useState(false);
   const railFloats = layout.rail.mode === "overlay";
@@ -183,11 +209,16 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
     [placedRects, sizeOf, viewCentre],
   );
 
-  const fitNow = useCallback(() => void flow.fitView({ padding: 0.15, duration: 300 }), [flow]);
+  const fitNow = useCallback(() => void flow.fitView({ padding: 0.15, maxZoom: 1, duration: 300 }), [flow]);
+
+  const focusNode = useCallback(
+    (id: string) => window.setTimeout(() => void flow.fitView({ nodes: [{ id }], padding: 0.4, maxZoom: 1, duration: 300 }), 50),
+    [flow],
+  );
 
   /** Show the whole view once React Flow has drawn the boxes just placed. */
   const fitSoon = useCallback(() => {
-    window.setTimeout(() => void flow.fitView({ padding: 0.15, duration: 300 }), 50);
+    window.setTimeout(() => void flow.fitView({ padding: 0.15, maxZoom: 1, duration: 300 }), 50);
   }, [flow]);
 
   // The canvas changed width (a column opened, closed, docked, floated or was
@@ -199,7 +230,7 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
   useEffect(() => {
     if (lastInsets.current === canvasInsets) return;
     lastInsets.current = canvasInsets;
-    const timer = window.setTimeout(() => void flow.fitView({ padding: 0.15, duration: 300 }), 150);
+    const timer = window.setTimeout(() => void flow.fitView({ padding: 0.15, maxZoom: 1, duration: 300 }), 150);
     return () => window.clearTimeout(timer);
   }, [canvasInsets, flow]);
 
@@ -340,22 +371,66 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
     fitSoon();
   };
 
-  // Entity rail: placed + stub entities from the view slice, plus server search.
-  const [q, setQ] = useState("");
-  const [debouncedQ] = useDebouncedValue(q, 300);
-  const search = useApiQuery<{ kind: string; id: string; name: string }[]>(
-    debouncedQ.trim() ? `/data-models/${modelId}/search?q=${encodeURIComponent(debouncedQ.trim())}` : null,
-  );
-  const railEntities = useMemo(() => {
-    const local = (content.data?.entities ?? []).map((e) => ({ id: e.id, name: physical && e.namespace ? `${e.namespace}.${e.name}` : e.name }));
-    const needle = q.trim().toLowerCase();
-    const filtered = needle ? local.filter((e) => e.name.toLowerCase().includes(needle)) : local;
-    const seen = new Set(filtered.map((e) => e.id));
-    const remote = (search.data ?? []).filter((r) => r.kind === "entity" && !seen.has(r.id));
-    const byName = (a: { name: string }, b: { name: string }) =>
-      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
-    return [...filtered.sort(byName), ...remote.map((r) => ({ id: r.id, name: r.name })).sort(byName)];
-  }, [content.data, physical, q, search.data]);
+  // The Model Explorer lists the whole model from its outline. The content holds
+  // only what the open view draws, but newer: an element it has and the outline
+  // does not (just created or imported) is added, and its name wins.
+  const outline = useApiQuery<DmOutline>(`/data-models/${modelId}/outline`, { refetchKey: content.data?.revision });
+  const linkCount = (content.data?.links?.length ?? 0) + (content.data?.traces.length ?? 0);
+  const suggestions = useApiQuery<SuggestionList>(canEdit ? `/data-models/${modelId}/link-suggestions` : null, { refetchKey: linkCount });
+  const suggested = suggestions.data?.suggestions ?? [];
+  const explorerSections = useMemo((): ExplorerSection[] => {
+    const data = content.data;
+    const elements = view?.elements ?? {};
+    const rows = new Map<string, ExplorerItem & { namespace: string | null }>();
+    for (const e of outline.data?.entities ?? []) {
+      rows.set(e.id, { id: e.id, name: e.name, namespace: e.namespace, linked: e.has_card, mapped: e.has_link, onView: !!elements[e.id] });
+    }
+    for (const e of data?.entities ?? []) {
+      rows.set(e.id, {
+        id: e.id,
+        name: e.name,
+        namespace: e.namespace ?? null,
+        linked: rows.get(e.id)?.linked || (data?.traces ?? []).some((tr) => tr.entity_id === e.id),
+        mapped: rows.get(e.id)?.mapped || (data?.links ?? []).some((lk) => lk.entity_id === e.id),
+        onView: !!elements[e.id],
+      });
+    }
+    const items = [...rows.values()];
+    const schemas = [...new Set(items.map((i) => i.namespace ?? ""))].sort((a, b) => a.localeCompare(b));
+    if (!physical || (schemas.length <= 1 && !schemas[0])) return [{ id: "all", label: null, items }];
+    return schemas.map((schema) => ({
+      id: `schema:${schema}`,
+      // An observed schema is "service.database.schema"; the short name does where it is the only one.
+      label: (schemas.filter((other) => shortName(other) === shortName(schema)).length > 1 ? schema : shortName(schema)) || t("dataModels.explorer.noSchema"),
+      icon: "database",
+      items: items.filter((i) => (i.namespace ?? "") === schema),
+    }));
+  }, [content.data, outline.data, view, physical, t]);
+  const explorerItems = explorerSections.flatMap((s) => s.items);
+  const selectedItem = explorerItems.find((i) => i.id === selectedEntity);
+
+  /** Put every element the view leaves out beside what it already shows. */
+  const showAll = async () => {
+    const missing = explorerItems.filter((i) => i.onView === false).map((i) => i.id);
+    const counts = new Map((outline.data?.entities ?? []).map((e) => [e.id, e.attribute_count]));
+    const spots = placeBeside(placedRects(), missing.map((id) => estimateSize(counts.get(id) ?? 0, false)), viewCentre());
+    await patchView(Object.fromEntries(missing.map((id, n) => [id, { ...spots[n], collapsed: false }])));
+    fitSoon();
+  };
+
+  const canvasWidth = useElementWidth(canvasRef.current);
+  const canvasPrefs = useCanvasPrefs(Object.keys(view?.elements ?? {}).length, canvasWidth);
+
+  /** Open the element a finding or a link is about, on the tab that resolves it. */
+  const openObject = (object: DmFindingObject, tab: FindingSection) => {
+    if (!object.entity_id || !canLeaveDraft()) return;
+    setDirty(false);
+    setSelectedEntity(object.entity_id);
+    setSection(tab);
+    setPanelChoice(true);
+    if (object.kind === "relationship") setSelectedRel(object.id);
+    if (view?.elements[object.entity_id]) focusNode(object.entity_id);
+  };
 
   // With an entity selected, list only the relationships it takes part in.
   const focusEntity = content.data?.entities.find((e) => e.id === selectedEntity) ?? null;
@@ -415,7 +490,7 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
         label={t("dataModels.view")}
         value={currentView.id}
         onChange={(e) => { if (canLeaveDraft()) { setDirty(false); setSelectedEntity(null); session.setViewId(e.target.value); } }}
-        sx={{ minWidth: 150 }}
+        sx={{ minWidth: 110, maxWidth: 200 }}
       >
         {detailData.views.map((v) => (
           <MenuItem key={v.id} value={v.id}>
@@ -424,18 +499,18 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
         ))}
       </TextField>
       <Tooltip title={railShown ? label("hideEntityList", "hideTableList") : label("showEntityList", "showTableList")}>
-          <IconButton
-            ref={railToggleRef}
-            size="small"
-            aria-label={railShown ? label("hideEntityList", "hideTableList") : label("showEntityList", "showTableList")}
-            aria-pressed={railShown}
-            aria-controls="dm-entity-rail"
-            color={railShown ? "primary" : "default"}
-            onClick={toggleRail}
-          >
-            <MaterialSymbol icon="list" size={20} />
-          </IconButton>
-        </Tooltip>
+        <IconButton
+          ref={railToggleRef}
+          size="small"
+          aria-label={railShown ? label("hideEntityList", "hideTableList") : label("showEntityList", "showTableList")}
+          aria-pressed={railShown}
+          aria-controls="dm-entity-rail"
+          color={railShown ? "primary" : "default"}
+          onClick={toggleRail}
+        >
+          <MaterialSymbol icon="left_panel_open" size={20} />
+        </IconButton>
+      </Tooltip>
       <Tooltip title={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}>
         <IconButton
           ref={panelToggleRef}
@@ -446,15 +521,59 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
           color={panelOpen ? "primary" : "default"}
           onClick={togglePanel}
         >
-          <MaterialSymbol icon="view_sidebar" size={20} />
+          <MaterialSymbol icon="right_panel_open" size={20} />
         </IconButton>
       </Tooltip>
     </>
   );
 
+  const relationshipList = (
+    // Accessible alternative to the drawn notation: every relationship in words.
+          <List dense aria-label={t("dataModels.relationships")}>
+            {relationships.map((r) => (
+              <ListItemButton key={r.id} selected={r.id === selectedRel} onClick={() => setSelectedRel(r.id)}>
+                <ListItemText
+                  primary={r.name}
+                  secondary={contentData.descriptions[r.id]}
+                  slotProps={{ primary: { dir: "auto" }, secondary: { dir: "auto" } }}
+                />
+                {canEdit && (
+                  <IconButton
+                    size="small"
+                    disabled={readOnly || dirty}
+                    aria-label={t("dataModels.editRelationshipNamed", { name: r.name })}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      setSelectedRel(r.id);
+                      editRelationship(r.id);
+                    }}
+                  >
+                    <MaterialSymbol icon="edit" size={16} />
+                  </IconButton>
+                )}
+                {canEdit && (
+                  <IconButton
+                    size="small"
+                    edge="end"
+                    // A foreign key the source reported is not this model's to remove.
+                    disabled={readOnly || dirty || (observed && !!r.source_ref)}
+                    aria-label={t("dataModels.deleteRelationship")}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      void run([{ op: "relationship.delete", id: r.id }]);
+                    }}
+                  >
+                    <MaterialSymbol icon="delete" size={16} />
+                  </IconButton>
+                )}
+              </ListItemButton>
+            ))}
+          </List>
+  );
+
   return (
-    <WorkspaceFrame session={{ ...session, undo: dirty ? [] : session.undo, redo: dirty ? [] : session.redo, busy: session.busy }} tools={tools} publishingBlocked={dirty}>
-      <Stack role="toolbar" aria-label={t("dataModels.erdEditing.createToolbar")} direction="row" alignItems="center" spacing={1} useFlexGap sx={{ px: 2, py: 1, flexWrap: "wrap", borderBottom: 1, borderColor: "divider", bgcolor: "background.paper" }}>
+    <WorkspaceFrame session={{ ...session, undo: dirty ? [] : session.undo, redo: dirty ? [] : session.redo, busy: session.busy }} tools={tools} publishingBlocked={dirty} focusMode={canvasPrefs.focusMode} onOpenObject={openObject}>
+      <Stack role="toolbar" aria-label={t("dataModels.erdEditing.createToolbar")} direction="row" alignItems="center" spacing={1} useFlexGap sx={{ px: 1.5, py: 0.5, flexWrap: "wrap", borderBottom: 1, borderColor: "divider", bgcolor: "background.paper" }}>
         <Button size="small" variant="outlined" aria-label={label("addEntity", "addTable")} disabled={readOnly || dirty}
           draggable={!readOnly && !dirty} onDragStart={(e) => { if (readOnly || dirty) { e.preventDefault(); return; } e.dataTransfer.setData(NEW_ENTITY_DRAG_TYPE, "new"); e.dataTransfer.effectAllowed = "copy"; }}
           startIcon={<span aria-hidden="true"><MaterialSymbol icon="add_box" size={18} /></span>} onClick={() => void addEntity()}>{label("addEntity", "addTable")}</Button>
@@ -465,13 +584,19 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
         <Typography role="status" aria-live="polite" variant="caption" color={saveStatus === "error" ? "error" : "text.secondary"} sx={{ marginInlineStart: "auto" }}>
           {t(`dataModels.erdEditing.${saveStatus === "idle" ? (dirty ? "editing" : "saved") : saveStatus === "error" ? "failed" : saveStatus}`)}
         </Typography>
-        <Button size="small" aria-haspopup="menu" onClick={(e) => setMoreAnchor(e.currentTarget)} endIcon={<span aria-hidden="true"><MaterialSymbol icon="expand_more" size={18} /></span>}>{t("editor.toolbar.moreActions")}</Button>
-        <Menu anchorEl={moreAnchor} open={!!moreAnchor} onClose={() => setMoreAnchor(null)}>
-          <MenuItem disabled={readOnly || dirty || Object.keys(placed).length < 2} onClick={() => { setMoreAnchor(null); void autoArrange(); }}>{t("dataModels.autoArrange")}</MenuItem>
-          <MenuItem onClick={() => { setMoreAnchor(null); void session.validate(); }}>{t("dataModels.validate")}</MenuItem>
-        </Menu>
+        {suggested.length > 0 && (
+          <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="join_inner" size={18} /></span>} onClick={() => setReviewing(true)}>
+            {t("dataModels.suggestions.review")} ({suggested.length})
+          </Button>
+        )}
+        {physical && (
+          <Tooltip title={t("dataModels.physicalUi.canvasHelp")}>
+            <Box component="span" tabIndex={0} role="img" aria-label={t("dataModels.physicalUi.canvasHelp")} sx={{ display: "flex", color: "text.secondary" }}>
+              <MaterialSymbol icon="info" size={18} />
+            </Box>
+          </Tooltip>
+        )}
       </Stack>
-      {physical && <Typography variant="caption" sx={{ px: 2, py: 0.5, borderBottom: 1, borderColor: "divider", color: "text.secondary" }}>{t("dataModels.physicalUi.canvasHelp")}</Typography>}
       <Box ref={setBodyEl} data-testid="dm-body" sx={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
         <Box
           id="dm-entity-rail"
@@ -494,36 +619,24 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
             ...(railFloats && { position: "absolute", insetInlineStart: 0, top: 0, bottom: 0, zIndex: 8, boxShadow: 8 }),
           }}
         >
-          <TextField
-            size="small"
-            sx={{ m: 1 }}
-            label={label("findEntity", "findTable")}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
+          <ModelExplorer
+            sections={explorerSections}
+            listLabel={label("entities", "tables")}
+            searchLabel={label("findEntity", "findTable")}
+            filters={["linked", "modelOnly", "unmapped", "hidden"]}
+            selectedId={selectedEntity}
+            onSelect={(id) => {
+              void selectEntity(id, "rail");
+              if (placed[id]) focusNode(id);
+            }}
+            {...(canEdit
+              ? {
+                  onToggleView: (id: string, show: boolean) => void patchView({ [id]: show ? { ...freeSpot(id), collapsed: false } : null }),
+                  onShowAll: () => void showAll(),
+                  toggleDisabled: !canLayout,
+                }
+              : {})}
           />
-          <List dense sx={{ overflow: "auto", flex: 1 }} aria-label={label("entities", "tables")}>
-            {railEntities.map((e) => (
-              <ListItemButton key={e.id} selected={e.id === selectedEntity} onClick={() => selectEntity(e.id, "rail")}>
-                <ListItemText primary={e.name} slotProps={{ primary: { dir: "auto", noWrap: true } }} />
-                {canEdit && (
-                  <Tooltip title={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}>
-                    <IconButton
-                      size="small"
-                      edge="end"
-                      disabled={!canLayout}
-                      aria-label={placed[e.id] ? t("dataModels.removeFromView") : t("dataModels.showInView")}
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        void patchView({ [e.id]: placed[e.id] ? null : { ...freeSpot(e.id), collapsed: false } });
-                      }}
-                    >
-                      <MaterialSymbol icon={placed[e.id] ? "visibility_off" : "visibility"} size={16} />
-                    </IconButton>
-                  </Tooltip>
-                )}
-              </ListItemButton>
-            ))}
-          </List>
         </Box>
         {/* The canvas is a geometric surface: keep it LTR; text inside nodes uses dir="auto". */}
         <Box
@@ -557,12 +670,30 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
               icon={<MaterialSymbol icon="conversion_path" size={20} />}
               onClose={dismissHint}
               data-testid="dm-connect-hint"
-              sx={{ position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 6, boxShadow: 2 }}
+              sx={{ position: "absolute", top: 16, left: "50%", transform: "translateX(-50%)", zIndex: 6, boxShadow: 2, width: "max-content", maxWidth: "calc(100% - 32px)" }}
             >
               {t("dataModels.connectHintFirst")}
             </Alert>
           )}
-          {contentData.entities.length === 0 && (
+          {explorerItems.length > 0 && Object.keys(placed).length === 0 && (
+            <Stack
+              dir={i18n.dir()}
+              data-testid="dm-empty-view"
+              spacing={1}
+              alignItems="center"
+              justifyContent="center"
+              sx={{ position: "absolute", inset: 0, zIndex: 5, pointerEvents: "none", textAlign: "center", p: 2 }}
+            >
+              <Typography variant="h6">{t("dataModels.canvas.nothingOnView")}</Typography>
+              <Typography variant="body2" color="text.secondary">{t("dataModels.canvas.nothingOnViewHint", { count: explorerItems.length })}</Typography>
+              {canEdit && (
+                <Button variant="contained" disabled={!canLayout} sx={{ pointerEvents: "auto" }} onClick={() => void showAll()}>
+                  {t("dataModels.explorer.showAll")}
+                </Button>
+              )}
+            </Stack>
+          )}
+          {explorerItems.length === 0 && !outline.loading && (
             // An empty model starts from the inventory: offer the import here,
             // not only in the toolbar. The panel follows the page's direction.
             <Box
@@ -589,12 +720,12 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
                     <Button
                       variant="contained"
                       disabled={readOnly}
-                      startIcon={<MaterialSymbol icon="input" size={18} />}
+                      startIcon={<span aria-hidden="true"><MaterialSymbol icon="input" size={18} /></span>}
                       onClick={() => setImporting(true)}
                     >
                       {t("dataModels.importFromInventory")}
                     </Button>
-                    <Button disabled={readOnly} startIcon={<MaterialSymbol icon="add" size={18} />} onClick={() => void addEntity()}>
+                    <Button disabled={readOnly} startIcon={<span aria-hidden="true"><MaterialSymbol icon="add" size={18} /></span>} onClick={() => void addEntity()}>
                       {label("addEntity", "addTable")}
                     </Button>
                   </Stack>
@@ -607,6 +738,8 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
             edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
+            // Two small tables never fill the screen.
+            fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
             onNodeDragStop={onNodeDragStop}
             onConnect={onConnect}
             onConnectStart={(_, p) => setConnectingFrom(p.nodeId ?? null)}
@@ -629,6 +762,17 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
             nodesConnectable={canEdit && !dirty}
             connectionMode={ConnectionMode.Loose}
             nodesDraggable={canLayout}
+            showControls={false}
+            showMiniMap={canvasPrefs.minimap}
+          />
+          <CanvasControls
+            onFit={fitNow}
+            onArrange={canEdit ? () => void autoArrange() : undefined}
+            arrangeDisabled={readOnly || dirty || Object.keys(placed).length < 2}
+            minimap={canvasPrefs.minimap}
+            onMinimap={canvasPrefs.setMinimap}
+            focusMode={canvasPrefs.focusMode}
+            onFocusMode={canvasPrefs.setFocusMode}
           />
         </Box>
         <Box
@@ -655,7 +799,15 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
         />
         <Box sx={{ width: layout.panel.width, display: "flex", flexDirection: "column", minHeight: 0 }}>
           <Stack direction="row" alignItems="center" sx={{ px: 1.5, py: 0.5, borderBottom: 1, borderColor: "divider" }}>
-            <Typography variant="subtitle2" sx={{ flex: 1 }}>{t("dataModels.erdEditing.properties")}</Typography>
+            <Button
+              size="small"
+              disabled={!selectedEntity}
+              startIcon={<span aria-hidden="true"><MaterialSymbol icon="home" size={16} /></span>}
+              onClick={() => { if (canLeaveDraft()) { setDirty(false); setSelectedEntity(null); setPanelChoice(true); } }}
+            >
+              {t("dataModels.conceptualNav.overview")}
+            </Button>
+            <Box sx={{ flex: 1 }} />
             <ToolButton label={t(physical ? (expandedEditor ? "dataModels.physicalUi.compact" : "dataModels.physicalUi.expand") : expandedEditor ? "dataModels.erdEditing.compact" : "dataModels.erdEditing.expand")} icon={expandedEditor ? "close_fullscreen" : "open_in_full"} onClick={() => setExpandedEditor(!expandedEditor)} />
             <ToolButton label={t("dataModels.erdEditing.closeProperties")} icon="close" onClick={togglePanel} />
           </Stack>
@@ -666,7 +818,8 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
           tabIndex={-1}
           sx={{ width: layout.panel.width, flex: 1, minHeight: 0, overflow: "auto" }}
         >
-          {selectedEntity && contentData.entities.some((e) => e.id === selectedEntity) ? (
+          {/* A far end the view does not place arrives with its key columns only: too little to edit. */}
+          {selectedEntity && placed[selectedEntity] && contentData.entities.some((e) => e.id === selectedEntity) ? (
             <EntityEditor
               key={selectedEntity}
               onDirtyChange={setDirty}
@@ -675,56 +828,45 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
               readOnly={readOnly}
               onRun={saveEdits}
               onAddRelationship={(childEntityId) => setRelDraft({ childEntityId })}
+              modelId={modelId}
+              observed={observed}
+              section={section}
+              onSection={setSection}
+              suggestions={suggested}
+              relationships={relationshipList}
             />
+          ) : selectedItem ? (
+            // The view does not show it, so its details are not loaded.
+            <Stack spacing={1} alignItems="flex-start" sx={{ p: 2 }}>
+              <Typography variant="body2">{t("dataModels.explorer.offView", { name: selectedItem.name })}</Typography>
+              {canEdit && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  disabled={!canLayout}
+                  onClick={() => void patchView({ [selectedItem.id]: { ...freeSpot(selectedItem.id), collapsed: false } }).then(() => focusNode(selectedItem.id))}
+                >
+                  {t("dataModels.showInView")}
+                </Button>
+              )}
+            </Stack>
           ) : (
-            <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
-              {label("selectEntity", "selectTable")}
-            </Typography>
+            <ModelOverview
+              model={detailData}
+              content={contentData}
+              elements={explorerItems}
+              canEdit={canEdit && !readOnly}
+              hint={label("selectEntity", "selectTable")}
+              onChanged={session.reloadDetail}
+            >
+              {contentData.relationships.length > 0 && (
+                <Box>
+                  <Typography variant="overline">{t("dataModels.relationships")}</Typography>
+                  {relationshipList}
+                </Box>
+              )}
+            </ModelOverview>
           )}
-          <Divider />
-          {/* Accessible alternative to the drawn notation: every relationship in words. */}
-          <Typography variant="overline" sx={{ px: 1.5 }}>
-            {focusEntity ? t(physical ? "dataModels.physicalUi.relationshipsOf" : "dataModels.relationshipsOf", { name: focusEntity.name }) : t("dataModels.relationships")}
-          </Typography>
-          <List dense aria-label={t("dataModels.relationships")}>
-            {relationships.map((r) => (
-              <ListItemButton key={r.id} selected={r.id === selectedRel} onClick={() => setSelectedRel(r.id)}>
-                <ListItemText
-                  primary={r.name}
-                  secondary={contentData.descriptions[r.id]}
-                  slotProps={{ primary: { dir: "auto" }, secondary: { dir: "auto" } }}
-                />
-                {canEdit && (
-                  <IconButton
-                    size="small"
-                    disabled={readOnly || dirty}
-                    aria-label={t("dataModels.editRelationshipNamed", { name: r.name })}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      setSelectedRel(r.id);
-                      editRelationship(r.id);
-                    }}
-                  >
-                    <MaterialSymbol icon="edit" size={16} />
-                  </IconButton>
-                )}
-                {canEdit && (
-                  <IconButton
-                    size="small"
-                    edge="end"
-                    disabled={readOnly || dirty}
-                    aria-label={t("dataModels.deleteRelationship")}
-                    onClick={(ev) => {
-                      ev.stopPropagation();
-                      void run([{ op: "relationship.delete", id: r.id }]);
-                    }}
-                  >
-                    <MaterialSymbol icon="delete" size={16} />
-                  </IconButton>
-                )}
-              </ListItemButton>
-            ))}
-          </List>
         </Box>
         </Box>
         </Box>
@@ -743,6 +885,10 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
             if (res) setRelDraft(null);
           }}
         />
+      )}
+
+      {reviewing && (
+        <LinkSuggestionsDialog modelId={modelId} readOnly={readOnly || dirty} onRun={saveEdits} onClose={() => setReviewing(false)} />
       )}
 
       <ImportFromInventoryDialog

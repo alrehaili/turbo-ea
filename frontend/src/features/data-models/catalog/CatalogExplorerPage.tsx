@@ -45,6 +45,7 @@ import { catalogLayout } from "./catalogLayout";
 import { PANEL_LIMITS, readChosenWidth, readOpen, writeOpen, writeWidth, type PanelSide } from "./catalogPrefs";
 import { referencedTables, selectionChanged, type SelectedTable } from "./catalogTree";
 import SaveDraftDialog from "./SaveDraftDialog";
+import SavedModelsMenu from "./SavedModelsMenu";
 import WorkspaceSidePanel from "./WorkspaceSidePanel";
 
 function apiErrorCode(err: Error | null): { status?: number; code?: string; message?: string } {
@@ -383,6 +384,14 @@ export default function CatalogExplorerPage() {
           </Typography>
         )}
         <Box sx={{ flex: 1 }} />
+        {connection && schema && (
+          <>
+            <Typography variant="body2" color="text.secondary" dir="ltr" data-testid="catalog-source">
+              {[schema.database, schema.name].filter(Boolean).join(" · ")}
+            </Typography>
+            <SavedModelsMenu connection={connection.name} schemaFqn={schema.fqn} />
+          </>
+        )}
         {graphData && (
           <Tooltip title={t("dataModels.catalog.refreshHelp")}>
             <Button size="small" onClick={graph.refetch} startIcon={<MaterialSymbol icon="refresh" size={16} />} disabled={graph.loading}>
@@ -595,7 +604,7 @@ export default function CatalogExplorerPage() {
           open={saving}
           onClose={() => setSaving(false)}
           source={openedSource}
-          defaultName={t("dataModels.reverse.defaultName", { schema: graphData.schema.fqn.split(".").pop() })}
+          defaultName={t("dataModels.reverse.defaultName", { schema: [schema?.database, schema?.name ?? graphData.schema.fqn.split(".").pop()].filter(Boolean).join(" · ") })}
           layout={() => positionsRef.current()}
         />
       )}

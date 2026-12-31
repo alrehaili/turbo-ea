@@ -15,7 +15,7 @@ import { api, ApiError } from "@/api/client";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
 import type { DmCommandResult, DmContent, DmFinding, DmModelDetail, DmOp, DmView } from "@/types";
-import { errorCode, errorText } from "./commandErrors";
+import { errorCode, errorText, translatedError } from "./commandErrors";
 
 const UNDO_LIMIT = 100;
 
@@ -152,7 +152,7 @@ export function useModelSession(modelId: string) {
           }
           setMessage({ severity: "warning", text: t("dataModels.conflict") });
           reload();
-        } else setMessage({ severity: "error", text: errorText(err) });
+        } else setMessage({ severity: "error", text: translatedError(err, t) });
         return null;
       } finally {
         pendingRef.current = false;

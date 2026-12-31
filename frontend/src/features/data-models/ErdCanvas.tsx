@@ -16,6 +16,7 @@ import {
   type ReactFlowProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { useTheme } from "@mui/material/styles";
 import CrowsFootEdge from "./CrowsFootEdge";
 import EntityNode from "./EntityNode";
 
@@ -42,12 +43,15 @@ export default function ErdCanvas({
   miniMapProps,
   ...rest
 }: ErdCanvasProps) {
+  const theme = useTheme();
   return (
     <ReactFlow
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
       onlyRenderVisibleElements
       minZoom={0.1}
+      // React Flow draws its own controls, minimap and dots: without this they stay white in the dark theme.
+      colorMode={theme.palette.mode}
       fitView
       {...rest}
     >

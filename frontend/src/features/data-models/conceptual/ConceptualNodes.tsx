@@ -61,7 +61,6 @@ const VISUALLY_HIDDEN = {
 
 function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
   const { t } = useTranslation("diagrams");
-  const theme = useTheme();
   const draft = !data.card;
   return (
     <Box
@@ -75,7 +74,9 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
         px: 1.5,
         py: 1,
         borderRadius: 2,
-        bgcolor: alpha(CONCEPT_COLOR, theme.palette.mode === "dark" ? 0.35 : 0.14),
+        // The wash sits on an opaque paper, so no line shows through the text.
+        bgcolor: "background.paper",
+        backgroundImage: (th) => `linear-gradient(${alpha(CONCEPT_COLOR, th.palette.mode === "dark" ? 0.35 : 0.14)}, ${alpha(CONCEPT_COLOR, th.palette.mode === "dark" ? 0.35 : 0.14)})`,
         border: 2,
         borderColor: selected || data.related ? "primary.main" : CONCEPT_COLOR,
         // A draft concept is not in the inventory yet: the border says so too.
@@ -85,9 +86,16 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
     >
       <CentreHandles />
       {data.connectionRole && <Chip size="small" color="primary" label={t(`dataModels.conceptual.${data.connectionRole}`)} sx={{ position: "absolute", top: -14, insetInlineStart: 8, height: 22, pointerEvents: "none" }} />}
-      <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }} dir="auto" noWrap title={data.name}>
-        {data.name}
-      </Typography>
+      <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.5 }}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3, flex: 1, minWidth: 0 }} dir="auto" noWrap title={data.name}>
+          {data.name}
+        </Typography>
+        <Tooltip title={t(draft ? "dataModels.conceptual.draftConcept" : "dataModels.conceptual.inventoryConcept")}>
+          <Box component="span" aria-hidden sx={{ display: "flex", color: "text.secondary" }}>
+            <MaterialSymbol icon={draft ? "draft" : "inventory_2"} size={16} />
+          </Box>
+        </Tooltip>
+      </Box>
       <Tooltip title={data.definition?.trim() || t("dataModels.conceptualUx.noDefinition")}>
         <Typography variant="body2" dir="auto" sx={{ mt: 0.5, lineHeight: "18px", height: 54, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflowWrap: "anywhere", color: data.definition?.trim() ? "text.primary" : "text.secondary" }}>
           {data.definition?.trim() || t("dataModels.conceptualUx.noDefinition")}

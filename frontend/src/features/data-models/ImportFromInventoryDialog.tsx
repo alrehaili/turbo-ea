@@ -17,7 +17,7 @@ import Typography from "@mui/material/Typography";
 import CardMultiPicker, { type PickedCard } from "@/components/CardMultiPicker";
 import { api } from "@/api/client";
 import type { DmContent, DmInventoryProposal } from "@/types";
-import { LOGICAL_TYPES } from "./EntityEditor";
+import { LOGICAL_TYPES } from "./logicalTypes";
 import { buildImportOps, initialChoices, nameClashes, type ImportEntityChoice, type ImportPlan } from "./inventoryImport";
 
 /** The inventory type a data model imports from: business objects and their attributes. */

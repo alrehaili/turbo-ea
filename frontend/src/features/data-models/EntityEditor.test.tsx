@@ -27,6 +27,8 @@ function setup(over: { content?: DmContent; entityId?: string; readOnly?: boolea
   return { onRun, onAddRelationship };
 }
 
+const openTab = (name: "Overview" | "Keys" | "Relationships" | "Traceability") => userEvent.click(screen.getByRole("tab", { name }));
+
 describe("EntityEditor", () => {
   it("renders nothing for an entity that is not in the model", () => {
     const { container } = render(
@@ -158,7 +160,9 @@ describe("EntityEditor", () => {
     await userEvent.click(screen.getByRole("button", { name: "Actions for id" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /Delete attribute$/ }));
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    await openTab("Overview");
     await userEvent.click(screen.getByRole("button", { name: /Delete entity$/ }));
+    await openTab("Relationships");
     await userEvent.click(screen.getByRole("button", { name: /Add relationship$/ }));
     expect(onRun.mock.calls).toEqual([
       [[{ op: "attribute.create", entity_id: "cust", name: "attribute_3", logical_type: "text", nullable: true }]],
@@ -168,7 +172,7 @@ describe("EntityEditor", () => {
     expect(onAddRelationship).toHaveBeenCalledWith("cust");
   });
 
-  it("lists the entity's traces to cards", () => {
+  it("lists the entity's traces to cards", async () => {
     const c = dmContent({
       traces: [
         { id: "t1", entity_id: "cust", card_id: "k1", mapping_kind: "realizes_concept", rationale: null, card: { id: "k1", type: "DataObject", name: "Customer data" } },
@@ -176,6 +180,7 @@ describe("EntityEditor", () => {
       ],
     });
     setup({ content: c });
+    await openTab("Traceability");
     const link = screen.getByRole("link", { name: "Customer data" });
     expect(link).toHaveAttribute("href", "/cards/k1");
     expect(link.parentElement).toHaveTextContent("Customer data · realizes");
@@ -188,6 +193,7 @@ describe("EntityEditor", () => {
       traces: [{ id: "t1", entity_id: "cust", card_id: "k1", mapping_kind: "described_by", rationale: null, card: { id: "k1", type: "DataObject", name: "Customer data" } }],
     });
     const { onRun } = setup({ content: c });
+    await openTab("Traceability");
     expect(screen.getByText(/described by/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Remove the link to Customer data" }));
     expect(onRun).toHaveBeenCalledWith([{ op: "trace.delete", id: "t1" }]);
@@ -195,7 +201,8 @@ describe("EntityEditor", () => {
 
   it("links to a card through the link dialog", async () => {
     const { onRun } = setup();
-    expect(screen.getByText("Not linked to any inventory card.")).toBeInTheDocument();
+    await openTab("Traceability");
+    expect(within(screen.getByRole("tabpanel")).getByText("Not linked to any inventory card.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Link to card$/ }));
     const dialog = await screen.findByRole("dialog", { name: "Link to card" });
     expect(dialog).toBeInTheDocument();
@@ -204,18 +211,23 @@ describe("EntityEditor", () => {
     expect(onRun).not.toHaveBeenCalled();
   });
 
-  it("disables every control when read-only", () => {
+  it("disables every control when read-only", async () => {
     setup({ readOnly: true });
-    for (const name of [/Add attribute$/, /Add relationship$/, /Delete entity$/]) {
-      expect(screen.getByRole("button", { name })).toBeDisabled();
-    }
     expect(screen.getByRole("textbox", { name: "Entity name" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Add attribute$/ })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "id is part of the primary key" })).toBeDisabled();
+    await openTab("Overview");
+    expect(screen.getByRole("textbox", { name: "Description" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Delete entity$/ })).toBeDisabled();
+    await openTab("Relationships");
+    expect(screen.getByRole("button", { name: /Add relationship$/ })).toBeDisabled();
+    await openTab("Traceability");
     expect(screen.getByRole("button", { name: /Link to card$/ })).toBeDisabled();
   });
 
   it("lists the entity's alternate keys with their members, and adds one through the key sheet", async () => {
     const { onRun } = setup();
+    await openTab("Keys");
     const list = screen.getByRole("list", { name: "Alternate keys" });
     expect(within(list).getByText("AK_email (email)")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Add alternate key$/ }));
@@ -231,6 +243,7 @@ describe("EntityEditor", () => {
 
   it("edits and deletes an alternate key no relationship uses", async () => {
     const { onRun } = setup();
+    await openTab("Keys");
     await userEvent.click(screen.getByRole("button", { name: "Edit key AK_email" }));
     expect(await screen.findByRole("heading", { name: "Edit alternate key" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -242,14 +255,16 @@ describe("EntityEditor", () => {
     const c = dmContent();
     c.relationships[0] = { ...c.relationships[0], name: "emails", referenced_key_id: "ak-c" };
     setup({ content: c });
+    await openTab("Keys");
     expect(screen.getByRole("button", { name: "Delete key AK_email" })).toBeDisabled();
     await userEvent.hover(screen.getByRole("button", { name: "Delete key AK_email" }).parentElement!);
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Used by emails");
   });
 
-  it("says when there are no alternate keys, and read-only offers no key edits", () => {
+  it("says when there are no alternate keys, and read-only offers no key edits", async () => {
     const c = dmContent({ keys: dmContent().keys.filter((k) => k.kind === "primary") });
     setup({ content: c, readOnly: true });
+    await openTab("Keys");
     expect(screen.getByText("No alternate keys.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Add alternate key$/ })).toBeDisabled();
   });
@@ -319,7 +334,7 @@ describe("EntityEditor", () => {
     expect(shown[0]).toHaveValue("email");
   });
 
-  it("shows physical columns with native types separate from editable logical mappings", () => {
+  it("shows physical columns with native types separate from editable logical mappings", async () => {
     const c = dmContent();
     c.kind = "physical";
     c.entities[0] = { ...c.entities[0], namespace: "sales", source_ref: { fqn: "warehouse.sales.Customer" } };
@@ -328,11 +343,12 @@ describe("EntityEditor", () => {
     render(<MemoryRouter><EntityEditor content={c} entityId="cust" readOnly={false} onRun={onRun} onAddRelationship={vi.fn()} /></MemoryRouter>);
     expect(screen.getByRole("textbox", { name: "Table name" })).toHaveValue("Customer");
     expect(screen.getByRole("table", { name: "Columns of Customer" })).toBeInTheDocument();
-    expect(screen.getByRole("columnheader", { name: "Native database type" })).toBeInTheDocument();
     expect(screen.getByRole("columnheader", { name: "Logical mapping" })).toBeInTheDocument();
     expect(screen.getByText("varchar(255)")).toBeInTheDocument();
-    expect(screen.getByText("Length: 255")).toBeInTheDocument();
     expect(screen.getByText("Not recorded")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Details of email" }));
+    expect(screen.getByRole("textbox", { name: "Native database type" })).toHaveValue("varchar(255)");
+    expect(screen.getByRole("textbox", { name: "Length" })).toHaveValue("255");
     expect(screen.getByRole("button", { name: /Add column$/ })).toBeEnabled();
     expect(onRun).not.toHaveBeenCalled();
   });
@@ -360,6 +376,7 @@ describe("EntityEditor — cross-model links (assessment F04)", () => {
 
   it("lists this entity's links and removes one with link.delete", async () => {
     const { onRun } = setup({ content: linked() });
+    await openTab("Traceability");
     const block = screen.getByTestId("dm-cross-model-links");
     expect(within(block).getByText("Customer concept")).toBeInTheDocument();
     expect(within(block).getByText(/Published revision 2/)).toBeInTheDocument();
@@ -367,19 +384,22 @@ describe("EntityEditor — cross-model links (assessment F04)", () => {
     expect(onRun).toHaveBeenCalledWith([{ op: "link.delete", id: "lk1" }]);
   });
 
-  it("offers 'Refines a concept…' on a logical entity and 'Implements…' on a physical one", () => {
+  it("offers 'Refines a concept…' on a logical entity and 'Implements…' on a physical one", async () => {
     setup();
+    await openTab("Traceability");
     expect(screen.getByRole("button", { name: /Refines a concept…/ })).toBeEnabled();
     expect(screen.getByText("This entity does not refine a concept yet.")).toBeInTheDocument();
   });
 
-  it("offers 'Implements…' on a physical table", () => {
+  it("offers 'Implements…' on a physical table", async () => {
     setup({ content: dmContent({ kind: "physical" }) });
+    await openTab("Traceability");
     expect(screen.getByRole("button", { name: /Implements…/ })).toBeInTheDocument();
   });
 
-  it("keeps a published revision read-only", () => {
+  it("keeps a published revision read-only", async () => {
     setup({ content: linked(), readOnly: true });
+    await openTab("Traceability");
     expect(screen.getByRole("button", { name: /Refines a concept…/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Remove the cross-model link to Customer concept" })).toBeDisabled();
   });
@@ -387,5 +407,78 @@ describe("EntityEditor — cross-model links (assessment F04)", () => {
   it("offers no authoring on a conceptual model", () => {
     setup({ content: dmContent({ kind: "conceptual" }) });
     expect(screen.queryByTestId("dm-cross-model-links")).not.toBeInTheDocument();
+  });
+});
+
+describe("EntityEditor — physical design", () => {
+  const physical = (over: Partial<DmContent["entities"][number]> = {}) => {
+    const c = dmContent({ kind: "physical" });
+    c.entities[0] = { ...c.entities[0], namespace: "sales", ...over };
+    return c;
+  };
+  const renderTable = (content: DmContent, observed = false) => {
+    const onRun = vi.fn().mockResolvedValue(true);
+    render(<MemoryRouter><EntityEditor content={content} entityId="cust" readOnly={false} observed={observed} onRun={onRun} onAddRelationship={vi.fn()} /></MemoryRouter>);
+    return onRun;
+  };
+
+  it("sets and clears a designed column's technical properties, one command each", async () => {
+    const c = physical();
+    c.attributes = c.attributes.map((a) => (a.id === "c-email" ? { ...a, native_type: "varchar", physical: { length: 320 } } : a));
+    const onRun = renderTable(c);
+    await userEvent.click(screen.getByRole("button", { name: "Details of id" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Native database type" }), "bigint{Enter}");
+    await waitFor(() => expect(onRun).toHaveBeenLastCalledWith([{ op: "attribute.update", id: "c-id", native_type: "bigint" }]));
+    await userEvent.type(screen.getByRole("textbox", { name: "Precision" }), "1x9{Enter}");
+    // Digits only.
+    await waitFor(() => expect(onRun).toHaveBeenLastCalledWith([{ op: "attribute.update", id: "c-id", precision: 19 }]));
+    await userEvent.click(screen.getByRole("button", { name: "Details of id" }));
+    await userEvent.click(screen.getByRole("button", { name: "Details of email" }));
+    await userEvent.clear(screen.getByRole("textbox", { name: "Length" }));
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(onRun).toHaveBeenLastCalledWith([{ op: "attribute.update", id: "c-email", length: null }]));
+  });
+
+  it("edits the schema and the description of a designed table", async () => {
+    const onRun = renderTable(physical());
+    await openTab("Overview");
+    const schema = screen.getByRole("textbox", { name: "Schema" });
+    await userEvent.clear(schema);
+    await userEvent.type(schema, "crm{Enter}");
+    await waitFor(() => expect(onRun).toHaveBeenLastCalledWith([{ op: "entity.update", id: "cust", namespace: "crm" }]));
+    const description = screen.getByRole("textbox", { name: "Description" });
+    await userEvent.type(description, "People who buy");
+    fireEvent.blur(description);
+    await waitFor(() => expect(onRun).toHaveBeenLastCalledWith([{ op: "entity.update", id: "cust", definition: "People who buy" }]));
+  });
+
+  it("keeps what a source reported read-only, and leaves the model's own notes editable", async () => {
+    renderTable(physical({ source_ref: { fqn: "svc.db.sales.Customer" } }), true);
+    expect(screen.getByTestId("dm-observed-note")).toHaveTextContent("Read from the source database");
+    expect(screen.getByRole("textbox", { name: "Table name" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Add column$/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "id is part of the primary key" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Details of id" }));
+    expect(screen.getByRole("textbox", { name: "Native database type" })).toBeDisabled();
+    expect(within(screen.getByRole("tabpanel")).getByRole("textbox", { name: "Description" })).toBeEnabled();
+    await openTab("Keys");
+    expect(screen.getByRole("button", { name: "Delete key AK_email" })).toBeDisabled();
+    await openTab("Overview");
+    expect(screen.getByRole("textbox", { name: "Schema" })).toBeDisabled();
+    expect(screen.getByRole("textbox", { name: "Description" })).toBeEnabled();
+  });
+
+  it("a table the model itself added to an observed model stays editable", () => {
+    renderTable(physical(), true);
+    expect(screen.queryByTestId("dm-observed-note")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Table name" })).toBeEnabled();
+  });
+
+  it("the Keys tab leads to where the primary key is chosen", async () => {
+    setup();
+    await openTab("Keys");
+    expect(within(screen.getByRole("tabpanel")).getByText("PK_Customer (id)")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Choose it in the list of attributes" }));
+    expect(screen.getByRole("tab", { name: "Attributes (2)" })).toHaveAttribute("aria-selected", "true");
   });
 });

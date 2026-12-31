@@ -19,20 +19,19 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
-import List from "@mui/material/List";
-import ListItemText from "@mui/material/ListItemText";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import type { DmPublishedRevision } from "@/types";
+import type { DmFindingObject, DmPublishedRevision } from "@/types";
 import { ApiError } from "@/api/client";
 import RevisionComparisonDialog from "../RevisionComparisonDialog";
 import ModelCardControl from "../ModelCardControl";
 import ModelTraceDialog from "../ModelTraceDialog";
 import ShareModelDialog from "../ShareModelDialog";
 import { errorText } from "./commandErrors";
+import FindingsList, { type FindingSection } from "./FindingsList";
 import type { ModelSession } from "./useModelSession";
 
 export function ToolbarDivider() {
@@ -115,8 +114,14 @@ export default function WorkspaceFrame({
   tools,
   children,
   publishingBlocked = false,
+  focusMode = false,
+  onOpenObject,
 }: {
   publishingBlocked?: boolean;
+  /** The workspace alone, over the whole window. */
+  focusMode?: boolean;
+  /** Show the element a finding is about; the dialog closes first. */
+  onOpenObject?: (object: DmFindingObject, section: FindingSection) => void;
   session: ModelSession;
   /** Header controls between undo / redo and share / publish. */
   tools: ReactNode;
@@ -164,14 +169,24 @@ export default function WorkspaceFrame({
         "@supports (height: 100dvh)": { height: "calc(100dvh - 64px)" },
         m: { xs: -1.5, sm: -3 },
         overflow: "hidden",
+        ...(focusMode && {
+          position: "fixed",
+          inset: 0,
+          m: 0,
+          height: "100vh",
+          "@supports (height: 100dvh)": { height: "100dvh" },
+          // Over the app bar, under every dialog and menu.
+          zIndex: (th) => th.zIndex.appBar + 1,
+          bgcolor: "background.default",
+        }),
       }}
     >
       {/* Toolbar, laid out like the BPM process editor's: icon groups split by dividers. */}
       <Stack
         direction="row"
-        spacing={0.5}
+        spacing={0.25}
         alignItems="center"
-        sx={{ px: 1.5, py: 0.75, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", flexWrap: "wrap" }}
+        sx={{ px: 1, py: 0.5, rowGap: 0.5, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", flexWrap: "wrap" }}
       >
         <Tooltip title={t("dataModels.backToList")}>
           <IconButton component={RouterLink} to="/data-models" size="small" aria-label={t("dataModels.backToList")}>
@@ -184,16 +199,30 @@ export default function WorkspaceFrame({
         </Typography>
         <Chip size="small" label={t(`dataModels.kind.${detail.data.kind}`)} />
         <ModelCardControl model={detail.data} canEdit={session.canEdit} onChanged={session.reloadDetail} />
-        <Chip size="small" variant="outlined" label={t("dataModels.release.draft", { n: content.data.revision })} />
-        <Chip size="small" color={latest ? "success" : "default"} variant="outlined" label={latest ? t("dataModels.release.latest", { n: latest }) : t("dataModels.release.unpublished")} />
-        <Button size="small" disabled={!latest} onClick={() => setComparing(true)}>{t("dataModels.compare.title")}</Button>
-        <Button size="small" onClick={() => setHistory(true)}>{t("dataModels.release.history")}</Button>
-        <Button size="small" onClick={() => setTracing(true)}>{t("dataModels.cardLink.trace.open")}</Button>
+        <Tooltip title={t("dataModels.release.working")}>
+          <Chip size="small" variant="outlined" label={t("dataModels.release.draft", { n: content.data.revision })} />
+        </Tooltip>
+        {/* A design never published says so in its state chip already. */}
+        {(latest > 0 || !detail.data.architecture_state || detail.data.architecture_state === "observed") && (
+          <Chip size="small" color={latest ? "success" : "default"} variant="outlined" label={latest ? t("dataModels.release.latest", { n: latest }) : t("dataModels.release.unpublished")} />
+        )}
+        {latest > 0 && published.data && (
+          <Typography variant="caption" color="text.secondary">
+            {t(published.data.source_revision === content.data.revision ? "dataModels.release.sameSemantic" : "dataModels.release.changed")}
+          </Typography>
+        )}
         <ToolbarDivider />
         <ToolButton label={t("dataModels.undo")} shortcut="Ctrl+Z" icon="undo" disabled={readOnly || undo.length === 0} onClick={doUndo} />
         <ToolButton label={t("dataModels.redo")} shortcut="Ctrl+Y" icon="redo" disabled={readOnly || redo.length === 0} onClick={doRedo} />
         <ToolbarDivider />
         {tools}
+        <ToolbarDivider />
+        <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="rule" size={18} /></span>} disabled={session.validating || publishing} onClick={() => void session.validate()}>
+          {t("dataModels.validate")}
+        </Button>
+        <ToolButton label={t("dataModels.cardLink.trace.open")} icon="account_tree" onClick={() => setTracing(true)} />
+        <ToolButton label={t("dataModels.release.history")} icon="history" onClick={() => setHistory(true)} />
+        <ToolButton label={t("dataModels.compare.title")} icon="difference" disabled={!latest} onClick={() => setComparing(true)} />
         {canManage && (
           <Tooltip title={t("dataModels.share.menu")}>
             <IconButton
@@ -254,9 +283,6 @@ export default function WorkspaceFrame({
           {message.text}
         </Alert>
       )}
-      <Typography variant="caption" sx={{ px: 2, py: 0.5, bgcolor: "background.paper" }}>
-        {t("dataModels.release.working")}{latest > 0 && published.data && ` · ${t(published.data.source_revision === content.data.revision ? "dataModels.release.sameSemantic" : "dataModels.release.changed")}`}
-      </Typography>
       {children}
       {tracing && <ModelTraceDialog modelId={modelId} onClose={() => setTracing(false)} />}
       {comparing && <RevisionComparisonDialog modelId={modelId} revisions={detail.data.revisions} draftKey={`${content.data.revision}:${session.view?.id}:${session.view?.view_revision}`} unsaved={publishingBlocked || busy || syncing || contentStale} onClose={() => setComparing(false)} />}
@@ -290,16 +316,17 @@ export default function WorkspaceFrame({
             {!validationCurrent && <Alert severity="warning">{t("dataModels.release.recheck")}</Alert>}
             {validationCurrent && findings?.length === 0 && <Alert severity="success">{t("dataModels.noFindings")}</Alert>}
           </>}
-          <List dense>
-            {findings?.map((f, i) => (
-              <ListItemText
-                key={`${f.code}-${i}`}
-                primary={`${f.severity.toUpperCase()} · ${f.code}`}
-                secondary={[t(`dataModels.findingMessage.${f.code}`, { n: f.object_ids?.length ?? 0, defaultValue: f.message }), ...(f.object_ids ?? []).map((id) => content.data?.entities.find((e) => e.id === id)?.name ?? content.data?.attributes.find((a) => a.id === id)?.name ?? content.data?.relationships.find((r) => r.id === id)?.name).filter(Boolean), f.path].filter(Boolean).join(" · ")}
-                slotProps={{ primary: { color: f.severity === "error" ? "error" : "text.primary" } }}
-              />
-            ))}
-          </List>
+          {!!findings?.length && (
+            <FindingsList
+              findings={findings}
+              content={content.data}
+              onOpen={onOpenObject && !publishing ? (object, section) => {
+                session.dismissValidation();
+                setReview(false);
+                onOpenObject(object, section);
+              } : undefined}
+            />
+          )}
         </DialogContent>
         <DialogActions>
           <Button disabled={session.validating || publishing} onClick={() => void session.validate()}>{t("dataModels.validate")}</Button>

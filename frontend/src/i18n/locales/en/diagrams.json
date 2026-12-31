@@ -306,7 +306,7 @@
       "logicalType": "Logical mapping",
       "nativeType": "Native database type",
       "nativeMissing": "Not recorded",
-      "typeHelp": "Native types are shown as recorded. Changing a logical mapping does not change the database type.",
+      "typeHelp": "A logical type maps the column to the logical model. It does not change the native database type.",
       "schema": "Schema",
       "source": "Source table",
       "length": "Length",
@@ -329,7 +329,8 @@
       "relationshipsOf": "Relationships of {{name}}",
       "referencingTable": "Referencing table (holds the foreign key)",
       "referencedTable": "Referenced table",
-      "addSelectedRelationship": "Add relationship to selected table"
+      "addSelectedRelationship": "Add relationship to selected table",
+      "columns": "Columns"
     },
     "relationshipUi": {
       "meaning": "Relationship meaning",
@@ -403,7 +404,19 @@
       "countFiltered": "{{n}} of {{total}}",
       "noMatches": "No data models match your search or filter.",
       "clearFilters": "Clear search and filter",
-      "updated": "Updated {{date}}"
+      "updated": "Updated {{date}}",
+      "any": "Any",
+      "source": "Source",
+      "domain": "Data domain",
+      "application": "Application",
+      "owner": "Owner",
+      "publication": "Publication",
+      "separator": ", ",
+      "countOf": "{{label}} · {{count}}",
+      "groupRelated": "Group related models",
+      "relatedTo": "{{name}} and the models linked to it",
+      "unrelated": "Not linked to another model",
+      "emptyReader": "When someone creates or shares a data model, it appears here."
     },
     "name": "Name",
     "kindLabel": "Kind",
@@ -484,9 +497,6 @@
       "loading": "Loading",
       "conceptualHint": "No logical entity or table is linked to this concept yet. Add the link from the entity's panel in a logical or physical model.",
       "directHelp": "This links the table to a concept directly. Use it when there is no logical model. If a logical entity already refines the concept, link to that entity instead."
-    },
-    "findingMessage": {
-      "DM_NATIVE_TYPE_MISSING": "Columns without a native database type: {{n}}. The model describes the data but is not an implementable database design yet. Record each native type; none is inferred."
     },
     "close": "Close",
     "cancel": "Cancel",
@@ -884,7 +894,10 @@
         "constraint_names": "Constraint names",
         "referential_actions": "Referential actions (on delete / update)",
         "unique_indexes_without_constraint": "Unique indexes without a constraint"
-      }
+      },
+      "savedModels_one": "{{count}} saved model",
+      "savedModels_other": "{{count}} saved models",
+      "savedReadOn": "Read from the source on {{date}}"
     },
     "reverse": {
       "title": "Save as physical draft",
@@ -1375,6 +1388,263 @@
           "direct_and_indirect": "Linked directly and through a logical entity; keep one of them"
         }
       }
+    },
+    "start": {
+      "title": "What do you want to do?",
+      "intro": "Pick a starting point. Each kind of model can be linked to the others later; you do not need all of them.",
+      "from": "Start from",
+      "back": "Back",
+      "submit": "Create model",
+      "conceptual": {
+        "name": "Conceptual model",
+        "purpose": "Understand business data and its context.",
+        "create": "New conceptual model",
+        "fromInventory": "Inventory: pick data objects and their business context",
+        "fromEmpty": "Empty: name the concepts yourself"
+      },
+      "logical": {
+        "name": "Logical model",
+        "purpose": "Define entities, attributes and relationships.",
+        "create": "New logical model",
+        "fromInventory": "Inventory: data objects become entities, with their attributes",
+        "fromEmpty": "Empty: add the entities yourself"
+      },
+      "physical": {
+        "name": "Physical model",
+        "purpose": "Design database implementation structures.",
+        "create": "New physical model",
+        "fromInventory": "Inventory: data objects become tables, with their columns",
+        "fromEmpty": "Empty: add the tables yourself"
+      },
+      "discover": {
+        "name": "Discover from OpenMetadata",
+        "purpose": "Reverse-engineer existing database structures.",
+        "noAccess": "Reads existing database structures. You need access to the metadata catalog for this."
+      }
+    },
+    "design": {
+      "engine": "Database engine",
+      "database": "Database or catalog"
+    },
+    "error": {
+      "DM_OBSERVED_LOCKED": "This part of the model was read from the source database, so it cannot be changed here. Change it in the source and read the catalog again, or design the change in a new physical model."
+    },
+    "canvas": {
+      "showMinimap": "Show the minimap",
+      "hideMinimap": "Hide the minimap",
+      "focus": "Focus mode: the designer over the whole window",
+      "leaveFocus": "Leave focus mode",
+      "nothingOnView": "Nothing is placed on this view yet",
+      "nothingOnViewHint_one": "The model has {{count}} element. Pick it in the list, or place it on this view.",
+      "nothingOnViewHint_other": "The model has {{count}} elements. Pick them in the list, or place them all on this view."
+    },
+    "explorer": {
+      "title": "Model explorer",
+      "open": "Show the model explorer",
+      "close": "Hide the model explorer",
+      "resize": "Resize the model explorer",
+      "show": "Show",
+      "linked": "Linked to the inventory",
+      "modelOnly": "Only in this model, not in the inventory",
+      "filter": {
+        "all": "Everything",
+        "linked": "Linked to the inventory",
+        "modelOnly": "Only in this model",
+        "unmapped": "Not linked to another model",
+        "hidden": "Not on this view"
+      },
+      "openGroup": "Edit {{name}}",
+      "noMatches": "Nothing matches this search or filter.",
+      "notOnView_one": "{{count}} element is not on this view.",
+      "notOnView_other": "{{count}} elements are not on this view.",
+      "showAll": "Place all on this view",
+      "noSchema": "No schema",
+      "elements": "Model elements",
+      "offView": "{{name}} is not on this view. Place it to see and edit its details."
+    },
+    "findingsUi": {
+      "error": "Errors",
+      "errorHelp": "These stop the model from being published.",
+      "warning": "Warnings",
+      "warningHelp": "The model can be published, but something important is incomplete.",
+      "info": "Suggestions",
+      "infoHelp": "Optional improvements. None of them stops publishing.",
+      "showAll": "Show all {{n}}"
+    },
+    "finding": {
+      "DM_PK_MISSING": {
+        "title": "An entity has no primary key",
+        "why": "Without a primary key, a record cannot be identified and no relationship can refer to it.",
+        "fix": "Open the entity and mark the identifying attributes as its primary key."
+      },
+      "DM_DEFINITION_MISSING": {
+        "title": "Elements without a description: {{n}}",
+        "why": "Readers cannot tell what the data means, or whether two elements are the same.",
+        "fix": "Open each element and write a short definition."
+      },
+      "DM_CONCEPT_UNTRACED": {
+        "title": "Concepts that are not in the inventory: {{n}}",
+        "why": "The rest of the architecture cannot refer to a concept that exists only in this model.",
+        "fix": "Open the concept, then link it to an existing card or register it in the inventory."
+      },
+      "DM_GROUP_EMPTY": {
+        "title": "Groups with no concept: {{n}}",
+        "why": "An empty group says nothing about the business data.",
+        "fix": "Put concepts in the group, or remove it."
+      },
+      "DM_PROVENANCE_UNAVAILABLE": {
+        "title": "Relationships whose inventory source is no longer available: {{n}}",
+        "why": "The model still shows them, but the inventory no longer confirms them.",
+        "fix": "Use Compare with inventory to keep them as designed, or remove them."
+      },
+      "DM_ENTITY_UNREFINED": {
+        "title": "Entities linked to no concept: {{n}}",
+        "why": "Without the link, nobody can follow the business meaning from the conceptual model to this entity.",
+        "fix": "Review the suggested matches, or link the entity to a concept under Traceability. Leave it as it is when there is no conceptual model."
+      },
+      "DM_ENTITY_UNTRACED": {
+        "title": "Entities that are not linked to the inventory: {{n}}",
+        "why": "The inventory does not know which data object this entity describes.",
+        "fix": "Open the entity and link it to a card under Traceability."
+      },
+      "DM_TABLE_UNIMPLEMENTED": {
+        "title": "Tables that implement no entity or concept: {{n}}",
+        "why": "Without the link, nobody can see which business data the table stores.",
+        "fix": "Review the suggested matches, or link the table under Traceability."
+      },
+      "DM_TABLE_KEY_MISSING": {
+        "title": "Tables without a primary key: {{n}}",
+        "why": "Rows cannot be identified and other tables cannot refer to them.",
+        "fix": "In a designed model, set the primary key. In an observed model, this is what the source reported."
+      },
+      "DM_NATIVE_TYPE_MISSING": {
+        "title": "Columns without a native database type: {{n}}",
+        "why": "The model describes the data, but a database cannot be built from it yet.",
+        "fix": "Open each table and enter the native type of the column. None is guessed for you."
+      },
+      "DM_NULLABILITY_UNKNOWN": {
+        "title": "Columns whose nullability is unknown: {{n}}",
+        "why": "The source did not say whether the column may be empty.",
+        "fix": "Check the source, then tick or clear Nullable for the column."
+      },
+      "DM_TYPE_UNMAPPED": {
+        "title": "Columns with no logical type: {{n}}",
+        "why": "Without a logical type, the column cannot be compared with the logical model.",
+        "fix": "Open the column and choose the logical type that matches."
+      },
+      "DM_KEY_ORDER_UNVERIFIED": {
+        "title": "Keys whose column order is not verified: {{n}}",
+        "why": "The source did not report the order, and foreign keys depend on it.",
+        "fix": "Check the order in the source, then edit the key to confirm it."
+      },
+      "DM_OPTIONALITY_UNKNOWN": {
+        "title": "Foreign keys whose parent may or may not be mandatory: {{n}}",
+        "why": "The source did not say, so the relationship cannot be read with certainty.",
+        "fix": "Edit the relationship and state whether the parent is mandatory."
+      },
+      "DM_CARD_ARCHIVED": {
+        "title": "Links to archived inventory cards: {{n}}",
+        "why": "The model refers to business data that the inventory has retired.",
+        "fix": "Link the element to the current card, or remove the link."
+      },
+      "DM_CARD_NAME_DIFFERS": {
+        "title": "Concepts named differently from their card: {{n}}",
+        "why": "Readers may take them for two different things.",
+        "fix": "Rename the concept or the card, or keep both names when the difference is intended."
+      }
+    },
+    "section": {
+      "label": "Sections of {{name}}",
+      "overview": "Overview",
+      "attributes": "Attributes",
+      "keys": "Keys",
+      "relationships": "Relationships",
+      "traceability": "Traceability"
+    },
+    "attributeDetails": "Details of {{name}}",
+    "attributeInventory": {
+      "compare": "Compare with inventory",
+      "same": "Also recorded in the inventory",
+      "modelOnly": "Only in this model",
+      "summary": "{{same}} also in the inventory · {{modelOnly}} only in this model · {{missing}} only in the inventory",
+      "byName": "Compared by name. Nothing changes until you add an attribute.",
+      "add": "Add",
+      "addNamed": "Add {{name}} from the inventory",
+      "addAll_one": "Add {{count}} missing attribute",
+      "addAll_other": "Add {{count}} missing attributes"
+    },
+    "observedNote": {
+      "table": "Read from the source database. Its name, schema, columns, native types and keys are read-only here. You can still write descriptions, set logical types and link it to other models.",
+      "model": "Read from {{source}} on {{date}}. The structure is what the source reported and is read-only."
+    },
+    "trace": {
+      "title": "From inventory to implementation",
+      "chain": "Traceability of this element",
+      "inventory": "Inventory",
+      "here": "this element",
+      "none": "Nothing linked",
+      "help": "Only links that people recorded are shown. Not every level is needed.",
+      "truncated": "This model has many links, so some may be missing here. Open Trace for the full list."
+    },
+    "suggestions": {
+      "title": "Suggested links between models",
+      "help": "These elements refer to the same inventory card. Tick the matches that are right. Nothing is linked until you confirm.",
+      "none": "There is nothing to suggest. Matches appear when elements of two models are linked to the same inventory card.",
+      "forEntity": "Suggested matches",
+      "linkTo": "Link to {{name}}",
+      "apply_one": "Link {{count}} match",
+      "apply_other": "Link {{count}} matches",
+      "truncated": "Only the first matches are shown. Link these, then open the list again.",
+      "review": "Suggested links"
+    },
+    "inventoryLinked": "Linked to the inventory: {{names}}",
+    "noPrimaryKey": "No primary key yet.",
+    "choosePrimaryKey": "Choose it in the list of attributes",
+    "noRelationshipsOf": "No relationships yet.",
+    "overview": {
+      "platform": "Target database",
+      "mapped": {
+        "logical": "Linked to a concept",
+        "physical": "Implement an entity or concept"
+      }
+    },
+    "newElement": {
+      "sameGroupName": "This model already has a group with this name.",
+      "failed": "It could not be saved. The message above the canvas says why.",
+      "conceptHelp": "A concept is something the business keeps information about, for example a customer or a contract. You can register it in the inventory later.",
+      "sameName": "This model already has a concept with this name.",
+      "createConcept": "Create concept",
+      "groupHelp": "A group gathers related concepts in one frame. It belongs to this model only.",
+      "members": "Concepts to put in the group",
+      "noMembers": "None yet",
+      "createGroup": "Create group"
+    },
+    "register": {
+      "action": "Register in the inventory",
+      "title": "Register {{name}} in the inventory",
+      "help": "This creates an inventory card with the concept's name and definition, and links the concept to it. The card starts as a draft and follows the inventory's normal approval.",
+      "similar": "The inventory already has cards like this. Use one of them if it is the same thing.",
+      "use": "Use this card",
+      "useNamed": "Use the card {{name}}",
+      "noDefinition": "The concept has no definition yet. Adding one first gives the card a useful description.",
+      "submit": "Create card and link",
+      "retryLink": "Link the created card",
+      "linkFailed": "The concept could not be linked to the card. Try again.",
+      "modelOnly": "This concept exists only in this model.",
+      "linked": "Linked to an inventory card"
+    },
+    "comparison": {
+      "concepts": "Concepts",
+      "relationships": "Relationships",
+      "allLinked": "Every concept is linked to an inventory card.",
+      "notRegistered": "Only in this model",
+      "renamed": "Named {{name}} in the inventory",
+      "useInventoryName": "Use the inventory name",
+      "noDifferences": "No differences between the relationships of the model and the inventory."
+    },
+    "modelMark": {
+      "linked": "In the inventory",
+      "modelOnly": "Model only"
     }
   }
 }

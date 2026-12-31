@@ -17,3 +17,11 @@ export function errorText(err: unknown): string {
   }
   return err instanceof Error ? err.message : String(err);
 }
+
+/** The refusals a person meets in normal work, said in their language; any other keeps the server's words. */
+const TRANSLATED = new Set(["DM_OBSERVED_LOCKED"]);
+
+export function translatedError(err: unknown, t: (key: string) => string): string {
+  const code = errorCode(err);
+  return code && TRANSLATED.has(code) ? t(`dataModels.error.${code}`) : errorText(err);
+}

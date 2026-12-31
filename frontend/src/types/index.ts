@@ -6062,20 +6062,6 @@ export interface DmEntityLink {
   target_missing?: boolean;
 }
 
-export interface DmEntityLinkList {
-  outgoing: DmEntityLinkSummary[];
-  incoming: DmEntityLinkSummary[];
-}
-
-export interface DmEntityLinkSummary {
-  id: string;
-  kind: "refines" | "implements";
-  model: { id: string; name: string; kind: string };
-  entity_id: string;
-  entity_name: string | null;
-  to_revision_number: number | null;
-}
-
 export interface DmPublishedRevision {
   number: number;
   published_at: string | null;
@@ -6193,6 +6179,62 @@ export interface DmModelSummary {
   card?: { id: string; name: string; type: string; status: string } | null;
   published_revision?: number | null;
   standing?: DmStanding;
+  /** Physical models: the platform the design is meant for, as its designer stated it. */
+  database_engine?: string | null;
+  database_name?: string | null;
+  owner?: { id: string; display_name: string } | null;
+  /** Observed models: the catalog read the model was built from. */
+  source?: DmModelSource | null;
+  /** Cards the model itself names, for a reader who may read them; never inferred. */
+  applications?: DmNamedCard[];
+  domains?: DmNamedCard[];
+  element_count?: number;
+  /** Models of the same list linked to this one, entity by entity. */
+  linked_model_ids?: string[];
+}
+
+export interface DmModelSource {
+  provider: string;
+  connection: string;
+  service: string | null;
+  database: string | null;
+  schema: string | null;
+  fetched_at: string | null;
+}
+
+export interface DmNamedCard {
+  id: string;
+  name: string;
+  type: string;
+}
+
+/** `GET /data-models/{id}/outline`: every element by name, on the canvas or not. */
+export interface DmOutline {
+  revision: number;
+  entities: DmOutlineEntity[];
+}
+
+export interface DmOutlineEntity {
+  id: string;
+  name: string;
+  namespace: string | null;
+  group_id: string | null;
+  observed: boolean;
+  boundary: boolean;
+  attribute_count: number;
+  has_card: boolean;
+  has_link: boolean;
+}
+
+/** `GET /data-models/{id}/link-suggestions`: both entities name the same card. */
+export interface DmLinkSuggestion {
+  entity_id: string;
+  entity_name: string;
+  kind: "refines" | "implements";
+  to_model: { id: string; name: string; kind: DmModelSummary["kind"] };
+  to_entity_id: string;
+  to_entity_name: string;
+  cards: DmNamedCard[];
 }
 
 /** `observed`: read from a catalog. `approved`: declared and published. */
@@ -6261,6 +6303,17 @@ export interface DmFinding {
   message: string;
   object_ids: string[];
   path: string | null;
+  /** What the finding is about, by name (a check of a model only). */
+  objects?: DmFindingObject[];
+}
+
+export interface DmFindingObject {
+  id: string;
+  kind: "entity" | "attribute" | "key" | "relationship" | "concept_relationship" | "group";
+  name: string;
+  /** The entity to open to act on it. */
+  entity_id: string | null;
+  entity_name: string | null;
 }
 
 export type DmOp = { op: string } & Record<string, unknown>;

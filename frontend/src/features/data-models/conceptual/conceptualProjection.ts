@@ -27,6 +27,8 @@ const EMPTY_FRAME = { width: 260, height: 140 };
 /** Distance between two curves joining the same pair. */
 export const EDGE_SPACING = 36;
 const SLOT_GAP = 48;
+/** Room between two concepts side by side for the name and cardinalities of their relationship. */
+export const COLUMN_GAP = 152;
 
 export interface ConceptNodeData extends Record<string, unknown> {
   entityId: string;
@@ -157,7 +159,7 @@ function slotter(placed: Rect[]) {
       y += CONCEPT_HEIGHT + SLOT_GAP;
     }
     const spot = { x, y };
-    x += size.width + SLOT_GAP;
+    x += size.width + COLUMN_GAP;
     inRow += 1;
     return spot;
   };

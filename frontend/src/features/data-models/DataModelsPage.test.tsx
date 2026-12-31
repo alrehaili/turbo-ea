@@ -89,26 +89,59 @@ describe("DataModelsPage", () => {
     expect(await screen.findByText("Forbidden")).toBeInTheDocument();
   });
 
-  it("creates a model of the chosen kind and opens it", async () => {
+  const startOn = async (path: "conceptual" | "logical" | "physical") => {
+    await userEvent.click(await screen.findByRole("button", { name: "New data model" }));
+    await userEvent.click(await screen.findByTestId(`dm-start-${path}`));
+  };
+
+  it("creates a model of the chosen kind and opens it on the inventory import", async () => {
     vi.mocked(api.post).mockResolvedValue({ ...MODELS[0], id: "new" });
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: /New data model$/ }));
-    const create = screen.getAllByRole("button", { name: "New data model" }).at(-1)!;
+    await startOn("logical");
+    const create = screen.getByRole("button", { name: "Create model" });
     expect(create).toBeDisabled();
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "  Billing ");
-    await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
-    await userEvent.click(await screen.findByRole("option", { name: "Physical" }));
     await userEvent.click(create);
-    expect(api.post).toHaveBeenCalledWith("/data-models", { name: "Billing", kind: "physical" });
+    expect(api.post).toHaveBeenCalledWith("/data-models", { name: "Billing", kind: "logical" });
+    expect(navigate).toHaveBeenCalledWith("/data-models/new?start=inventory");
+  });
+
+  it("a physical design records its target database, and may start empty", async () => {
+    vi.mocked(api.post).mockResolvedValue({ ...MODELS[0], id: "new" });
+    renderPage();
+    await startOn("physical");
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Store");
+    await userEvent.type(screen.getByRole("combobox", { name: "Database engine" }), "PostgreSQL");
+    await userEvent.type(screen.getByRole("textbox", { name: "Database or catalog" }), "billing");
+    await userEvent.click(screen.getByRole("radio", { name: /^Empty/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Create model" }));
+    expect(api.post).toHaveBeenCalledWith("/data-models", {
+      name: "Store",
+      kind: "physical",
+      database_engine: "PostgreSQL",
+      database_name: "billing",
+    });
     expect(navigate).toHaveBeenCalledWith("/data-models/new");
+  });
+
+  it("discovering a database needs the catalog permission, and leads to the explorer", async () => {
+    const first = renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "New data model" }));
+    expect(await screen.findByTestId("dm-start-discover")).toBeDisabled();
+    first.unmount();
+    auth.permissions = { "data_models.view": true, "data_models.edit": true, "catalog.view": true };
+    renderPage();
+    await userEvent.click(await screen.findByRole("button", { name: "New data model" }));
+    await userEvent.click(await screen.findByTestId("dm-start-discover"));
+    expect(navigate).toHaveBeenCalledWith("/data-models/explore");
   });
 
   it("shows why a create failed, and Cancel closes the dialog", async () => {
     vi.mocked(api.post).mockRejectedValue(new Error("Name already used"));
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: /New data model$/ }));
+    await startOn("logical");
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Dup");
-    await userEvent.click(screen.getAllByRole("button", { name: "New data model" }).at(-1)!);
+    await userEvent.click(screen.getByRole("button", { name: "Create model" }));
     expect(await screen.findByText("Name already used")).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -118,19 +151,19 @@ describe("DataModelsPage", () => {
   it("opens New data model empty again after a Cancel", async () => {
     vi.mocked(api.post).mockRejectedValue(new Error("Name already used"));
     renderPage();
-    await userEvent.click(await screen.findByRole("button", { name: /New data model$/ }));
+    await startOn("logical");
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Dup");
     await userEvent.type(screen.getByRole("textbox", { name: "Description" }), "Old words");
-    await userEvent.click(screen.getAllByRole("button", { name: "New data model" }).at(-1)!);
+    await userEvent.click(screen.getByRole("button", { name: "Create model" }));
     expect(await screen.findByText("Name already used")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    await userEvent.click(screen.getByRole("button", { name: /New data model$/ }));
+    await startOn("logical");
     const dialog = within(await screen.findByRole("dialog"));
     expect(dialog.getByRole("textbox", { name: "Name" })).toHaveValue("");
     expect(dialog.getByRole("textbox", { name: "Description" })).toHaveValue("");
     expect(dialog.queryByText("Name already used")).not.toBeInTheDocument();
-    expect(dialog.getAllByRole("button", { name: "New data model" }).at(-1)).toBeDisabled();
+    expect(dialog.getByRole("button", { name: "Create model" })).toBeDisabled();
   });
 
   it("offers no create button without the edit permission", async () => {
@@ -295,16 +328,37 @@ describe("DataModelsPage sharing", () => {
     it("filters by kind and sorts by last update", async () => {
       renderPage();
       await screen.findByText("Customer orders");
-      await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
-      await userEvent.click(screen.getByRole("option", { name: "Physical" }));
+      const physical = screen.getByRole("button", { name: /Physical · 1$/ });
+      expect(physical).toHaveAttribute("aria-pressed", "false");
+      await userEvent.click(physical);
+      expect(physical).toHaveAttribute("aria-pressed", "true");
       expect(names()).toEqual(["Billing store"]);
       expect(screen.getByTestId("dm-count")).toHaveTextContent("1 of 3");
-      await userEvent.click(screen.getByRole("combobox", { name: "Kind" }));
-      await userEvent.click(screen.getByRole("option", { name: "All kinds" }));
+      await userEvent.click(physical);
       await userEvent.click(screen.getByRole("combobox", { name: "Sort by" }));
       await userEvent.click(screen.getByRole("option", { name: "Recently updated" }));
       expect(names()).toEqual(["Billing store", "Agreements", "Customer orders"]);
       expect(api.get).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers a filter only where the models give something to choose, and groups linked models", async () => {
+      vi.mocked(api.get).mockReset().mockResolvedValue([
+        { ...MANY[0], linked_model_ids: ["b"], applications: [{ id: "app", name: "Portal" }] },
+        { ...MANY[1], linked_model_ids: ["a"] },
+        MANY[2],
+      ]);
+      renderPage();
+      await screen.findByText("Customer orders");
+      expect(screen.queryByRole("combobox", { name: "Data domain" })).toBeNull();
+      expect(screen.queryByRole("combobox", { name: "Source" })).toBeNull();
+      await userEvent.click(screen.getByRole("checkbox", { name: "Group related models" }));
+      const group = screen.getByTestId("dm-related-group");
+      expect(within(group).getAllByRole("listitem")).toHaveLength(2);
+      expect(within(group).queryByText("Agreements")).toBeNull();
+      expect(within(screen.getByRole("list", { name: "Not linked to another model" })).getByText("Agreements")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("combobox", { name: "Application" }));
+      await userEvent.click(screen.getByRole("option", { name: "Portal" }));
+      expect(screen.getByTestId("dm-count")).toHaveTextContent("1 of 3");
     });
 
     it("hides the search tools when there are no models", async () => {

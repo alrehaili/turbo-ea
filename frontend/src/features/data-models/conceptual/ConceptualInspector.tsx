@@ -8,7 +8,8 @@ import LinkifiedText from "@/components/LinkifiedText";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useFieldLabel, useOptionLabel } from "@/hooks/useResolveLabel";
 import { useApiQuery } from "@/hooks/useApiQuery";
-import type { Card, DmContent, DmOp, DmRoles, DmEntityLinkList } from "@/types";
+import type { Card, DmContent, DmOp, DmRoles } from "@/types";
+import TraceabilityChain from "../TraceabilityChain";
 
 export type ConceptualSelection = { kind: "concept" | "context" | "group" | "relationship"; id: string } | null;
 
@@ -23,6 +24,7 @@ export default function ConceptualInspector({
   editorRef,
   onAddRelationship,
   onSelectRelationship,
+  onRegister,
 }: {
   content: DmContent;
   selected: NonNullable<ConceptualSelection>;
@@ -32,6 +34,8 @@ export default function ConceptualInspector({
   modelId?: string;
   onAddRelationship?: () => void;
   onSelectRelationship?: (id: string) => void;
+  /** Create an inventory card for a concept only this model has. */
+  onRegister?: () => void;
   onDirtyChange?: (dirty: boolean) => void;
   editorRef?: React.RefObject<{ save: () => Promise<boolean>; discard: () => void } | null>;
 }) {
@@ -45,10 +49,7 @@ export default function ConceptualInspector({
   const trace = content.traces.find((tr) => tr.entity_id === entity?.id && tr.mapping_kind === "realizes_concept");
   const cardId = trace?.card?.id ?? context?.card?.id;
   const card = useApiQuery<Card>(cardId ? `/cards/${cardId}` : null, { keepPreviousData: false });
-  const links = useApiQuery<DmEntityLinkList>(
-    modelId && entity ? `/data-models/${modelId}/entities/${entity.id}/links` : null,
-    { keepPreviousData: false },
-  );
+  const [tracing, setTracing] = useState(false);
   const [name, setName] = useState(entity?.name ?? group?.name ?? "");
   const [definition, setDefinition] = useState(entity?.definition ?? group?.description ?? "");
   const [groupId, setGroupId] = useState(entity?.group_id ?? "");
@@ -123,20 +124,11 @@ export default function ConceptualInspector({
     const ctx = content.context_refs?.find((c) => c.id === contextId);
     return ctx?.card?.name ?? (ctx ? content.card_labels?.[ctx.card_id]?.name : null) ?? t("dataModels.conceptual.unavailableCard");
   };
+  /** Attributes or keys an earlier version stored on a concept; the conceptual level has none of its own. */
+  const hasLegacy = !!entity && (!!content.attributes?.some((a) => a.entity_id === entity.id) || !!content.keys?.some((k) => k.entity_id === entity.id));
   return (
     <Stack spacing={1.5}>
       {dirty && <Alert severity="warning" sx={{ py: 0 }}>{t("dataModels.editing.unsaved")}</Alert>}
-      {(entity || context) && <Accordion disableGutters defaultExpanded>
-        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptualUx.businessRelationships", { count: relationships.length })}</AccordionSummary>
-        <AccordionDetails><Stack spacing={1}>
-          {!relationships.length && <Typography variant="body2">{t("dataModels.conceptual.noRelationships")}</Typography>}
-          {relationships.map((r) => {
-            const sentence = `${endpointName(r.source_entity_id, r.source_context_id)} ${r.directed ? "→" : "↔"} ${r.name} ${r.directed ? "→" : "↔"} ${endpointName(r.target_entity_id, r.target_context_id)}`;
-            return onSelectRelationship ? <Button key={r.id} disabled={busy} onClick={() => onSelectRelationship(r.id)} sx={{ textTransform: "none", justifyContent: "flex-start", textAlign: "start" }}>{sentence}</Button> : <Typography key={r.id} variant="body2"><LinkifiedText text={sentence} /></Typography>;
-          })}
-          {onAddRelationship && <Button size="small" disabled={disabled || content.entities.length + (content.context_refs?.length ?? 0) < 2} onClick={onAddRelationship}>{t("dataModels.conceptual.addRelationship")}</Button>}
-        </Stack></AccordionDetails>
-      </Accordion>}
       {(entity || group) && (
         <>
           <TextField
@@ -144,6 +136,7 @@ export default function ConceptualInspector({
             value={name}
             disabled={disabled}
             onChange={(e) => setName(e.target.value)}
+            slotProps={{ htmlInput: { dir: "auto" } }}
           />
           <TextField
             multiline
@@ -152,6 +145,7 @@ export default function ConceptualInspector({
             value={definition}
             disabled={disabled}
             onChange={(e) => setDefinition(e.target.value)}
+            slotProps={{ htmlInput: { dir: "auto" } }}
           />
         </>
       )}
@@ -162,6 +156,7 @@ export default function ConceptualInspector({
           value={groupId}
           disabled={disabled}
           onChange={(e) => setGroupId(e.target.value)}
+          slotProps={{ select: { displayEmpty: true } }}
         >
           <MenuItem value="">{t("dataModels.conceptual.ungrouped")}</MenuItem>
           {content.groups?.map((g) => (
@@ -202,9 +197,22 @@ export default function ConceptualInspector({
           <MenuItem value="scope">{t("dataModels.conceptual.scope")}</MenuItem>
         </TextField>
       )}
-      {entity && !trace && !!roles?.concept_types.length && (
-        <CardPicker value={link} onChange={setLink} types={roles.concept_types}
-          label={t("dataModels.conceptual.inventoryCard")} disabled={disabled} />
+      {entity && (
+        <Stack spacing={1} sx={{ borderTop: 1, borderColor: "divider", pt: 1.5 }}>
+          <Stack direction="row" spacing={0.75} alignItems="center">
+            <MaterialSymbol icon={trace ? "link" : "draft"} size={18} />
+            <Typography variant="body2">{t(trace ? "dataModels.register.linked" : "dataModels.register.modelOnly")}</Typography>
+          </Stack>
+          {!trace && !!roles?.concept_types.length && (
+            <CardPicker value={link} onChange={setLink} types={roles.concept_types}
+              label={t("dataModels.conceptual.inventoryCard")} disabled={disabled} />
+          )}
+          {!trace && onRegister && (
+            <Button size="small" sx={{ alignSelf: "flex-start" }} disabled={disabled} startIcon={<span aria-hidden="true"><MaterialSymbol icon="playlist_add" size={18} /></span>} onClick={onRegister}>
+              {t("dataModels.register.action")}
+            </Button>
+          )}
+        </Stack>
       )}
       <Stack direction="row" spacing={1} sx={{ position: "sticky", bottom: 0, bgcolor: "background.paper", py: 1, zIndex: 1 }}>
         <Button variant="contained" disabled={disabled || !dirty || (!!(entity || group) && !name.trim())} onClick={() => void save()}>
@@ -212,37 +220,27 @@ export default function ConceptualInspector({
         </Button>
         <Button disabled={disabled || !dirty} onClick={reset}>{t("dataModels.editing.discard")}</Button>
       </Stack>
-      {entity && <Accordion disableGutters>
-        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptualUx.technicalReferences")}</AccordionSummary>
+      {(entity || context) && <Accordion disableGutters defaultExpanded>
+        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.conceptualUx.businessRelationships", { count: relationships.length })}</Typography></AccordionSummary>
+        <AccordionDetails><Stack spacing={1}>
+          {!relationships.length && <Typography variant="body2">{t("dataModels.conceptual.noRelationships")}</Typography>}
+          {relationships.map((r) => {
+            const sentence = `${endpointName(r.source_entity_id, r.source_context_id)} ${r.directed ? "→" : "↔"} ${r.name} ${r.directed ? "→" : "↔"} ${endpointName(r.target_entity_id, r.target_context_id)}`;
+            return onSelectRelationship ? <Button key={r.id} disabled={busy} onClick={() => onSelectRelationship(r.id)} sx={{ textTransform: "none", justifyContent: "flex-start", textAlign: "start" }}>{sentence}</Button> : <Typography key={r.id} variant="body2"><LinkifiedText text={sentence} /></Typography>;
+          })}
+          {onAddRelationship && <Button size="small" disabled={disabled || content.entities.length + (content.context_refs?.length ?? 0) < 2} onClick={onAddRelationship}>{t("dataModels.conceptual.addRelationship")}</Button>}
+        </Stack></AccordionDetails>
+      </Accordion>}
+      {entity && modelId && <Accordion disableGutters expanded={tracing} onChange={(_, open) => setTracing(open)}>
+        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.section.traceability")}</Typography></AccordionSummary>
+        <AccordionDetails>
+          {tracing && <TraceabilityChain modelId={modelId} revision={content.revision} kind={content.kind} entityId={entity.id} entityName={entity.name} cards={trace?.card ? [{ id: trace.card.id, name: trace.card.name }] : []} />}
+        </AccordionDetails>
+      </Accordion>}
+      {hasLegacy && <Accordion disableGutters>
+        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.conceptualUx.technicalReferences")}</Typography></AccordionSummary>
         <AccordionDetails>
       {entity && (
-        <>
-          <Typography variant="overline">{t("dataModels.setup.entityLinks")}</Typography>
-          {links.error && <Typography color="error">{links.error.message}</Typography>}
-          {links.data &&
-            [...links.data.outgoing, ...links.data.incoming].map((item) => (
-              <Link
-                key={item.id}
-                component={RouterLink}
-                to={
-                  item.to_revision_number && links.data?.outgoing.includes(item)
-                    ? `/data-models/${item.model.id}/revisions/${item.to_revision_number}`
-                    : `/data-models/${item.model.id}`
-                }
-              >
-                {item.model.name} · {item.entity_name ?? t("dataModels.setup.missingEntity")} ·{" "}
-                {t(`dataModels.setup.${item.kind}`)}
-                {item.to_revision_number ? ` · ${t("dataModels.revision", { n: item.to_revision_number })}` : ""}
-              </Link>
-            ))}
-          {links.data && !links.data.outgoing.length && !links.data.incoming.length && (
-            <Typography variant="body2">{t("dataModels.crossLinks.conceptualHint")}</Typography>
-          )}
-        </>
-      )}
-      {entity &&
-        (!!content.attributes?.some((a) => a.entity_id === entity.id) ||
-          !!content.keys?.some((k) => k.entity_id === entity.id)) && (
           <Box>
             <Typography variant="overline">{t("dataModels.setup.legacy")}</Typography>
             <Typography variant="body2">{t("dataModels.setup.legacyHelp")}</Typography>
@@ -273,7 +271,7 @@ export default function ConceptualInspector({
       {card.error && <Typography color="error">{t("dataModels.conceptual.inventoryUnavailable")}</Typography>}
       {card.data && (
         <Accordion disableGutters>
-          <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptual.inventoryMetadata")}</AccordionSummary>
+          <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.conceptual.inventoryMetadata")}</Typography></AccordionSummary>
           <AccordionDetails>
           <Typography variant="overline">{t("dataModels.conceptual.inventoryMetadata")}</Typography>
           <Typography variant="body2">

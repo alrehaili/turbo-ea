@@ -15,13 +15,14 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import type { Connection, Edge, Node } from "@xyflow/react";
 import i18n from "@/i18n";
 import { dmContent } from "@/test/fixtures/dataModel";
-import type { DmContent, DmModelDetail, DmView } from "@/types";
+import type { DmContent, DmLinkSuggestion, DmModelDetail, DmOutline, DmView } from "@/types";
 
 const rf = vi.hoisted(() => ({
   updateNodeInternals: vi.fn(),
   fitView: vi.fn(),
   zoomIn: vi.fn(),
   zoomOut: vi.fn(),
+  zoomTo: vi.fn(),
   props: null as null | {
     nodes: Node[];
     edges: Edge[];
@@ -83,7 +84,9 @@ vi.mock("@xyflow/react", async (importOriginal) => {
       fitView: rf.fitView,
       zoomIn: rf.zoomIn,
       zoomOut: rf.zoomOut,
+      zoomTo: rf.zoomTo,
     }),
+    useViewport: () => ({ x: 0, y: 0, zoom: 1 }),
     useUpdateNodeInternals: () => rf.updateNodeInternals,
     Background: () => null,
     Controls: () => null,
@@ -128,6 +131,10 @@ let content: DmContent;
 let view: DmView;
 let status: DmModelDetail["status"];
 let myAccess: DmModelDetail["my_access"];
+/** Elements the model holds and the open view leaves out: only the outline knows them. */
+let offView: string[];
+let suggestions: DmLinkSuggestion[];
+let modelOver: Partial<DmModelDetail>;
 
 function detail(): DmModelDetail {
   return {
@@ -142,7 +149,15 @@ function detail(): DmModelDetail {
     my_access: myAccess,
     views: [view, { id: "v2", name: "Second", elements: {}, view_revision: 1 }],
     revisions: [],
+    ...modelOver,
   };
+}
+
+function outline(): DmOutline {
+  const row = (id: string, name: string) => ({
+    id, name, namespace: null, group_id: null, observed: false, boundary: false, attribute_count: 2, has_card: false, has_link: false,
+  });
+  return { revision: content.revision, entities: [...content.entities.map((e) => row(e.id, e.name)), ...offView.map((name) => row(name.toLowerCase(), name))] };
 }
 
 const get = vi.mocked(api.get);
@@ -164,11 +179,15 @@ beforeEach(() => {
   view = { id: "v1", name: "Main", elements: { cust: { x: 600, y: 0, collapsed: false }, ord: { x: 0, y: 0, collapsed: false } }, view_revision: 4 };
   status = "draft";
   myAccess = "edit";
+  offView = [];
+  suggestions = [];
+  modelOver = {};
   rf.props = null;
   rf.updateNodeInternals.mockReset();
   rf.fitView.mockReset();
   rf.zoomIn.mockReset();
   rf.zoomOut.mockReset();
+  rf.zoomTo.mockReset();
   localStorage.clear();
   localStorage.setItem("turboea.dataModels.panelOpen", "open");
   get.mockReset();
@@ -177,7 +196,9 @@ beforeEach(() => {
   get.mockImplementation(async (path: string) => {
     if (path === `/data-models/${MODEL}`) return detail();
     if (path.startsWith(`/data-models/${MODEL}/content?view_id=`)) return content;
-    if (path.startsWith(`/data-models/${MODEL}/search?q=`)) return [{ kind: "entity", id: "far", name: "Supplier" }];
+    if (path === `/data-models/${MODEL}/outline`) return outline();
+    if (path === `/data-models/${MODEL}/link-suggestions`) return { suggestions, truncated: false };
+    if (path === `/data-models/${MODEL}/trace`) return { rows: [], total: 0, truncated: false };
     throw new Error(`unexpected GET ${path}`);
   });
   patch.mockImplementation(async (_path: string, body: unknown) => {
@@ -192,9 +213,9 @@ beforeEach(() => {
   });
 });
 
-function renderWorkspace() {
+function renderWorkspace(search = "") {
   return render(
-    <MemoryRouter initialEntries={[`/data-models/${MODEL}`]}>
+    <MemoryRouter initialEntries={[`/data-models/${MODEL}${search}`]}>
       <Routes>
         <Route path="/data-models/:id" element={<DataModelWorkspace />} />
       </Routes>
@@ -360,11 +381,13 @@ describe("DataModelWorkspace", () => {
     expect(within(list).getByText("stocks")).toBeInTheDocument();
 
     await userEvent.click(within(screen.getByRole("list", { name: "Entities" })).getByText("Customer"));
-    expect(screen.getByText("Relationships of Customer")).toBeInTheDocument();
-    expect(within(list).getByText("places")).toBeInTheDocument();
-    expect(within(list).queryByText("stocks")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Relationships" }));
+    const own = screen.getByRole("list", { name: "Relationships" });
+    expect(within(own).getByText("places")).toBeInTheDocument();
+    expect(within(own).queryByText("stocks")).not.toBeInTheDocument();
 
     // The editor's edits go through the same command path.
+    await userEvent.click(screen.getByRole("tab", { name: "Attributes (2)" }));
     await userEvent.click(screen.getByRole("button", { name: /Add attribute$/ }));
     await waitFor(() => expect(commandBodies()[0]).toMatchObject({ expected_revision: 3, ops: [{ op: "attribute.create", entity_id: "cust" }] }));
   });
@@ -373,7 +396,7 @@ describe("DataModelWorkspace", () => {
     renderWorkspace();
     await revisionChip(3);
     act(() => rf.props!.onNodeClick!({}, rf.props!.nodes.find((n) => n.id === "ord")!));
-    expect(screen.getByText("Relationships of Order")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Order");
     act(() => rf.props!.onEdgeClick!({}, rf.props!.edges[0]));
     await waitFor(() => expect(rf.props!.edges[0].selected).toBe(true));
     act(() => rf.props!.onPaneClick!());
@@ -619,8 +642,7 @@ describe("DataModelWorkspace", () => {
     view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false }, ord: { x: 10, y: 10, collapsed: true } } };
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Auto-arrange$/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Auto-arrange" }));
     await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
     const { elements } = patch.mock.calls[0][1] as { elements: Record<string, { x: number; y: number; collapsed: boolean }> };
     // Customer is Order's parent, so it goes left; Order keeps its collapsed state.
@@ -635,8 +657,7 @@ describe("DataModelWorkspace", () => {
     view = { ...view, elements: { cust: { x: 0, y: 0, collapsed: false } } };
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    expect(screen.getByRole("menuitem", { name: /Auto-arrange$/ })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Auto-arrange" })).toBeDisabled();
   });
 
   it("a new entity lands below a tall box in its way, not on top of it", async () => {
@@ -724,8 +745,10 @@ describe("DataModelWorkspace", () => {
     const toolbar = screen.getByRole("toolbar", { name: "Create" });
     expect(within(toolbar).getByRole("button", { name: "Add entity" })).toBeEnabled();
     expect(within(toolbar).getByRole("button", { name: "Import from inventory" })).toBeEnabled();
-    expect(within(toolbar).getByRole("button", { name: "More actions" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Zoom in" })).toBeNull();
+    // Nothing hides behind a More menu, and zoom is on the canvas, once.
+    expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(rf.zoomIn).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Proof of concept")).toBeNull();
   });
 
@@ -865,8 +888,7 @@ describe("DataModelWorkspace", () => {
     post.mockResolvedValueOnce({ revision: content.revision, findings: [] });
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Validate$/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Validate" }));
     expect(await screen.findByText("No findings.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -875,18 +897,17 @@ describe("DataModelWorkspace", () => {
       revision: content.revision,
       findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Order has no primary key", object_ids: [], path: null }],
     });
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Validate$/ }));
-    expect(await screen.findByText("ERROR · DM_NO_PK")).toBeInTheDocument();
-    expect(screen.getByText("Order has no primary key")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Validate" }));
+    expect(await screen.findByText("Order has no primary key")).toBeInTheDocument();
+    // The code is for the log, not for the reader.
+    expect(screen.queryByText(/DM_NO_PK/)).toBeNull();
   });
 
   it("a failed validate shows the error", async () => {
     post.mockRejectedValueOnce(new Error("boom"));
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Validate$/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Validate" }));
     expect(await screen.findByText("boom")).toBeInTheDocument();
   });
 
@@ -895,7 +916,8 @@ describe("DataModelWorkspace", () => {
     await revisionChip(3);
     post.mockResolvedValueOnce({ revision: 3, findings: [{ code: "DM_NO_PK", severity: "error", phase: "publish", message: "Missing primary key", object_ids: ["ord"], path: null }] });
     await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
-    expect(await screen.findByText("Missing primary key · Order")).toBeInTheDocument();
+    expect(await screen.findByText("Missing primary key")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Order" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Publish revision 1" })).toBeDisabled();
     expect(post.mock.calls.some(([path]) => path.endsWith("/publish"))).toBe(false);
     post.mockResolvedValueOnce({ revision: 3, findings: [{ code: "ADVISORY", severity: "warning", phase: "advisory", message: "Review description", object_ids: [], path: null }] });
@@ -914,7 +936,7 @@ describe("DataModelWorkspace", () => {
     await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Publish revision 1" })).toBeEnabled());
     expect(screen.getByText("Warnings: 1")).toBeInTheDocument();
-    expect(screen.getByText(/^Columns without a native database type: 2\./)).toBeInTheDocument();
+    expect(screen.getByText("Columns without a native database type: 2")).toBeInTheDocument();
     expect(screen.queryByText("server text")).not.toBeInTheDocument();
   });
 
@@ -963,19 +985,19 @@ describe("DataModelWorkspace", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: /Publish$/ }));
     await userEvent.click(await screen.findByRole("button", { name: "Publish revision 1" }));
-    expect(await screen.findByText("ERROR · DM_NO_PK")).toBeInTheDocument();
+    expect(await screen.findByText("Order has no primary key")).toBeInTheDocument();
     expect(screen.getByText("Cannot publish — Order has no primary key")).toBeInTheDocument();
   });
 
-  it("finds entities locally and on the server", async () => {
+  it("finds entities the view leaves out too, from the outline already loaded", async () => {
+    offView = ["Supplier", "Orchard"];
     renderWorkspace();
     await revisionChip(3);
-    await userEvent.type(screen.getByRole("textbox", { name: "Find entity" }), "ord");
     const rail = screen.getByRole("list", { name: "Entities" });
-    expect(within(rail).queryByText("Customer")).not.toBeInTheDocument();
-    expect(within(rail).getByText("Order")).toBeInTheDocument();
     expect(await within(rail).findByText("Supplier")).toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith(`/data-models/${MODEL}/search?q=ord`, expect.anything());
+    await userEvent.type(screen.getByRole("textbox", { name: "Find entity" }), "or");
+    expect([...rail.querySelectorAll(".MuiListItemText-primary")].map((el) => el.textContent)).toEqual(["Orchard", "Order"]);
+    expect(get.mock.calls.some(([path]) => path.includes("/search"))).toBe(false);
   });
 
   it("switches views", async () => {
@@ -1488,7 +1510,7 @@ describe("DataModelWorkspace — the width it is given", () => {
     expect(rail).not.toBeVisible();
     expect(column()).toBeVisible();
     expect(screen.getByTestId("dm-side-panel")).toHaveFocus();
-    expect(screen.getByText("Relationships of Customer")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Customer");
     // Opening the list again closes the floating panel: never one over the other.
     await userEvent.click(screen.getByRole("button", { name: "Show the entity list" }));
     expect(rail).toBeVisible();
@@ -1510,7 +1532,7 @@ describe("DataModelWorkspace — the width it is given", () => {
     const props = rf.props as unknown as { onNodeClick: (e: unknown, n: Node) => void };
     await act(async () => props.onNodeClick(null, { id: "ord" } as Node));
     expect(column()).toBeVisible();
-    expect(screen.getByText("Relationships of Order")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Order");
     expect(screen.getByTestId("dm-side-panel")).not.toHaveFocus();
   });
 
@@ -1649,5 +1671,110 @@ describe("DataModelWorkspace sharing", () => {
     renderWorkspace();
     expect(await screen.findByRole("button", { name: /Publish/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Share…" })).not.toBeInTheDocument();
+  });
+});
+
+describe("DataModelWorkspace — finding the way", () => {
+  it("a link to one element opens its editor", async () => {
+    localStorage.clear();
+    renderWorkspace("?entity=ord");
+    await revisionChip(3);
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Order");
+  });
+
+  it("an element the view leaves out says so, and is placed on request", async () => {
+    offView = ["Supplier"];
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(await within(screen.getByRole("list", { name: "Entities" })).findByText("Supplier"));
+    const panel = within(screen.getByTestId("dm-side-panel"));
+    expect(panel.getByText("Supplier is not on this view. Place it to see and edit its details.")).toBeInTheDocument();
+    await userEvent.click(panel.getByRole("button", { name: "Show in this view" }));
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, {
+        expected_view_revision: 4,
+        elements: { supplier: expect.objectContaining({ collapsed: false }) },
+      }),
+    );
+  });
+
+  it("a view with nothing on it offers to place every element", async () => {
+    view = { ...view, elements: {} };
+    renderWorkspace();
+    await revisionChip(3);
+    const empty = within(await screen.findByTestId("dm-empty-view"));
+    await userEvent.click(empty.getByRole("button", { name: "Place all on this view" }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(Object.keys((patch.mock.calls[0][1] as { elements: object }).elements).sort()).toEqual(["cust", "ord"]);
+  });
+
+  it("a finding opens the element it is about, on the tab that resolves it", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    post.mockResolvedValueOnce({
+      revision: 3,
+      findings: [{ code: "DM_ENTITY_UNTRACED", severity: "info", phase: "advisory", message: "server text", object_ids: ["ord"], path: null }],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Validate" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await userEvent.click(await dialog.findByRole("button", { name: "Order" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(screen.getByRole("textbox", { name: "Entity name" })).toHaveValue("Order");
+    expect(screen.getByRole("tab", { name: "Traceability" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("offers suggested links only when there are some, and links what is ticked", async () => {
+    suggestions = [
+      {
+        entity_id: "cust",
+        entity_name: "Customer",
+        kind: "refines",
+        to_model: { id: "cm", name: "Sales concepts", kind: "conceptual" },
+        to_entity_id: "c-cust",
+        to_entity_name: "Client",
+        cards: [{ id: "k1", name: "Customer data" }],
+      },
+    ] as DmLinkSuggestion[];
+    post.mockImplementation(async () => commandResult([]));
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(await screen.findByRole("button", { name: "Suggested links (1)" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const box = await dialog.findByRole("checkbox");
+    expect(box).not.toBeChecked();
+    expect(commandBodies()).toHaveLength(0);
+    await userEvent.click(box);
+    await userEvent.click(dialog.getByRole("button", { name: "Link 1 match" }));
+    await waitFor(() => expect(commandBodies()).toHaveLength(1));
+    expect(commandBodies()[0].ops).toEqual([
+      { op: "link.create", entity_id: "cust", to_model_id: "cm", to_entity_id: "c-cust", kind: "refines", to_revision_number: null },
+    ]);
+  });
+
+  it("an observed model opens on where it was read from", async () => {
+    localStorage.clear();
+    content = dmContent({ kind: "physical" });
+    content.relationships = content.relationships.map((r) => ({ ...r, source_ref: { fqn: r.name } }));
+    modelOver = {
+      architecture_state: "observed",
+      source: { connection: "Demo catalog", service: "svc", database: "demo_db", schema: "app", fetched_at: null },
+    } as Partial<DmModelDetail>;
+    renderWorkspace();
+    await revisionChip(3);
+    expect(screen.getByTestId("dm-side-panel")).toBeVisible();
+    expect(screen.getByTestId("dm-provenance")).toHaveTextContent("Demo catalog · demo_db · app");
+    // A foreign key the source reported can be read and annotated, not removed.
+    const list = within(screen.getByRole("list", { name: "Relationships" }));
+    list.getAllByRole("button", { name: "Delete relationship" }).forEach((b) => expect(b).toBeDisabled());
+  });
+
+  it("focus mode turns on and off without touching the model", async () => {
+    renderWorkspace();
+    await revisionChip(3);
+    await userEvent.click(screen.getByRole("button", { name: /^Focus mode/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Leave focus mode" }));
+    expect(screen.getByRole("button", { name: /^Focus mode/ })).toBeInTheDocument();
+    expect(post).not.toHaveBeenCalled();
+    expect(patch).not.toHaveBeenCalled();
   });
 });
