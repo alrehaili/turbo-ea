@@ -348,6 +348,22 @@ def _isolate_trust_store(_empty_trust_store, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_framework_profile_left_behind():
+    """Fail the test that leaves the process on the GovOrg metamodel.
+
+    The profile is process-wide, and what breaks is a later test that expects
+    the standard types. In file order the next boot test hid it; mutmut runs
+    the tests in another order, and every backend nightly shard went red.
+    """
+    from app.services import semantics
+
+    yield
+    leaked = semantics.is_govorg()
+    semantics.use_profile(None)
+    assert not leaked, "this test left semantics.use_profile(GOVORG) on; reset it when it ends"
+
+
+@pytest.fixture(autouse=True)
 def _disable_rate_limiter():
     """Disable slowapi rate limiting during tests to avoid 429 responses."""
     from app.core.rate_limit import limiter

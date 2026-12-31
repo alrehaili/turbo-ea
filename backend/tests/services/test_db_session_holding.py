@@ -67,10 +67,12 @@ class TestCallAiTakesNoSession:
         assert "db" not in params
         assert not any(p.annotation is AsyncSession for p in params.values())
 
+    @pytest.mark.source_scan
     def test_opens_its_own_short_lived_session(self):
         body = _function_source("app/services/turbolens_ai.py", "call_ai")
         assert "async with async_session()" in body
 
+    @pytest.mark.source_scan
     def test_no_call_site_still_passes_a_session(self):
         for module in (
             "app/services/turbolens_architect.py",
@@ -88,6 +90,7 @@ class TestCallAiTakesNoSession:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.source_scan
 @pytest.mark.parametrize(
     ("module", "func", "slow_call"),
     [
@@ -178,6 +181,7 @@ def test_parse_happens_outside_any_session_block(module: str, func: str, slow_ca
             )
 
 
+@pytest.mark.source_scan
 def test_manual_store_check_releases_the_request_session_first():
     """``POST /settings/extension-store-check`` runs the daily probe on demand.
 
@@ -233,6 +237,7 @@ def test_community_routes_release_the_request_session_first(func: str, slow_call
     )
 
 
+@pytest.mark.source_scan
 def test_workspace_upload_releases_the_request_session_before_spooling():
     """``POST /admin/workspace/import`` writes up to 2 GB to disk.
 
@@ -252,6 +257,7 @@ def test_workspace_upload_releases_the_request_session_before_spooling():
     )
 
 
+@pytest.mark.source_scan
 def test_eol_card_status_releases_the_request_session_first():
     """``GET /eol/card-status`` resolves EOL data from endoflife.date.
 
@@ -354,6 +360,7 @@ def test_audit_log_export_builds_the_csv_off_the_loop_after_the_commit():
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.source_scan
 @pytest.mark.parametrize(
     ("module", "func"),
     [
@@ -394,6 +401,7 @@ class TestNotificationChannelDispatch:
     sender's transaction.
     """
 
+    @pytest.mark.source_scan
     def test_dispatch_is_a_plain_function(self):
         tree = ast.parse(_source("app/services/extensions/notification_channels.py"))
         for node in tree.body:
@@ -403,6 +411,7 @@ class TestNotificationChannelDispatch:
                 return
         raise AssertionError("dispatch not found in notification_channels.py")
 
+    @pytest.mark.source_scan
     def test_dispatch_body_never_awaits(self):
         # AST, not a text search: the docstring names ``await`` on purpose.
         tree = ast.parse(_source("app/services/extensions/notification_channels.py"))
@@ -414,6 +423,7 @@ class TestNotificationChannelDispatch:
         awaits = [n for n in ast.walk(target) if isinstance(n, ast.Await)]
         assert not awaits, "dispatch must not await — it runs inside an open transaction"
 
+    @pytest.mark.source_scan
     def test_create_notification_does_not_await_the_dispatch(self):
         """The call must be a bare expression statement, never an await."""
         module = "app/services/notification_service.py"
@@ -444,6 +454,7 @@ class TestNotificationChannelDispatch:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.source_scan
 def test_surveys_bridge_delivers_after_the_write_session_closed():
     """``ExtensionSurveys.send`` fans notifications out through
     ``deliver_notification_batch`` — each emailed one an SMTP round-trip —
@@ -479,6 +490,7 @@ _CATALOGUE_ROUTES = [
 ]
 
 
+@pytest.mark.source_scan
 @pytest.mark.parametrize("module", _CATALOGUE_ROUTES)
 def test_update_status_releases_the_request_session_before_the_probe(module):
     """``GET …/update-status`` probes PyPI with a 30 s timeout.
@@ -496,6 +508,7 @@ def test_update_status_releases_the_request_session_before_the_probe(module):
     )
 
 
+@pytest.mark.source_scan
 @pytest.mark.parametrize("module", _CATALOGUE_ROUTES)
 def test_update_fetch_releases_the_session_and_commits_the_cache_itself(module):
     """``POST …/update-fetch`` downloads a multi-megabyte wheel from PyPI.
@@ -517,6 +530,7 @@ def test_update_fetch_releases_the_session_and_commits_the_cache_itself(module):
     )
 
 
+@pytest.mark.source_scan
 def test_the_version_probe_asks_pypi_before_it_reads_the_cache():
     """``check_remote_version_for`` is called on a session whose connection the
     route has just handed back; a cache read ahead of the probe would take it
@@ -531,6 +545,7 @@ def test_the_version_probe_asks_pypi_before_it_reads_the_cache():
     )
 
 
+@pytest.mark.source_scan
 def test_the_catalogue_fetch_helper_never_commits():
     body = _function_source("app/services/catalogue_common.py", "fetch_and_cache_all")
     assert "db.commit()" not in body, (
@@ -538,6 +553,7 @@ def test_the_catalogue_fetch_helper_never_commits():
     )
 
 
+@pytest.mark.source_scan
 @pytest.mark.parametrize(
     ("module", "func", "call"),
     [
@@ -564,6 +580,7 @@ def test_the_import_routes_commit_what_their_service_staged(module, func, call):
     )
 
 
+@pytest.mark.source_scan
 @pytest.mark.parametrize(
     ("module", "func"),
     [
