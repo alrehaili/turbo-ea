@@ -826,7 +826,7 @@ describe("ConceptualWorkspaceBody", () => {
     renderWorkspace();
     await screen.findByTestId("concept-sup");
     await userEvent.click(within(screen.getByRole("toolbar", { name: "Modelling tools" })).getByRole("button", { name: "More" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "New conceptual group" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /New conceptual group$/ }));
     const dialog = within(await screen.findByRole("dialog", { name: "New conceptual group" }));
     await userEvent.type(dialog.getByRole("textbox", { name: /^Name/ }), "Agreements");
     await userEvent.click(dialog.getByRole("combobox", { name: "Concepts to put in the group" }));

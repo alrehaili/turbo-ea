@@ -1066,7 +1066,8 @@ async def test_deleting_a_linked_model_removes_the_link_and_moves_the_other_draf
 
     assert (await client.delete(f"{API}/{target}", headers=h)).status_code == 204
     content = (await client.get(f"{API}/{source}/content", headers=h)).json()
-    assert (content["revision"], content["links"]) == (2, [])
+    # An empty section is left out of the canonical content.
+    assert content["revision"] == 2 and "links" not in content
     rename = [{"op": "entity.update", "id": entity, "name": "Client"}]
     assert (await _command(client, h, source, 1, rename)).status_code == 409
     assert (await _command(client, h, source, 2, rename)).status_code == 200

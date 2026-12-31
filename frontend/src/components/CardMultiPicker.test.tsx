@@ -226,31 +226,32 @@ describe("CardMultiPicker", () => {
     const user = userEvent.setup();
     renderPicker({ types: ["Application", "BusinessCapability"] });
     const rail = within(await screen.findByTestId("card-picker-rail"));
+    // A lit chip carries a check icon, whose ligature is part of its name.
     const chip = (name: RegExp) => rail.getByRole("button", { name });
 
     // Everything the caller offers is there first, with no type lit.
     await row("SAP S/4HANA");
     await row("Finance");
-    expect(chip(/^All types/)).toHaveAttribute("aria-pressed", "true");
-    expect(chip(/^Application/)).toHaveAttribute("aria-pressed", "false");
+    expect(chip(/All types$/)).toHaveAttribute("aria-pressed", "true");
+    expect(chip(/Application/)).toHaveAttribute("aria-pressed", "false");
     expect(rail.queryByRole("button", { name: "Reset filters" })).toBeNull();
 
-    await user.click(chip(/^Application/));
+    await user.click(chip(/Application/));
     await waitFor(async () => expect(await listHas("Finance")).toBe(false));
     await row("SAP S/4HANA");
-    expect(chip(/^Application/)).toHaveAttribute("aria-pressed", "true");
-    expect(chip(/^All types/)).toHaveAttribute("aria-pressed", "false");
+    expect(chip(/Application/)).toHaveAttribute("aria-pressed", "true");
+    expect(chip(/All types$/)).toHaveAttribute("aria-pressed", "false");
 
     // A second type adds to the first.
-    await user.click(chip(/^Business Capability/));
+    await user.click(chip(/Business Capability/));
     await row("Finance");
     await row("SAP S/4HANA");
 
-    await user.click(chip(/^Application/));
+    await user.click(chip(/Application/));
     await waitFor(async () => expect(await listHas("SAP S/4HANA")).toBe(false));
     await user.click(rail.getByRole("button", { name: "Reset filters" }));
     await row("SAP S/4HANA");
-    expect(chip(/^All types/)).toHaveAttribute("aria-pressed", "true");
+    expect(chip(/All types$/)).toHaveAttribute("aria-pressed", "true");
   });
 
   it("offers no All chip where nothing loads until a type is picked", async () => {
