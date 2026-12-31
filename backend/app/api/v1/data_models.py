@@ -452,6 +452,39 @@ async def update_model(
     return await _detail(db, user, model, level)
 
 
+@router.delete("/{data_model_id}", status_code=204)
+async def delete_model(
+    data_model_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.edit")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+) -> None:
+    """Delete a model for good, with its views and published revisions.
+
+    Its owner and administrators only; a published model also needs
+    ``data_models.publish``. Inventory cards stay, its Data Model card included.
+    """
+    model, _level = await _model(db, data_model_id, user, "manage")
+    published = (await card_link.published_revisions(db, [model.id])).get(model.id)
+    if published:
+        await PermissionService.require_permission(db, user, "data_models.publish")
+    try:
+        await card_link.unlink(db, user, scope, model)
+        linked = await service.delete_model(db, model.id)
+    except ServiceError as exc:
+        await db.rollback()
+        raise _raise(exc) from None
+    # Unlinking gave the model its card's name, so the log names it as people knew it.
+    await _record(
+        db,
+        user,
+        model,
+        "deleted",
+        context={"published_revision": published, "linked_models": linked},
+    )
+    await db.commit()
+
+
 async def _new_card(db: AsyncSession, user: User, model: DataModel) -> uuid.UUID:
     """A Data Model card named after ``model``; the caller commits."""
     known = await db.execute(

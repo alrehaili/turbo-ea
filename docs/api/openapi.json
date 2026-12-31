@@ -51170,6 +51170,41 @@
       }
     },
     "/api/v1/data-models/{data_model_id}": {
+      "delete": {
+        "description": "Delete a model for good, with its views and published revisions.\n\nIts owner and administrators only; a published model also needs\n``data_models.publish``. Inventory cards stay, its Data Model card included.",
+        "operationId": "delete_model_api_v1_data_models__data_model_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_model_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Data Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Model",
+        "tags": [
+          "data-models"
+        ]
+      },
       "get": {
         "operationId": "get_model_api_v1_data_models__data_model_id__get",
         "parameters": [

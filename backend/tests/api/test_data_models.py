@@ -996,3 +996,96 @@ async def test_access_update_rejects_bad_input(client, env, db):
     assert r.status_code == 422
     access = (await client.get(f"{API}/{mid}/access", headers=h)).json()
     assert (access["access"], access["shares"]) == ("open", [])
+
+
+# --- deletion --------------------------------------------------------------------------
+
+
+async def test_owner_deletes_a_model_and_the_log_keeps_its_name(client, env, db):
+    h = env["h"]
+    mid = await _seeded(client, h["member"])
+    r = await client.delete(f"{API}/{mid}", headers=h["member"])
+    assert r.status_code == 204, r.text
+    assert (await client.get(f"{API}/{mid}", headers=h["admin"])).status_code == 404
+    assert (await client.get(API, headers=h["admin"])).json() == []
+    (row,) = await _audit(db, "admin.data_model.deleted", mid)
+    assert row.target_label == "Sales design"
+    assert row.actor_email == "dm-member@test.example"
+    assert row.details["context"]["linked_models"] == 0
+    assert (await client.delete(f"{API}/{mid}", headers=h["member"])).status_code == 404
+
+
+async def test_only_the_owner_or_an_admin_deletes(client, env, db):
+    h = env["h"]
+    mid = (await _new_model(client, h["admin"], name="Not yours"))["id"]
+    # Open to every editor, but not theirs to delete; a viewer may not edit at all.
+    r = await client.delete(f"{API}/{mid}", headers=h["member"])
+    assert (r.status_code, r.json()["detail"]["code"]) == (403, "DM_ACCESS_DENIED")
+    assert (await client.delete(f"{API}/{mid}", headers=h["viewer"])).status_code == 403
+    await _restrict(client, h["admin"], mid)
+    assert (await client.delete(f"{API}/{mid}", headers=h["member"])).status_code == 404
+    assert (await client.get(f"{API}/{mid}", headers=h["admin"])).status_code == 200
+    assert await _audit(db, "admin.data_model.deleted", mid) == []
+
+
+async def test_a_published_model_needs_the_right_to_publish(client, env, db):
+    h = env["h"]
+    mid = await _seeded(client, h["member"])
+    assert (await client.post(f"{API}/{mid}/publish", headers=h["admin"])).status_code == 201
+    assert (await client.delete(f"{API}/{mid}", headers=h["member"])).status_code == 403
+    assert (await client.delete(f"{API}/{mid}", headers=h["admin"])).status_code == 204
+    left = await db.execute(
+        select(func.count())
+        .select_from(DataModelRevision)
+        .where(DataModelRevision.model_id == uuid.UUID(mid))
+    )
+    assert left.scalar_one() == 0
+    (row,) = await _audit(db, "admin.data_model.deleted", mid)
+    assert row.details["context"]["published_revision"] == 1
+
+
+async def test_deleting_a_linked_model_removes_the_link_and_moves_the_other_draft(client, env, db):
+    h = env["h"]["admin"]
+    target = (await _new_model(client, h, name="Concepts", kind="conceptual"))["id"]
+    concept, entity = sid("del", "c"), sid("del", "l")
+    ops = [{"op": "entity.create", "id": concept, "name": "Customer"}]
+    assert (await _command(client, h, target, 0, ops)).status_code == 200
+    source = (await _new_model(client, h, name="Logical"))["id"]
+    ops = [
+        {"op": "entity.create", "id": entity, "name": "Customer"},
+        {
+            "op": "link.create",
+            "id": sid("del", "link"),
+            "entity_id": entity,
+            "to_model_id": target,
+            "to_entity_id": concept,
+            "kind": "refines",
+        },
+    ]
+    assert (await _command(client, h, source, 0, ops)).status_code == 200
+
+    assert (await client.delete(f"{API}/{target}", headers=h)).status_code == 204
+    content = (await client.get(f"{API}/{source}/content", headers=h)).json()
+    assert (content["revision"], content["links"]) == (2, [])
+    rename = [{"op": "entity.update", "id": entity, "name": "Client"}]
+    assert (await _command(client, h, source, 1, rename)).status_code == 409
+    assert (await _command(client, h, source, 2, rename)).status_code == 200
+    (row,) = await _audit(db, "admin.data_model.deleted", target)
+    assert row.details["context"]["linked_models"] == 1
+
+
+async def test_deleting_a_model_keeps_its_card(client, env, db):
+    h = env["h"]["admin"]
+    await create_card_type(db, key="DataModel", label="Data Model")
+    card = await create_card(db, card_type="DataModel", name="Licensing model")
+    await db.commit()
+    mid = (await _new_model(client, h, name="Working title"))["id"]
+    r = await client.put(f"{API}/{mid}/card", json={"card_id": str(card.id)}, headers=h)
+    assert r.status_code == 200, r.text
+    assert (await client.delete(f"{API}/{mid}", headers=h)).status_code == 204
+    of_card = (await client.get(f"{API}/for-card/{card.id}", headers=h)).json()
+    assert (of_card["model"], of_card["can_link"]) == (None, True)
+    history = (await client.get(f"/api/v1/cards/{card.id}/history", headers=h)).json()
+    assert "card.data_model.unlinked" in [e["event_type"] for e in history]
+    (row,) = await _audit(db, "admin.data_model.deleted", mid)
+    assert row.target_label == "Licensing model"

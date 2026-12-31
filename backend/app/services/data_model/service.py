@@ -23,6 +23,7 @@ from app.models.data_model import (
     DataModelCommand,
     DataModelContextRef,
     DataModelEntity,
+    DataModelEntityLink,
     DataModelGroup,
     DataModelObservation,
     DataModelRevision,
@@ -95,6 +96,44 @@ async def create_model(
 
 _DATABASE_FIELDS = ("database_engine", "database_name")
 _MODEL_FIELDS = ("name", "description", "architecture_state", *_DATABASE_FIELDS)
+
+
+async def delete_model(db: AsyncSession, model_id: uuid.UUID) -> int:
+    """Delete a model with its draft, views, shares and published revisions.
+
+    Links other models hold to it cascade away, so each of those drafts moves to
+    a new revision: an editor holding the old one is told it changed, and no
+    cached state still lists the link. Returns how many models that was. The
+    caller has checked access and unlinked the card, and commits.
+    """
+    link_ = DataModelEntityLink
+    linking = set(
+        (
+            await db.execute(
+                select(link_.model_id)
+                .where(link_.to_model_id == model_id, link_.model_id != model_id)
+                .distinct()
+            )
+        ).scalars()
+    )
+    # One lock order for every caller, so two deletions cannot block each other.
+    rows = await db.execute(
+        select(DataModel)
+        .where(DataModel.id.in_(linking | {model_id}))
+        .order_by(DataModel.id)
+        .with_for_update()
+    )
+    models = {m.id: m for m in rows.scalars()}
+    model = models.pop(model_id, None)
+    if model is None:
+        raise ServiceError(404, "DM_MODEL_NOT_FOUND", "Data model not found")
+    for other in models.values():
+        other.revision += 1
+    # The database cascades to every child row, revisions included.
+    await db.delete(model)
+    await db.flush()
+    state_cache.invalidate(model_id)
+    return len(models)
 
 
 def _blank(value: str | None) -> str | None:

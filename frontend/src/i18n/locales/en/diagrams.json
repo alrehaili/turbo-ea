@@ -603,6 +603,14 @@
     "openModel": "Open",
     "openInNewTab": "Open in a new tab",
     "exportJson": "Export as JSON",
+    "deleteModel": {
+      "menu": "Delete…",
+      "title": "Delete data model?",
+      "body": "“{{name}}” will be deleted for good, with its elements and views. This cannot be undone.",
+      "published": "Its published revisions are deleted too.",
+      "links": "Links from other data models to this one are removed. Those models and all inventory cards stay.",
+      "confirm": "Delete"
+    },
     "share": {
       "title": "Share data model",
       "menu": "Share…",
