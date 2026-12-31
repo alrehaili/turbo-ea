@@ -9,7 +9,7 @@
  * - A small badge when it was accepted from the inventory; a manual one has
  *   none. The badge says so when the inventory source is no longer available.
  */
-import { memo } from "react";
+import { memo, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Tooltip from "@mui/material/Tooltip";
@@ -17,6 +17,18 @@ import { useTheme } from "@mui/material/styles";
 import { EdgeLabelRenderer, useInternalNode, type Edge, type EdgeProps } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { curveBetween, type SemanticEdgeData } from "./conceptualProjection";
+
+/**
+ * Centred on a point of the canvas. Inline, not ``sx``: the canvas is never
+ * mirrored, but the right-to-left plugin turns a ``translate`` in ``sx`` around
+ * and would put every label outside the diagram.
+ */
+const at = ({ x, y }: { x: number; y: number }): CSSProperties => ({
+  position: "absolute",
+  left: 0,
+  top: 0,
+  transform: `translate(-50%, -50%) translate(${x}px, ${y}px)`,
+});
 
 function rectOf(node: ReturnType<typeof useInternalNode>) {
   if (!node) return null;
@@ -51,12 +63,13 @@ function SemanticEdgeImpl({ id, source, target, data, selected }: EdgeProps<Edge
   ]
     .filter(Boolean)
     .join(" · ");
+  // Above the line, so it never covers the relationship's name between two close concepts.
+  const beside = (p: { x: number; y: number }) => ({ x: p.x, y: p.y - 18 });
   const cardinalityAt = (point: { x: number; y: number }, other: { x: number; y: number }, value: string | null) =>
     value ? (
       <Box
+        style={at(beside(towards(point, other, 22)))}
         sx={{
-          position: "absolute",
-          transform: `translate(-50%, -50%) translate(${towards(point, other, 22).x}px, ${towards(point, other, 22).y}px)`,
           fontSize: 11,
           fontWeight: 700,
           px: 0.5,
@@ -94,9 +107,8 @@ function SemanticEdgeImpl({ id, source, target, data, selected }: EdgeProps<Edge
         <Tooltip title={tip} describeChild>
           <Box
             className="nodrag nopan"
+            style={at(label)}
             sx={{
-              position: "absolute",
-              transform: `translate(-50%, -50%) translate(${label.x}px, ${label.y}px)`,
               display: "flex",
               alignItems: "center",
               gap: 0.5,

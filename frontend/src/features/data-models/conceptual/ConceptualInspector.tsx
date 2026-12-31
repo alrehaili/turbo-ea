@@ -221,7 +221,7 @@ export default function ConceptualInspector({
         <Button disabled={disabled || !dirty} onClick={reset}>{t("dataModels.editing.discard")}</Button>
       </Stack>
       {(entity || context) && <Accordion disableGutters defaultExpanded>
-        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptualUx.businessRelationships", { count: relationships.length })}</AccordionSummary>
+        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.conceptualUx.businessRelationships", { count: relationships.length })}</Typography></AccordionSummary>
         <AccordionDetails><Stack spacing={1}>
           {!relationships.length && <Typography variant="body2">{t("dataModels.conceptual.noRelationships")}</Typography>}
           {relationships.map((r) => {
@@ -232,13 +232,13 @@ export default function ConceptualInspector({
         </Stack></AccordionDetails>
       </Accordion>}
       {entity && modelId && <Accordion disableGutters expanded={tracing} onChange={(_, open) => setTracing(open)}>
-        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.section.traceability")}</AccordionSummary>
+        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.section.traceability")}</Typography></AccordionSummary>
         <AccordionDetails>
           {tracing && <TraceabilityChain modelId={modelId} revision={content.revision} kind={content.kind} entityId={entity.id} entityName={entity.name} cards={trace?.card ? [{ id: trace.card.id, name: trace.card.name }] : []} />}
         </AccordionDetails>
       </Accordion>}
       {hasLegacy && <Accordion disableGutters>
-        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptualUx.technicalReferences")}</AccordionSummary>
+        <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.conceptualUx.technicalReferences")}</Typography></AccordionSummary>
         <AccordionDetails>
       {entity && (
           <Box>
@@ -271,7 +271,7 @@ export default function ConceptualInspector({
       {card.error && <Typography color="error">{t("dataModels.conceptual.inventoryUnavailable")}</Typography>}
       {card.data && (
         <Accordion disableGutters>
-          <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}>{t("dataModels.conceptual.inventoryMetadata")}</AccordionSummary>
+          <AccordionSummary expandIcon={<MaterialSymbol icon="expand_more" size={18} />}><Typography variant="body2" sx={{ fontWeight: 600 }}>{t("dataModels.conceptual.inventoryMetadata")}</Typography></AccordionSummary>
           <AccordionDetails>
           <Typography variant="overline">{t("dataModels.conceptual.inventoryMetadata")}</Typography>
           <Typography variant="body2">

@@ -1609,6 +1609,8 @@
       }
     },
     "newElement": {
+      "sameGroupName": "This model already has a group with this name.",
+      "failed": "It could not be saved. The message above the canvas says why.",
       "conceptHelp": "A concept is something the business keeps information about, for example a customer or a contract. You can register it in the inventory later.",
       "sameName": "This model already has a concept with this name.",
       "createConcept": "Create concept",

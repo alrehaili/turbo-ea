@@ -92,7 +92,7 @@ function PhysicalType({ attribute }: { attribute: DmAttribute }) {
         dir="ltr"
         noWrap
         title={unmapped && native ? t("dataModels.physical.unmapped") : native ?? t("dataModels.physicalUi.nativeMissing")}
-        sx={{ fontSize: 11, color: "text.secondary", fontFamily: "monospace", maxWidth: 110 }}
+        sx={{ fontSize: 11, color: "text.secondary", fontFamily: native ? "monospace" : undefined, maxWidth: 110 }}
       >
         {native ?? t("dataModels.physicalUi.nativeMissing")}
         {unmapped && native && "*"}

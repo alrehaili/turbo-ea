@@ -4,6 +4,7 @@
  */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import Alert from "@mui/material/Alert";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import Dialog from "@mui/material/Dialog";
@@ -44,13 +45,16 @@ export function NewConceptDialog({ content, onClose, onCreate }: Props<NewConcep
   const [definition, setDefinition] = useState("");
   const [group, setGroup] = useState("");
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const taken = !!name.trim() && content.entities.some((e) => sameName(e.name, name));
   const submit = async () => {
-    if (!name.trim() || busy) return;
+    if (!name.trim() || taken || busy) return;
     setBusy(true);
+    setFailed(false);
     const saved = await onCreate({ name: name.trim(), definition: definition.trim() || null, group_id: group || null });
     setBusy(false);
     if (saved) onClose();
+    else setFailed(true);
   };
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
@@ -60,7 +64,7 @@ export function NewConceptDialog({ content, onClose, onCreate }: Props<NewConcep
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t("dataModels.newElement.conceptHelp")}</Typography>
           <Stack spacing={2}>
             <TextField autoFocus required label={t("dataModels.conceptual.name")} value={name} onChange={(e) => setName(e.target.value)}
-              helperText={taken ? t("dataModels.newElement.sameName") : undefined} slotProps={{ htmlInput: { dir: "auto", maxLength: 300 } }} />
+              error={taken} helperText={taken ? t("dataModels.newElement.sameName") : undefined} slotProps={{ htmlInput: { dir: "auto", maxLength: 300 } }} />
             <TextField multiline minRows={2} label={t("dataModels.conceptual.definition")} value={definition} onChange={(e) => setDefinition(e.target.value)}
               slotProps={{ htmlInput: { dir: "auto" } }} />
             {!!content.groups?.length && (
@@ -71,10 +75,11 @@ export function NewConceptDialog({ content, onClose, onCreate }: Props<NewConcep
               </TextField>
             )}
           </Stack>
+          {failed && <Alert severity="error" sx={{ mt: 2 }}>{t("dataModels.newElement.failed")}</Alert>}
         </DialogContent>
         <DialogActions>
           <Button disabled={busy} onClick={onClose}>{t("dataModels.cancel")}</Button>
-          <Button type="submit" variant="contained" loading={busy} disabled={!name.trim()}>{t("dataModels.newElement.createConcept")}</Button>
+          <Button type="submit" variant="contained" loading={busy} disabled={!name.trim() || taken}>{t("dataModels.newElement.createConcept")}</Button>
         </DialogActions>
       </form>
     </Dialog>
@@ -86,13 +91,17 @@ export function NewGroupDialog({ content, onClose, onCreate }: Props<NewGroup>) 
   const [name, setName] = useState("");
   const [members, setMembers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const taken = !!name.trim() && !!content.groups?.some((g) => sameName(g.name, name));
   const free = content.entities.filter((e) => !e.group_id);
   const submit = async () => {
-    if (!name.trim() || busy) return;
+    if (!name.trim() || taken || busy) return;
     setBusy(true);
+    setFailed(false);
     const saved = await onCreate({ name: name.trim(), members });
     setBusy(false);
     if (saved) onClose();
+    else setFailed(true);
   };
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="sm">
@@ -102,7 +111,7 @@ export function NewGroupDialog({ content, onClose, onCreate }: Props<NewGroup>) 
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t("dataModels.newElement.groupHelp")}</Typography>
           <Stack spacing={2}>
             <TextField autoFocus required label={t("dataModels.conceptual.name")} value={name} onChange={(e) => setName(e.target.value)}
-              slotProps={{ htmlInput: { dir: "auto", maxLength: 300 } }} />
+              error={taken} helperText={taken ? t("dataModels.newElement.sameGroupName") : undefined} slotProps={{ htmlInput: { dir: "auto", maxLength: 300 } }} />
             {free.length > 0 && (
               <TextField select label={t("dataModels.newElement.members")} value={members}
                 onChange={(e) => setMembers(e.target.value as unknown as string[])}
@@ -118,10 +127,11 @@ export function NewGroupDialog({ content, onClose, onCreate }: Props<NewGroup>) 
               </TextField>
             )}
           </Stack>
+          {failed && <Alert severity="error" sx={{ mt: 2 }}>{t("dataModels.newElement.failed")}</Alert>}
         </DialogContent>
         <DialogActions>
           <Button disabled={busy} onClick={onClose}>{t("dataModels.cancel")}</Button>
-          <Button type="submit" variant="contained" loading={busy} disabled={!name.trim()}>{t("dataModels.newElement.createGroup")}</Button>
+          <Button type="submit" variant="contained" loading={busy} disabled={!name.trim() || taken}>{t("dataModels.newElement.createGroup")}</Button>
         </DialogActions>
       </form>
     </Dialog>

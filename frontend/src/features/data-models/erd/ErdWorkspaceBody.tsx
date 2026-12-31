@@ -123,7 +123,8 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
   const [bodyEl, setBodyEl] = useState<HTMLDivElement | null>(null);
   const availableWidth = useElementWidth(bodyEl);
   const layout = workspaceLayout(availableWidth, expandedEditor ? (physical ? 760 : 700) : panelWidth, !railCollapsed);
-  const panelOpen = panelChoice ?? (selectedEntity !== null);
+  // An observed model opens on its overview: where it was read from, and why it is read-only.
+  const panelOpen = panelChoice ?? (selectedEntity !== null || observed);
   const panelFloats = layout.panel.mode === "overlay";
   const [railOpen, setRailOpen] = useState(false);
   const railFloats = layout.rail.mode === "overlay";
@@ -208,7 +209,7 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
     [placedRects, sizeOf, viewCentre],
   );
 
-  const fitNow = useCallback(() => void flow.fitView({ padding: 0.15, duration: 300 }), [flow]);
+  const fitNow = useCallback(() => void flow.fitView({ padding: 0.15, maxZoom: 1, duration: 300 }), [flow]);
 
   const focusNode = useCallback(
     (id: string) => window.setTimeout(() => void flow.fitView({ nodes: [{ id }], padding: 0.4, maxZoom: 1, duration: 300 }), 50),
@@ -217,7 +218,7 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
 
   /** Show the whole view once React Flow has drawn the boxes just placed. */
   const fitSoon = useCallback(() => {
-    window.setTimeout(() => void flow.fitView({ padding: 0.15, duration: 300 }), 50);
+    window.setTimeout(() => void flow.fitView({ padding: 0.15, maxZoom: 1, duration: 300 }), 50);
   }, [flow]);
 
   // The canvas changed width (a column opened, closed, docked, floated or was
@@ -229,7 +230,7 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
   useEffect(() => {
     if (lastInsets.current === canvasInsets) return;
     lastInsets.current = canvasInsets;
-    const timer = window.setTimeout(() => void flow.fitView({ padding: 0.15, duration: 300 }), 150);
+    const timer = window.setTimeout(() => void flow.fitView({ padding: 0.15, maxZoom: 1, duration: 300 }), 150);
     return () => window.clearTimeout(timer);
   }, [canvasInsets, flow]);
 
@@ -736,6 +737,8 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
             edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
+            // Two small tables never fill the screen.
+            fitViewOptions={{ padding: 0.15, maxZoom: 1 }}
             onNodeDragStop={onNodeDragStop}
             onConnect={onConnect}
             onConnectStart={(_, p) => setConnectingFrom(p.nodeId ?? null)}
@@ -799,7 +802,7 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
               size="small"
               disabled={!selectedEntity}
               startIcon={<span aria-hidden="true"><MaterialSymbol icon="home" size={16} /></span>}
-              onClick={() => { if (canLeaveDraft()) { setDirty(false); setSelectedEntity(null); } }}
+              onClick={() => { if (canLeaveDraft()) { setDirty(false); setSelectedEntity(null); setPanelChoice(true); } }}
             >
               {t("dataModels.conceptualNav.overview")}
             </Button>

@@ -1,8 +1,5 @@
 import type { DmContent } from "@/types";
-import { CONCEPT_WIDTH, CONCEPT_HEIGHT, CONTEXT_WIDTH } from "./conceptualProjection";
-
-/** Room between two concepts side by side for the name and cardinalities of their relationship. */
-const COLUMN_GAP = 152;
+import { COLUMN_GAP, CONCEPT_WIDTH, CONCEPT_HEIGHT, CONTEXT_WIDTH } from "./conceptualProjection";
 
 /** Keep each model-local group contiguous; context sits in a separate band. */
 export function conceptualLayout(content: DmContent, showContext: boolean, contextType = "") {

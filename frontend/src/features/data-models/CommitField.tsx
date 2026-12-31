@@ -101,6 +101,8 @@ export default function CommitField({
         multiline={multiline}
         minRows={multiline ? 2 : undefined}
         maxRows={multiline ? 8 : undefined}
+        // Lines up with its column in both directions; the text keeps its own.
+        sx={outlined ? undefined : { "& input": { textAlign: "left" } }}
         slotProps={{
           htmlInput: {
             ...(outlined ? {} : { "aria-label": label }),
