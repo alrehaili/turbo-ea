@@ -36,6 +36,7 @@ vi.mock("@/components/CardDetailSidePanel", () => ({ default: () => null }));
 import { api } from "@/api/client";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useSavedReport } from "@/hooks/useSavedReport";
+import { CARD_TITLE_MIN_WIDTH } from "@/components/cardColumns";
 
 const BP_TYPE = {
   key: "BusinessProcess",
@@ -249,7 +250,6 @@ describe("ProcessMapReport narrow card headers", () => {
     expect(getComputedStyle(header).flexWrap).toBe("wrap");
 
     const title = within(chart()).getByText("Invoicing");
-    expect(getComputedStyle(title).minWidth).not.toBe("0px");
-    expect(getComputedStyle(title).minWidth).not.toBe("");
+    expect(getComputedStyle(title).minWidth).toBe(`${CARD_TITLE_MIN_WIDTH}px`);
   });
 });

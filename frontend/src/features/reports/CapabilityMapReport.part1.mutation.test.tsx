@@ -1131,7 +1131,7 @@ describe("mark-click spotlight", () => {
     const chip = (name: string) => within(chart()).getByLabelText(name);
     // Nothing is dimmed or pulsing before a mark is clicked.
     for (const name of ["Stayer", "LeafStay", "Calm"]) {
-      expect(getComputedStyle(chip(name)).opacity).toBe("");
+      expect(getComputedStyle(chip(name)).opacity).toBe("1");
       expect(getComputedStyle(chip(name)).animation).toBe("");
     }
 
@@ -1141,8 +1141,8 @@ describe("mark-click spotlight", () => {
       expect(getComputedStyle(within(chart()).getByLabelText("Retiree")).animation).toBe(PULSE),
     );
     expect(getComputedStyle(chip("LeafRetiree")).animation).toBe(PULSE);
-    expect(getComputedStyle(chip("Retiree")).opacity).toBe("");
-    expect(getComputedStyle(chip("LeafRetiree")).opacity).toBe("");
+    expect(getComputedStyle(chip("Retiree")).opacity).toBe("1");
+    expect(getComputedStyle(chip("LeafRetiree")).opacity).toBe("1");
     for (const name of ["Stayer", "LeafStay", "Calm"]) {
       expect(getComputedStyle(chip(name)).opacity).toBe("0.3");
       expect(getComputedStyle(chip(name)).animation).toBe("");

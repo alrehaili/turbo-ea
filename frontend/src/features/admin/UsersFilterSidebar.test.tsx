@@ -10,7 +10,7 @@
  */
 import { useState } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, within, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, within, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 vi.mock("@/components/grid/ColumnOrderSection", () => ({
@@ -23,6 +23,7 @@ vi.mock("@/components/grid/ColumnOrderSection", () => ({
 
 import type { AppRole } from "@/types";
 import { createTheme } from "@mui/material/styles";
+import { restingStyle } from "@/test/restingStyle";
 import { brand } from "@/theme";
 import { STATUS_COLORS, WARNING_STRONG_COLOR } from "@/theme/tokens";
 import UsersFilterSidebar, {
@@ -447,7 +448,7 @@ describe("UsersFilterSidebar sections", () => {
   it("fills the selected status and auth chips and outlines the rest", async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    const chip = (label: string) => screen.getByText(label).closest(".MuiChip-root");
+    const chip = (label: string) => screen.getByText(label).closest(".MuiChip-root")!;
 
     for (const label of ["Active", "Invited", "Disabled", "Local", "SSO"]) {
       expect(chip(label)).toHaveClass("MuiChip-outlined");
@@ -459,12 +460,11 @@ describe("UsersFilterSidebar sections", () => {
     expect(chip("Active")).toHaveClass("MuiChip-outlined");
     expect(chip("Local")).toHaveClass("MuiChip-outlined");
     // Selected: white on the option's colour; the rest keep the colour on the outline.
-    act(() => (chip("SSO") as HTMLElement).blur()); // a focus-visible chip shows MUI's focus shade instead
     const white = createTheme().palette.common.white;
-    expect(chip("Invited")).toHaveStyle({ backgroundColor: WARNING_STRONG_COLOR, color: white });
-    expect(chip("SSO")).toHaveStyle({ backgroundColor: brand.primary, color: white });
-    expect(chip("Active")).toHaveStyle({ color: STATUS_COLORS.success });
-    expect(chip("Local")).toHaveStyle({ color: createTheme().palette.grey[600] });
+    expect(restingStyle(chip("Invited"))).toHaveStyle({ backgroundColor: WARNING_STRONG_COLOR, color: white });
+    expect(restingStyle(chip("SSO"))).toHaveStyle({ backgroundColor: brand.primary, color: white });
+    expect(restingStyle(chip("Active"))).toHaveStyle({ color: STATUS_COLORS.success });
+    expect(restingStyle(chip("Local"))).toHaveStyle({ color: createTheme().palette.grey[600] });
   });
 });
 

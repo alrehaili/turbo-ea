@@ -555,7 +555,8 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
                   <IconButton
                     size="small"
                     edge="end"
-                    disabled={readOnly || dirty}
+                    // A foreign key the source reported is not this model's to remove.
+                    disabled={readOnly || dirty || (observed && !!r.source_ref)}
                     aria-label={t("dataModels.deleteRelationship")}
                     onClick={(ev) => {
                       ev.stopPropagation();

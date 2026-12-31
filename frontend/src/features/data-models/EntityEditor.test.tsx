@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { dmContent } from "@/test/fixtures/dataModel";
+import { restingStyle } from "@/test/restingStyle";
 
 // The real picker browses the inventory; the link dialog's own test covers it.
 vi.mock("@/components/CardPicker", () => ({ default: () => <div data-testid="card-picker" /> }));
@@ -325,8 +326,12 @@ describe("EntityEditor", () => {
     setup();
     await userEvent.type(screen.getByRole("textbox", { name: "Find attribute" }), "email");
     const table = screen.getByRole("table", { name: "Attributes of Customer" });
-    expect(within(table).getAllByRole("textbox", { name: "Attribute name" })).toHaveLength(1);
-    expect(within(table).getByRole("textbox", { name: "Attribute name" })).toHaveValue("email");
+    // A hidden row keeps its field, and with it an unsaved draft.
+    const shown = within(table)
+      .getAllByRole("textbox", { name: "Attribute name" })
+      .filter((field) => restingStyle(field.closest("tr")!).style.display !== "none");
+    expect(shown).toHaveLength(1);
+    expect(shown[0]).toHaveValue("email");
   });
 
   it("shows physical columns with native types separate from editable logical mappings", async () => {

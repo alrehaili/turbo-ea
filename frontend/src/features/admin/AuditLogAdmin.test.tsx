@@ -18,7 +18,7 @@ import AuditLogAdmin from "./AuditLogAdmin";
 
 const t = (key: string) => i18n.t(`admin:${key}`) as string;
 /** MUI tabs with an icon carry the icon's ligature text in their accessible name. */
-const named = (label: string) => (name: string) => name === label || name.endsWith(` ${label}`);
+const named = (label: string) => (name: string) => name.endsWith(label);
 
 function LocationProbe() {
   const loc = useLocation();

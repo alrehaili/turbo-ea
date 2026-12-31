@@ -77,7 +77,7 @@ export default function AttributeRow({
 
   return (
     <>
-      <TableRow sx={{ display: hidden ? "none" : undefined, "& > td": { borderBottom: open ? 0 : undefined } }}>
+      <TableRow style={{ display: hidden ? "none" : undefined }} sx={{ "& > td": { borderBottom: open ? 0 : undefined } }}>
         <TableCell align="center">
           <Checkbox
             size="small"
@@ -184,7 +184,7 @@ export default function AttributeRow({
         </TableCell>
       </TableRow>
       {opened && (
-        <TableRow sx={{ display: open && !hidden ? undefined : "none" }}>
+        <TableRow style={{ display: open && !hidden ? undefined : "none" }}>
           <TableCell colSpan={5} sx={{ bgcolor: "action.hover" }}>
             <Stack spacing={1.5} sx={{ py: 1 }}>
               {physical && (

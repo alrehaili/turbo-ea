@@ -7,6 +7,7 @@ import { DndContext, MouseSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { describe, expect, it, vi } from "vitest";
 
+import { restingStyle } from "@/test/restingStyle";
 import type { PpmTask } from "@/types";
 
 import PpmTaskCard from "./PpmTaskCard";
@@ -102,9 +103,8 @@ describe("PpmTaskCard external reference", () => {
     renderCard(
       task({ external_url: JIRA, external_ref: "ERP-163 Execute the user acceptance tests" }),
     );
-    expect(screen.getByRole("link", { name: /^ERP-163/ })).toHaveStyle({
-      fontSize: "0.7rem",
-      maxWidth: "120px",
-    });
+    const { style } = restingStyle(screen.getByRole("link", { name: /^ERP-163/ }));
+    expect(style.fontSize).toBe("0.7rem");
+    expect(style.maxWidth).toBe("120px");
   });
 });

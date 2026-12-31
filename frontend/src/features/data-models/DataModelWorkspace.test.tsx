@@ -1754,6 +1754,7 @@ describe("DataModelWorkspace — finding the way", () => {
   it("an observed model opens on where it was read from", async () => {
     localStorage.clear();
     content = dmContent({ kind: "physical" });
+    content.relationships = content.relationships.map((r) => ({ ...r, source_ref: { fqn: r.name } }));
     modelOver = {
       architecture_state: "observed",
       source: { connection: "Demo catalog", service: "svc", database: "demo_db", schema: "app", fetched_at: null },
@@ -1762,6 +1763,9 @@ describe("DataModelWorkspace — finding the way", () => {
     await revisionChip(3);
     expect(screen.getByTestId("dm-side-panel")).toBeVisible();
     expect(screen.getByTestId("dm-provenance")).toHaveTextContent("Demo catalog · demo_db · app");
+    // A foreign key the source reported can be read and annotated, not removed.
+    const list = within(screen.getByRole("list", { name: "Relationships" }));
+    list.getAllByRole("button", { name: "Delete relationship" }).forEach((b) => expect(b).toBeDisabled());
   });
 
   it("focus mode turns on and off without touching the model", async () => {

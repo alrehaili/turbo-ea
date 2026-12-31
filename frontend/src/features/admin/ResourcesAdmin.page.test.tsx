@@ -1083,7 +1083,7 @@ describe("ResourcesAdmin — cut-off name and card hover", () => {
     const cell = renderCell("card_name", LINK_ROW);
     const text = cell.getByTestId("truncated-text");
     expect(text).toHaveTextContent(/^Old CRM$/);
-    expect(getComputedStyle(text).minWidth).toBe("0");
+    expect(getComputedStyle(text).minWidth).toBe("0px");
     expect(within(text).getByRole("link", { name: "Old CRM" })).toHaveAttribute(
       "href",
       "/cards/card-2?tab=resources",

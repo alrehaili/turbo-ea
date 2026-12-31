@@ -60,6 +60,7 @@ vi.mock("@/components/CardDetailSidePanel", () => ({ default: () => null }));
 import { mockApi } from "@/test/apiMock";
 import { hookState, withMetamodel } from "@/test/hooks";
 import { makeCardType } from "@/test/fixtures/metamodel";
+import { keyboardFocusIsVisible } from "@/test/keyboardFocus";
 import CapabilityMapReport from "./CapabilityMapReport";
 import ProcessMapReport from "./ProcessMapReport";
 
@@ -143,6 +144,7 @@ describe.each<[string, ReactElement]>([
   };
 
   it("shows the short amount and gives the exact one to the keyboard and a screen reader", async () => {
+    keyboardFocusIsVisible();
     const { amount } = await mount();
     expect(plain(amount.querySelector("[aria-hidden]")?.textContent)).toBe("\u20c1 1.25 M");
     expect(within(amount).getByText("1,250,000 Saudi riyals")).toBeInTheDocument();

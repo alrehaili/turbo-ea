@@ -58,7 +58,7 @@ describe("LifecyclePhaseBar", () => {
 
   it("leaves a middle segment square", () => {
     renderBar({ lifecycle: { plan: day(10), active: day(30), phaseOut: day(60) } });
-    expect(style(screen.getByLabelText(`Active: on ${day(30)}`)).borderRadius).toBe("0");
+    expect(style(screen.getByLabelText(`Active: on ${day(30)}`)).borderRadius).toBe("0px");
   });
 
   it("marks End of Life with a pin at its date", () => {

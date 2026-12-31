@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { restingStyle } from "@/test/restingStyle";
 
 const motion = vi.hoisted(() => ({ reduced: false }));
 vi.mock("./useReducedMotion", () => ({ useReducedMotion: () => motion.reduced }));
@@ -381,7 +382,7 @@ describe("StickyScoreBar", () => {
       expect(figure).toContainElement(screen.getByTestId("sticky-score-flash"));
       expect(figure).toContainElement(screen.getByTestId("sticky-score-halo"));
       expect(figure).toContainElement(screen.getByTestId("sticky-score-impact-glow"));
-      expect(screen.getByTestId("sticky-score-halo")).toHaveStyle({ borderRadius: "inherit" });
+      expect(restingStyle(screen.getByTestId("sticky-score-halo")).style.borderRadius).toBe("inherit");
     });
 
     it("offers no pin", () => {

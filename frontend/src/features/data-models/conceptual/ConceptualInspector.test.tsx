@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { restingStyle } from "@/test/restingStyle";
 import { MemoryRouter } from "react-router";
 import type { DmContent } from "@/types";
 import ConceptualInspector from "./ConceptualInspector";
@@ -133,7 +134,7 @@ describe("conceptual inspector", () => {
     const withRel = { ...content, concept_relationships: [{ id: "r", name: "signs", source_entity_id: "e", target_entity_id: null, source_context_id: null, target_context_id: "c", directed: true }] } as unknown as DmContent;
     render(<MemoryRouter><ConceptualInspector content={withRel} selected={{ kind: "concept", id: "e" }} readOnly={false} onRun={vi.fn()} onSelectRelationship={onSelect} /></MemoryRouter>);
     const row = screen.getByRole("button", { name: /Supplier → signs →/ });
-    expect(row).toHaveStyle({ textTransform: "none", justifyContent: "flex-start", textAlign: "start" });
+    expect(restingStyle(row)).toHaveStyle({ textTransform: "none", justifyContent: "flex-start", textAlign: "start" });
     expect(screen.queryByText(NO_RELATIONSHIPS)).not.toBeInTheDocument();
     await userEvent.click(row);
     expect(onSelect).toHaveBeenCalledWith("r");
