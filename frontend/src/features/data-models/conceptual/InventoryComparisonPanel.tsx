@@ -20,12 +20,15 @@ export default function InventoryComparisonPanel({
   readOnly,
   onClose,
   onRun,
+  onRegister,
 }: {
   modelId: string;
   content: DmContent;
   readOnly: boolean;
   onClose: () => void;
   onRun: (ops: DmOp[]) => Promise<boolean>;
+  /** Register a concept only this model has; absent where the reader may not. */
+  onRegister?: (entityId: string) => void;
 }) {
   const { t } = useTranslation("diagrams");
   const query = useApiQuery<DmInventoryComparison>(`/data-models/${modelId}/inventory-comparison`);
@@ -79,11 +82,32 @@ export default function InventoryComparisonPanel({
       </Stack>
     </Stack>
   );
+  const cardOf = (id: string) => content.traces.find((tr) => tr.entity_id === id && tr.mapping_kind === "realizes_concept")?.card;
+  const unlinked = content.entities.filter((e) => !cardOf(e.id));
+  const renamed = content.entities.flatMap((e) => {
+    const card = cardOf(e.id);
+    return card && card.name.trim() !== e.name.trim() ? [{ entity: e, card }] : [];
+  });
   return (
     <Dialog open onClose={busy ? undefined : onClose} fullWidth maxWidth="md">
       <DialogTitle>{t("dataModels.conceptual.compareInventory")}</DialogTitle>
       <DialogContent>
         <Alert severity="info">{t("dataModels.conceptual.comparisonHelp")}</Alert>
+        <Typography variant="subtitle1" component="h3" sx={{ mt: 2 }}>{t("dataModels.comparison.concepts")}</Typography>
+        {!unlinked.length && !renamed.length && <Typography variant="body2" color="text.secondary">{t("dataModels.comparison.allLinked")}</Typography>}
+        {unlinked.map((e) => (
+          <Stack key={e.id} direction="row" alignItems="center" spacing={1}>
+            <Typography sx={{ flex: 1, minWidth: 0 }}><bdi>{e.name}</bdi> · {t("dataModels.comparison.notRegistered")}</Typography>
+            {onRegister && <Button disabled={readOnly || busy} aria-label={t("dataModels.register.title", { name: e.name })} onClick={() => onRegister(e.id)}>{t("dataModels.register.action")}</Button>}
+          </Stack>
+        ))}
+        {renamed.map(({ entity, card }) => (
+          <Stack key={entity.id} direction="row" alignItems="center" spacing={1}>
+            <Typography sx={{ flex: 1, minWidth: 0 }}><bdi>{entity.name}</bdi> · {t("dataModels.comparison.renamed", { name: card.name })}</Typography>
+            <Button disabled={readOnly || busy} onClick={() => void apply([{ op: "entity.update", id: entity.id, name: card.name }])}>{t("dataModels.comparison.useInventoryName")}</Button>
+          </Stack>
+        ))}
+        <Typography variant="subtitle1" component="h3" sx={{ mt: 2 }}>{t("dataModels.comparison.relationships")}</Typography>
         {(query.loading || busy) && <LinearProgress />}
         {query.error && (
           <Alert severity="error" action={<Button onClick={query.refetch}>{t("dataModels.retry")}</Button>}>

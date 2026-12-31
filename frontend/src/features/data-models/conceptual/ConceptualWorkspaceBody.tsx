@@ -11,6 +11,7 @@
  * every accepted edit uses the shared command/undo session.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -20,7 +21,6 @@ import Stack from "@mui/material/Stack";
 import Switch from "@mui/material/Switch";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import Menu from "@mui/material/Menu";
 import Popover from "@mui/material/Popover";
 import Tooltip from "@mui/material/Tooltip";
 import { useTheme } from "@mui/material/styles";
@@ -36,8 +36,15 @@ import { parseEnd, type RelationshipForm } from "./relationshipForm";
 import ConceptRelationshipDialog from "./ConceptRelationshipDialog";
 import ConceptualInspector from "./ConceptualInspector";
 import InventoryComparisonPanel from "./InventoryComparisonPanel";
+import { NewConceptDialog, NewGroupDialog, type NewConcept, type NewGroup } from "./NewElementDialogs";
+import RegisterConceptDialog from "./RegisterConceptDialog";
+import CanvasControls from "../workspace/CanvasControls";
+import ModelExplorer, { type ExplorerSection } from "../workspace/ModelExplorer";
+import { useCanvasPrefs } from "../workspace/useCanvasPrefs";
+import { ENTITY_PARAM } from "../elementLink";
+import { START_FROM_INVENTORY, START_PARAM } from "../startParam";
 import Typography from "@mui/material/Typography";
-import { Controls, useViewport, useEdgesState, useNodesState, useReactFlow, type FitViewOptions, type Edge, type EdgeTypes, type Node, type NodeTypes } from "@xyflow/react";
+import { useEdgesState, useNodesState, useReactFlow, type FitViewOptions, type Edge, type EdgeTypes, type Node, type NodeTypes } from "@xyflow/react";
 import CardMultiPicker from "@/components/CardMultiPicker";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import LinkifiedText from "@/components/LinkifiedText";
@@ -46,7 +53,7 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useRelationLabel, useTypeLabel } from "@/hooks/useResolveLabel";
-import type { DmContent, DmRoles } from "@/types";
+import type { DmContent, DmFindingObject, DmRoles } from "@/types";
 import ErdCanvas from "../ErdCanvas";
 import { placeBeside, type Rect } from "../erdLayout";
 import WorkspaceFrame, { ToolButton, WorkspaceGate } from "../workspace/WorkspaceFrame";
@@ -65,7 +72,6 @@ import DiscoveryPreviewDialog from "./DiscoveryPreviewDialog";
 import type { DiscoveryPlan } from "./discoveryOps";
 import SemanticEdge from "./SemanticEdge";
 import { conceptualLayout } from "./conceptualLayout";
-import { Link as RouterLink } from "react-router";
 import { useIsRtl } from "@/hooks/useIsRtl";
 
 const NODE_TYPES: NodeTypes = { dmConcept: ConceptNode, dmContext: ContextNode, dmGroup: GroupNode };
@@ -86,8 +92,15 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const typeLabel = useTypeLabel();
   const { modelId, content, view, canEdit, canLayout, readOnly, run, patchView } = session;
   const flow = useReactFlow();
-  const { zoom } = useViewport();
-  const [selected, setSelected] = useState<Selected>(null);
+  const navigate = useNavigate();
+  /** A link to one concept (``?entity=``), and the import a new model starts with; both read once. */
+  const [params, setParams] = useSearchParams();
+  const [selected, setSelected] = useState<Selected>(() => {
+    const id = params.get(ENTITY_PARAM);
+    return id ? { kind: "concept", id } : null;
+  });
+  const [naming, setNaming] = useState<"concept" | "group" | null>(null);
+  const [registering, setRegistering] = useState<string | null>(null);
   const [browseKind, setBrowseKind] = useState<"concepts" | "contextCards" | "relationships" | "groups" | null>(null);
   // What the browser lists; kept while it closes so its content does not switch under the fade.
   const [browseShown, setBrowseShown] = useState<NonNullable<typeof browseKind>>("concepts");
@@ -103,7 +116,6 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
   const [resolving, setResolving] = useState(false);
   const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
-  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
   useUnsavedChangesGuard(dirty, t("dataModels.editing.leaveConfirm"));
   const requestAction = (action: () => void) => {
     if (dirty) setPendingAction(() => action);
@@ -140,8 +152,22 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const width = useElementWidth(host);
   const [panelWidth, setPanelWidth] = useState<number | null>(null);
-  const layout = catalogLayout(width, { catalog: null, inspector: panelWidth }, { catalog: false, inspector: panelOpen });
-  const [picking, setPicking] = useState(false);
+  const [explorerOpen, setExplorerOpen] = useState(true);
+  const [explorerWidth, setExplorerWidth] = useState<number | null>(null);
+  const layout = catalogLayout(width, { catalog: explorerWidth, inspector: panelWidth }, { catalog: explorerOpen, inspector: panelOpen });
+  // Where the panels would cover the canvas, the explorer starts folded; opening it is one click.
+  const explorerFloats = layout.catalog.mode === "overlay";
+  useEffect(() => { if (explorerFloats) setExplorerOpen(false); }, [explorerFloats]);
+  const [picking, setPicking] = useState(() => params.get(START_PARAM) === START_FROM_INVENTORY);
+  useEffect(() => {
+    if (!params.has(START_PARAM) && !params.has(ENTITY_PARAM)) return;
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete(START_PARAM);
+      next.delete(ENTITY_PARAM);
+      return next;
+    }, { replace: true });
+  }, [params, setParams]);
   const [discoverIds, setDiscoverIds] = useState<string[] | null>(null);
   useEffect(() => {
     const data = content.data;
@@ -174,6 +200,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   }, [projection, connecting, connectIds, setNodes, setEdges]);
 
   const canvasRef = useRef<HTMLDivElement>(null);
+  const canvasPrefs = useCanvasPrefs(projection?.nodes.length ?? 0, Math.max(0, width - layout.inspector.width - layout.catalog.width));
   const fitOptions = useMemo<FitViewOptions>(() => ({
     maxZoom: 1,
     padding: layout.inspector.mode === "overlay" && panelOpen
@@ -215,15 +242,28 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
     return { x: Math.round(c.x - CONCEPT_WIDTH / 2), y: Math.round(c.y) };
   }, [flow]);
 
-  const addConcept = async () => {
+  const addConcept = async (concept: NewConcept) => {
     const id = crypto.randomUUID();
-    const n = (content.data?.entities.length ?? 0) + 1;
-    const res = await run([{ op: "entity.create", id, name: t("dataModels.conceptual.newConceptName", { n }) }]);
-    if (!res) return;
+    const res = await run([{ op: "entity.create", id, ...concept }]);
+    if (!res) return false;
     const [spot] = placeBeside(placedRects(), [conceptSize], viewCentre());
     await patchView({ [id]: { ...spot, collapsed: false } });
     setSelected({ kind: "concept", id });
     setPanelOpen(true);
+    return true;
+  };
+
+  /** The group and the concepts that move into it, as one command. */
+  const addGroup = async ({ name, members }: NewGroup) => {
+    const id = crypto.randomUUID();
+    const res = await run([
+      { op: "group.create", id, name, ordinal: content.data?.groups?.length ?? 0 },
+      ...members.map((member) => ({ op: "entity.update", id: member, group_id: id })),
+    ]);
+    if (!res) return false;
+    setSelected({ kind: "group", id });
+    setPanelOpen(true);
+    return true;
   };
 
   /** One command for everything kept in the preview, then place the new boxes beside the old. */
@@ -309,7 +349,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const byRank = compareByRank(browseSearch);
   const browseResults = browseRows.filter((row) => searchRank(row.label, browseSearch) >= 0).sort((a, b) => byRank({ name: a.label }, { name: b.label }) || a.id.localeCompare(b.id));
   const openBrowser = (kind: NonNullable<typeof browseKind>) => { setBrowseSearch(""); setBrowseShown(kind); setBrowseKind(kind); };
-  const navigateObject = (row: typeof browseRows[number]) => {
+  const navigateObject = (row: { id: string; label: string; kind: "concept" | "context" | "group" | "relationship" }) => {
     if (row.kind === "relationship") { navigateRelationship(row.id); setBrowseKind(null); return; }
     requestAction(() => {
       if (row.kind === "context") { setShowContext(true); setContextType(""); }
@@ -321,14 +361,44 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
   const tools = (
     <>
       <Box sx={{ flex: 1 }} />
+      <ToolButton label={t(explorerOpen ? "dataModels.explorer.close" : "dataModels.explorer.open")}
+        icon="left_panel_open" onClick={() => setExplorerOpen(!explorerOpen)} />
       <ToolButton label={panelOpen ? t("dataModels.hidePanel") : t("dataModels.showPanel")}
-        icon="view_sidebar" onClick={() => setPanelOpen(!panelOpen)} />
+        icon="right_panel_open" onClick={() => setPanelOpen(!panelOpen)} />
     </>
   );
-  const menuAction = (action: () => void) => { setMoreAnchor(null); requestAction(action); };
+  const canRegister = !readOnly && !!roles.data?.concept_types.length && !!(user?.permissions?.["*"] || user?.permissions?.["inventory.create"]);
+  const canSetRoles = !!(user?.permissions?.["*"] || user?.permissions?.["admin.metamodel"]);
+  const linkedIds = new Set(data.traces.filter((tr) => tr.mapping_kind === "realizes_concept" && tr.card).map((tr) => tr.entity_id));
+  const conceptItems = (groupId: string | null) => data.entities
+    .filter((e) => (e.group_id ?? null) === groupId)
+    .map((e) => ({ id: e.id, name: e.name, linked: linkedIds.has(e.id) }));
+  const groups = [...(data.groups ?? [])].sort((a, b) => a.ordinal - b.ordinal || a.name.localeCompare(b.name));
+  const ungrouped = conceptItems(null);
+  const explorerSections: ExplorerSection[] = [
+    ...groups.map((g) => ({ id: g.id, label: g.name, icon: "folder_open", items: conceptItems(g.id), onOpen: () => navigateObject({ kind: "group", id: g.id, label: g.name }) })),
+    ...(ungrouped.length || !groups.length ? [{ id: "ungrouped", label: t(groups.length ? "dataModels.conceptual.ungrouped" : "dataModels.conceptualNav.concepts"), icon: "category", items: ungrouped }] : []),
+    ...(hasContext ? [{
+      id: "context",
+      label: t("dataModels.conceptual.context"),
+      icon: "hub",
+      items: (data.context_refs ?? []).map((c) => ({ id: c.id, name: endLabel(null, c.id), icon: types.find((ct) => ct.key === c.card?.type)?.icon || "category" })),
+    }] : []),
+  ];
+  const openElement = (id: string) => {
+    const isConcept = data.entities.some((e) => e.id === id);
+    navigateObject({ kind: isConcept ? "concept" : "context", id, label: "" });
+    if (explorerFloats) setExplorerOpen(false);
+  };
+  const openObject = (object: DmFindingObject) => {
+    if (object.kind === "concept_relationship") navigateRelationship(object.id);
+    else if (object.kind === "group") navigateObject({ kind: "group", id: object.id, label: object.name });
+    else if (object.entity_id) navigateObject({ kind: "concept", id: object.entity_id, label: object.name });
+  };
+  const registered = registering ? data.entities.find((e) => e.id === registering) : undefined;
 
   return (
-    <WorkspaceFrame publishingBlocked={dirty} session={{ ...session, undo: dirty ? [] : session.undo, redo: dirty ? [] : session.redo, doUndo: () => requestAction(session.doUndo), doRedo: () => requestAction(session.doRedo), publish: async () => requestAction(() => void session.publish()) }} tools={tools}>
+    <WorkspaceFrame publishingBlocked={dirty} session={{ ...session, undo: dirty ? [] : session.undo, redo: dirty ? [] : session.redo, doUndo: () => requestAction(session.doUndo), doRedo: () => requestAction(session.doRedo), publish: async () => requestAction(() => void session.publish()) }} tools={tools} focusMode={canvasPrefs.focusMode} onOpenObject={openObject}>
       <Dialog open={pendingAction !== null} onClose={() => { if (!resolving) setPendingAction(null); }} maxWidth="xs" fullWidth>
         <DialogTitle>{t("dataModels.editing.unsaved")}</DialogTitle>
         <DialogContent>{t("dataModels.editing.selectionPrompt")}</DialogContent>
@@ -354,42 +424,23 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
       <Stack direction="row" spacing={1} useFlexGap alignItems="center"
         sx={{ px: 2, py: 0.5, flexWrap: "wrap", borderBottom: 1, borderColor: "divider", bgcolor: "background.paper" }}>
         <Button size="small" variant="outlined" startIcon={<span aria-hidden="true"><MaterialSymbol icon="add_box" size={18} /></span>}
-          disabled={readOnly} onClick={() => requestAction(() => void addConcept())}>{t("dataModels.conceptual.newConcept")}</Button>
+          disabled={readOnly} onClick={() => requestAction(() => setNaming("concept"))}>{t("dataModels.conceptual.newConcept")}</Button>
         <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="inventory_2" size={18} /></span>}
           disabled={readOnly || pickTypes.length === 0} onClick={() => requestAction(() => setPicking(true))}>{t("dataModels.conceptual.addFromInventory")}</Button>
         <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="conversion_path" size={18} /></span>}
           disabled={readOnly || data.entities.length + (data.context_refs?.length ?? 0) < 2}
           onClick={() => requestAction(() => openNewRelationship())}>{t("dataModels.conceptual.addRelationship")}</Button>
-        <Button size="small" aria-pressed={connecting} disabled={!canCreateRelationship} onClick={() => connecting ? setPanelOpen(true) : beginConnecting()}>{t("dataModels.conceptualNav.connectCards")}</Button>
-        {relationshipOptions.length ? <TextField select size="small" label={t("dataModels.conceptualNav.relationships")} value={activeRelationship?.id ?? ""} disabled={!relationshipOptions.length}
-          sx={{ minWidth: 180, maxWidth: 250 }} slotProps={{ select: { displayEmpty: true, renderValue: (value) => relationshipOptions.find((r) => r.id === value)?.name ?? t("dataModels.conceptualNav.browse", { n: relationshipOptions.length }) } }}
-          onChange={(e) => navigateRelationship(e.target.value)}>
-          <MenuItem value="" disabled>{t("dataModels.conceptualNav.browse", { n: relationshipOptions.length })}</MenuItem>
-          {relationshipOptions.map((r) => <MenuItem key={r.id} value={r.id} sx={{ whiteSpace: "normal" }}>{endLabel(r.source_entity_id, r.source_context_id)} {r.directed ? "→" : "↔"} {r.name} {r.directed ? "→" : "↔"} {endLabel(r.target_entity_id, r.target_context_id)}</MenuItem>)}
-        </TextField> : <Typography variant="body2" color="text.secondary">{t("dataModels.conceptualNav.noRelationships")}</Typography>}
+        <Button size="small" aria-pressed={connecting} disabled={!canCreateRelationship} startIcon={<span aria-hidden="true"><MaterialSymbol icon="ads_click" size={18} /></span>} onClick={() => connecting ? setPanelOpen(true) : beginConnecting()}>{t("dataModels.conceptualNav.connectCards")}</Button>
+        <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="create_new_folder" size={18} /></span>}
+          disabled={readOnly} onClick={() => requestAction(() => setNaming("group"))}>{t("dataModels.conceptual.newGroup")}</Button>
+        <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="compare_arrows" size={18} /></span>}
+          onClick={() => requestAction(() => setComparing(true))}>{t("dataModels.conceptual.compareInventory")}</Button>
         <Box sx={{ flex: 1 }} />
         <Tooltip title={t("dataModels.conceptual.purpose")}><span tabIndex={0} aria-label={t("dataModels.conceptualNav.about")}><MaterialSymbol icon="info" size={18} /></span></Tooltip>
-        <Stack direction="row" alignItems="center" role="group" aria-label={t("dataModels.conceptualNav.zoomControls")}>
-          <ToolButton label={t("dataModels.conceptualNav.zoomOut")} icon="remove" disabled={zoom <= 0.1} onClick={() => void flow.zoomOut({ duration: 200 })} />
-          <Tooltip title={t("dataModels.conceptualNav.actualSize")}><Button size="small" aria-label={t("dataModels.conceptualNav.actualSize")} onClick={() => void flow.zoomTo(1, { duration: 200 })} sx={{ minWidth: 58, fontVariantNumeric: "tabular-nums" }}>{Math.round(zoom * 100)}%</Button></Tooltip>
-          <ToolButton label={t("dataModels.conceptualNav.zoomIn")} icon="add" disabled={zoom >= 2} onClick={() => void flow.zoomIn({ duration: 200 })} />
-          <Button size="small" onClick={() => fitSoon()}>{t("dataModels.conceptualNav.fitModel")}</Button>
-        </Stack>
-        <Typography variant="caption" color={filtersActive ? "primary" : "text.secondary"} role="status" sx={{ maxWidth: 170, overflowWrap: "anywhere" }}>{filterStatus}</Typography>
+        {filtersActive && <Typography variant="caption" color="primary" role="status" sx={{ maxWidth: 170, overflowWrap: "anywhere" }}>{filterStatus}</Typography>}
         {hasContext && filtersActive && <Button size="small" onClick={resetFilters}>{t("dataModels.conceptualNav.resetFilters")}</Button>}
-        <Button size="small" aria-haspopup="dialog" aria-expanded={!!filterAnchor} onClick={(e) => setFilterAnchor(e.currentTarget)}>{t("dataModels.conceptualNav.contextFilters")}</Button>
-        <Button size="small" aria-haspopup="menu" aria-expanded={!!moreAnchor} onClick={(e) => setMoreAnchor(e.currentTarget)}
-          endIcon={<span aria-hidden="true"><MaterialSymbol icon="expand_more" size={18} /></span>}>{t("editor.toolbar.moreActions")}</Button>
-        <Menu anchorEl={moreAnchor} open={!!moreAnchor} onClose={() => setMoreAnchor(null)}>
-          <MenuItem disabled={readOnly} onClick={() => menuAction(() => {
-            const id = crypto.randomUUID();
-            void run([{ op: "group.create", id, name: t("dataModels.conceptual.newGroupName", { n: (data.groups?.length ?? 0) + 1 }), ordinal: data.groups?.length ?? 0 }]).then((res) => { if (res) { setSelected({ kind: "group", id }); setPanelOpen(true); } });
-          })}>{t("dataModels.conceptual.newGroup")}</MenuItem>
-          <MenuItem onClick={() => menuAction(() => setComparing(true))}>{t("dataModels.conceptual.compareInventory")}</MenuItem>
-          <MenuItem disabled={!canLayout || data.entities.length + (data.context_refs?.length ?? 0) < 2} onClick={() => menuAction(() => void autoArrange())}>{t("dataModels.autoArrange")}</MenuItem>
-          <MenuItem onClick={() => menuAction(() => void session.validate())}>{t("dataModels.validate")}</MenuItem>
-          {(user?.permissions?.["*"] || user?.permissions?.["admin.metamodel"]) && <MenuItem component={RouterLink} to="/admin/conceptual-roles">{t("dataModels.setup.rolesTitle")}</MenuItem>}
-        </Menu>
+        <Button size="small" aria-haspopup="dialog" aria-expanded={!!filterAnchor} startIcon={<span aria-hidden="true"><MaterialSymbol icon="filter_list" size={18} /></span>} onClick={(e) => setFilterAnchor(e.currentTarget)}>{t("dataModels.conceptualNav.contextFilters")}</Button>
+        {canSetRoles && <ToolButton label={t("dataModels.setup.rolesTitle")} icon="tune" onClick={() => requestAction(() => navigate("/admin/conceptual-roles"))} />}
       </Stack>
       <Popover open={!!filterAnchor} anchorEl={filterAnchor} onClose={() => setFilterAnchor(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
       <Stack role="dialog" aria-label={t("dataModels.conceptualNav.contextFilters")} spacing={1} sx={{ p: 2, width: 280 }}>
@@ -408,6 +459,24 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
         <Button size="small" disabled={!filtersActive} onClick={resetFilters}>{t("dataModels.conceptualNav.resetFilters")}</Button></>}
       </Stack></Popover>
       <Box ref={setHost} data-testid="dm-conceptual-body" sx={{ display: "flex", flex: 1, minHeight: 0, position: "relative" }}>
+        <WorkspaceSidePanel side="start" mode={layout.catalog.mode} open={explorerOpen} width={layout.catalog.width} minWidth={220} maxWidth={layout.catalog.maxWidth} title={t("dataModels.explorer.title")} openLabel={t("dataModels.explorer.open")} closeLabel={t("dataModels.explorer.close")} resizeLabel={t("dataModels.explorer.resize")} onOpen={() => setExplorerOpen(true)} onClose={() => setExplorerOpen(false)} onResize={setExplorerWidth} onCommit={setExplorerWidth} testId="dm-conceptual-explorer">
+          <ModelExplorer
+            sections={explorerSections}
+            listLabel={t("dataModels.explorer.elements")}
+            searchLabel={t("dataModels.conceptualNav.searchObjects")}
+            filters={["linked", "modelOnly"]}
+            selectedId={selected?.id ?? null}
+            onSelect={openElement}
+            footer={<Box sx={{ p: 1, pt: 1.5, borderTop: 1, borderColor: "divider", flexShrink: 0 }}>
+              {relationshipOptions.length ? <TextField select size="small" label={t("dataModels.conceptualNav.relationships")} value={activeRelationship?.id ?? ""} disabled={!relationshipOptions.length}
+          fullWidth slotProps={{ select: { displayEmpty: true, renderValue: (value) => relationshipOptions.find((r) => r.id === value)?.name ?? t("dataModels.conceptualNav.browse", { n: relationshipOptions.length }) } }}
+          onChange={(e) => navigateRelationship(e.target.value)}>
+          <MenuItem value="" disabled>{t("dataModels.conceptualNav.browse", { n: relationshipOptions.length })}</MenuItem>
+          {relationshipOptions.map((r) => <MenuItem key={r.id} value={r.id} sx={{ whiteSpace: "normal" }}>{endLabel(r.source_entity_id, r.source_context_id)} {r.directed ? "→" : "↔"} {r.name} {r.directed ? "→" : "↔"} {endLabel(r.target_entity_id, r.target_context_id)}</MenuItem>)}
+        </TextField> : <Typography variant="body2" color="text.secondary">{t("dataModels.conceptualNav.noRelationships")}</Typography>}
+            </Box>}
+          />
+        </WorkspaceSidePanel>
         <Box ref={canvasRef} sx={{ flex: 1, minWidth: 0, position: "relative" }}>
           {data.entities.length === 0 && (data.context_refs?.length ?? 0) === 0 && (
             <Stack
@@ -421,7 +490,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
                   <Button variant="contained" disabled={readOnly || pickTypes.length === 0} onClick={() => requestAction(() => setPicking(true))}>
                     {t("dataModels.conceptual.addFromInventory")}
                   </Button>
-                  <Button disabled={readOnly} onClick={() => requestAction(() => void addConcept())}>
+                  <Button disabled={readOnly} onClick={() => requestAction(() => setNaming("concept"))}>
                     {t("dataModels.conceptual.newConcept")}
                   </Button>
                 </Stack>
@@ -432,6 +501,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
             nodes={nodes}
             edges={edges}
             showControls={false}
+            showMiniMap={canvasPrefs.minimap}
             fitViewOptions={fitOptions}
             nodeTypes={NODE_TYPES}
             edgeTypes={EDGE_TYPES}
@@ -459,7 +529,16 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
             deleteKeyCode={null}
             nodesConnectable={false}
             nodesDraggable={canLayout && !connecting}
-          ><Controls showZoom={false} showFitView={false} /></ErdCanvas>
+          />
+          <CanvasControls
+            onFit={() => fitSoon()}
+            onArrange={canEdit ? () => requestAction(() => void autoArrange()) : undefined}
+            arrangeDisabled={!canLayout || data.entities.length + (data.context_refs?.length ?? 0) < 2}
+            minimap={canvasPrefs.minimap}
+            onMinimap={canvasPrefs.setMinimap}
+            focusMode={canvasPrefs.focusMode}
+            onFocusMode={canvasPrefs.setFocusMode}
+          />
         </Box>
         <WorkspaceSidePanel side="end" mode={layout.inspector.mode} open={panelOpen} width={layout.inspector.width} minWidth={260} maxWidth={layout.inspector.maxWidth} title={t("dataModels.conceptual.inspector")} openLabel={t("dataModels.showPanel")} closeLabel={t("dataModels.hidePanel")} resizeLabel={t("dataModels.conceptual.resizeInspector")} onOpen={() => setPanelOpen(true)} onClose={() => setPanelOpen(false)} onResize={setPanelWidth} onCommit={setPanelWidth} testId="dm-conceptual-panel">
           <Box sx={{ flexShrink: 0, p: 1, borderBottom: 1, borderColor: "divider" }} data-testid="conceptual-inspector-navigation">
@@ -478,7 +557,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
               </Box>;
             })}
             <Stack direction="row" spacing={1} useFlexGap role="group" aria-label={t("dataModels.conceptualNav.endpointActions")} sx={{ flexWrap: "wrap" }}>
-              <Button size="small" disabled={visibleConnectIds.length !== 2} startIcon={<MaterialSymbol icon="swap_horiz" size={18} />} onClick={() => { setConnectIds([visibleConnectSlots[1], visibleConnectSlots[0]]); setReplacementSide(null); setConnectionNotice(null); }}>{t("dataModels.conceptualNav.swapEndpoints")}</Button>
+              <Button size="small" disabled={visibleConnectIds.length !== 2} startIcon={<span aria-hidden="true"><MaterialSymbol icon="swap_horiz" size={18} /></span>} onClick={() => { setConnectIds([visibleConnectSlots[1], visibleConnectSlots[0]]); setReplacementSide(null); setConnectionNotice(null); }}>{t("dataModels.conceptualNav.swapEndpoints")}</Button>
               <Button size="small" disabled={!visibleConnectIds.length} onClick={() => { setConnectIds([null, null]); setReplacementSide(null); setConnectionNotice(null); }}>{t("dataModels.conceptualNav.clearSelection")}</Button>
               <Button size="small" disabled={!visibleConnectIds.length} onClick={() => fitSoon(visibleConnectIds)}>{t("dataModels.conceptualNav.focus")}</Button>
             </Stack>
@@ -498,10 +577,9 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
               <Typography variant="body2" color="text.secondary">{t("dataModels.conceptual.selectHint")}</Typography>
               {!relationshipOptions.length && <Typography variant="body2" color="text.secondary">{t(readOnly ? "dataModels.conceptualNav.emptyReadOnly" : canCreateRelationship ? "dataModels.conceptualNav.emptyGuidance" : "dataModels.conceptualNav.needEndpoints")}</Typography>}
               {!readOnly && <Button variant="outlined" disabled={!canCreateRelationship} onClick={() => requestAction(() => openNewRelationship())}>{t("dataModels.conceptual.addRelationship")}</Button>}
-              <Button onClick={() => fitSoon()}>{t("dataModels.conceptualNav.fitModel")}</Button>
             </Stack>}
             {selected?.kind === "relationship" && <SelectionDetails content={data} selected={selected} />}
-            {selected && selected.kind !== "relationship" && <ConceptualInspector modelId={modelId} onDirtyChange={setDirty} editorRef={editorRef} key={`${selected.kind}:${selected.id}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onAddRelationship={() => requestAction(() => openNewRelationship())} onSelectRelationship={(id) => navigateRelationship(id)} onRun={async (ops) => !!(await run(ops))} />}
+            {selected && selected.kind !== "relationship" && <ConceptualInspector modelId={modelId} onDirtyChange={setDirty} editorRef={editorRef} key={`${selected.kind}:${selected.id}`} content={data} selected={selected} roles={roles.data} readOnly={readOnly} onAddRelationship={() => requestAction(() => openNewRelationship())} onSelectRelationship={(id) => navigateRelationship(id)} onRegister={canRegister ? () => requestAction(() => setRegistering(selected.id)) : undefined} onRun={async (ops) => !!(await run(ops))} />}
             {activeRelationship && <Stack spacing={1} sx={{ mb: 1 }}>
               <Stack direction="row" alignItems="center" spacing={1}>
                 <ToolButton label={t("dataModels.conceptualNav.previous")} icon={isRtl ? "chevron_right" : "chevron_left"} disabled={relationshipOptions.length < 2} onClick={() => navigateRelationship(relationshipOptions[(relationshipIndex + relationshipOptions.length - 1) % relationshipOptions.length].id)} />
@@ -521,7 +599,7 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
                 <Button
                   color="error"
                   disabled={readOnly}
-                  startIcon={<MaterialSymbol icon="delete" size={18} />}
+                  startIcon={<span aria-hidden="true"><MaterialSymbol icon="delete" size={18} /></span>}
                   onClick={() => requestAction(() => void remove())}
                 >
                   {t(`dataModels.conceptual.remove.${selected.kind}`)}
@@ -536,7 +614,10 @@ export default function ConceptualWorkspaceBody({ session }: { session: ModelSes
         if ([draft.source, draft.target].some((key) => key.startsWith("context:"))) { setShowContext(true); setContextType(""); }
         setRelationshipDraft(draft); setConnectIds([ends[0], ends[1]]); setReplacementSide(null); setConnectionNotice(null); setRelationshipEdit(undefined); setRelationshipEnds([]); setConnecting(true); setPanelOpen(true);
       } : undefined} initialTarget={relationshipEdit === null ? relationshipEnds[1] : undefined} initialSource={relationshipEdit === null && relationshipEnds.length ? relationshipEnds[0] : selected?.kind === "concept" ? `entity:${selected.id}` : selected?.kind === "context" ? `context:${selected.id}` : ""} existing={data.concept_relationships?.find((r) => r.id === relationshipEdit) ?? null} onClose={() => { setRelationshipDraft(null); setRelationshipEdit(undefined); setRelationshipEnds([]); setConnecting(false); setConnectIds([null, null]); }} onApply={async (ops) => !!(await run(ops))} />}
-      {comparing && <InventoryComparisonPanel modelId={modelId} content={data} readOnly={readOnly} onClose={() => setComparing(false)} onRun={async (ops) => !!(await run(ops))} />}
+      {comparing && <InventoryComparisonPanel modelId={modelId} content={data} readOnly={readOnly} onClose={() => setComparing(false)} onRegister={canRegister ? setRegistering : undefined} onRun={async (ops) => !!(await run(ops))} />}
+      {naming === "concept" && <NewConceptDialog content={data} onClose={() => setNaming(null)} onCreate={addConcept} />}
+      {naming === "group" && <NewGroupDialog content={data} onClose={() => setNaming(null)} onCreate={addGroup} />}
+      {registered && <RegisterConceptDialog concept={{ id: registered.id, name: registered.name, definition: registered.definition ?? null }} conceptTypes={roles.data?.concept_types ?? []} onClose={() => setRegistering(null)} onRun={async (ops) => !!(await run(ops))} />}
       <CardMultiPicker
         open={picking}
         onClose={() => setPicking(false)}

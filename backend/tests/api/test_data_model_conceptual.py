@@ -453,10 +453,11 @@ async def test_a_context_card_is_placed_in_the_view_and_leaves_with_it(client, e
     assert ctx not in detail["views"][0]["elements"]
 
 
-async def test_a_view_slice_brings_the_entities_its_relationships_end_on(client, env):
+async def test_a_conceptual_view_brings_every_concept_placed_or_not(client, env):
     h, ids = env["h"], env["ids"]
     mid = (await _model(client, h["admin"]))["id"]
     a, b, ctx = sid("sl", "a"), sid("sl", "b"), sid("sl", "ctx")
+    alone = sid("sl", "alone")
     await _ok(
         client,
         h["admin"],
@@ -464,6 +465,13 @@ async def test_a_view_slice_brings_the_entities_its_relationships_end_on(client,
         [
             {"op": "entity.create", "id": a, "name": "Placed"},
             {"op": "entity.create", "id": b, "name": "Elsewhere"},
+            {"op": "entity.create", "id": alone, "name": "Unrelated"},
+            {
+                "op": "trace.create",
+                "entity_id": alone,
+                "card_id": ids["customer"],
+                "mapping_kind": "realizes_concept",
+            },
             {"op": "context.create", "id": ctx, "card_id": ids["process"]},
             {
                 "op": "concept_relationship.create",
@@ -483,7 +491,9 @@ async def test_a_view_slice_brings_the_entities_its_relationships_end_on(client,
     content = (
         await client.get(f"{API}/{mid}/content?view_id={view['id']}", headers=h["admin"])
     ).json()
-    assert {e["id"] for e in content["entities"]} == {a, b}
+    # The canvas gives what the view has not placed a slot, so it needs all of it.
+    assert {e["id"] for e in content["entities"]} == {a, b, alone}
+    assert [t["entity_id"] for t in content["traces"]] == [alone]
     assert [r["name"] for r in content["concept_relationships"]] == ["relates to"]
 
 

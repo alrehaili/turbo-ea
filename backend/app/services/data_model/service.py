@@ -392,7 +392,10 @@ async def read_content(
     view: DataModelView | None = None,
     user: User | None = None,
 ) -> dict:
-    entity_ids = list(view.elements) if view is not None else None
+    # A conceptual canvas draws the whole model: what its view has not placed
+    # gets a slot of its own, so it needs every concept with its links.
+    bounded = view is not None and model.kind != "conceptual"
+    entity_ids = list(view.elements) if view is not None and bounded else None
     state = await store.load_state(db, model.id, model.kind, entity_ids=entity_ids)
     data = semantic.canonical(state)
     data["traces"] = await visible_traces(db, scope, data["traces"])
