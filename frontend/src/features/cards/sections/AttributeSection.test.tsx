@@ -516,8 +516,10 @@ describe("AttributeSection layout", () => {
     );
     const line = screen.getByTestId("empty-section");
     // The internal level neither counts nor shows.
-    expect(line).toHaveTextContent("2 empty fields");
-    expect(line).toHaveTextContent("1 required");
+    expect(line).toHaveTextContent("Nothing recorded under Facts yet.");
+    // The missing required field by name, and no count of the optional ones.
+    expect(line).toHaveTextContent("Required: Rank");
+    expect(line).not.toHaveTextContent(/\d/);
     // No filled-of-total counter: the line says what is missing.
     expect(screen.queryByText("0/2")).not.toBeInTheDocument();
     expect(screen.queryByText("Hierarchy Level")).not.toBeInTheDocument();
@@ -536,9 +538,81 @@ describe("AttributeSection layout", () => {
       />,
     );
     const line = screen.getByTestId("empty-section");
-    expect(line).toHaveTextContent("1 empty field");
-    expect(line).not.toHaveTextContent("required");
+    expect(line).toHaveTextContent(/^Nothing recorded under Facts yet\.$/);
     expect(within(line).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("tells an editor what an optional section can hold, by example and without a warning", () => {
+    const fields = ["Alpha", "Bravo", "Charlie", "Delta"].map((label) => ({
+      key: label,
+      label,
+      type: "text" as const,
+    }));
+    const line = (count: number, canEdit = true) => {
+      const { unmount } = render(
+        <AttributeSection
+          section={{ section: "Facts", fields: fields.slice(0, count) }}
+          card={{ ...baseCard, attributes: {} } as Card}
+          onSave={async () => {}}
+          canEdit={canEdit}
+        />,
+      );
+      const el = screen.getByTestId("empty-section");
+      const shown = { text: el.querySelector("p")?.textContent, chip: el.querySelector(".MuiChip-root") };
+      unmount();
+      return shown;
+    };
+    expect(line(3)).toEqual({
+      text: "Nothing recorded under Facts yet. You can add: Alpha, Bravo, and Charlie.",
+      chip: null,
+    });
+    expect(line(4).text).toBe(
+      "Nothing recorded under Facts yet. You can add, for example: Alpha, Bravo, and Charlie.",
+    );
+    expect(line(4, false).text).toBe("Nothing recorded under Facts yet.");
+  });
+
+  it("offers nothing to fill in where the platform fills every field", () => {
+    render(
+      <AttributeSection
+        section={{
+          section: "Facts",
+          fields: [
+            { key: "auto", label: "Auto", type: "text", readonly: true },
+            { key: "calc", label: "Calc", type: "text" },
+          ],
+        }}
+        calculatedFieldKeys={["calc"]}
+        card={{ ...baseCard, attributes: {} } as Card}
+        onSave={async () => {}}
+        canEdit
+      />,
+    );
+    const line = screen.getByTestId("empty-section");
+    expect(line).toHaveTextContent(
+      /^Nothing recorded under Facts yet\. These fields are filled in automatically\.$/,
+    );
+    expect(within(line).queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("names every missing required field in Arabic too", async () => {
+    await i18n.changeLanguage("ar");
+    render(
+      <AttributeSection
+        section={{
+          section: "Facts",
+          fields: [
+            { key: "o", label: "Owner", translations: { ar: "المالك" }, type: "text", required: true },
+            { key: "v", label: "Value", translations: { ar: "القيمة" }, type: "text", required: true },
+          ],
+        }}
+        card={{ ...baseCard, attributes: {} } as Card}
+        onSave={async () => {}}
+      />,
+    );
+    const line = screen.getByTestId("empty-section");
+    expect(line).toHaveTextContent("لم يُسجَّل شيء في قسم «Facts» بعد.");
+    expect(line).toHaveTextContent("إلزامي: المالك والقيمة");
   });
 
   it("shows the fields as soon as one is filled, internal ones still hidden", () => {

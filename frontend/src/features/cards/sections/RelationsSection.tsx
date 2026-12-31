@@ -19,6 +19,7 @@ import Snackbar from "@mui/material/Snackbar";
 import HelpTip from "@/components/HelpTip";
 import { useTranslation } from "react-i18next";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import RelationPhrase from "@/components/RelationPhrase";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import { useOptionalAuthUser } from "@/hooks/AuthContext";
 import { readableCardTypes } from "@/hooks/useReadableCardTypes";
@@ -511,20 +512,19 @@ function RelationGroup({
           <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: otherType.color, flexShrink: 0 }} />
         )}
         <Typography variant="subtitle2" fontWeight={600} sx={{ flex: 1 }}>
-          {verb}
-          {otherType && (
-            <Typography component="span" variant="subtitle2" color="text.secondary" sx={{ ml: 0.5 }}>
-              {typeLabel(otherType)}
-            </Typography>
-          )}
+          <RelationPhrase verb={verb} typeName={otherType && typeLabel(otherType)} />
           {allRels.length > 0 && (
-            <Chip
-              component="span"
-              size="small"
-              label={countInEffect(allRels)}
-              data-testid="relation-group-count"
-              sx={{ ml: 1, height: 18, fontSize: "0.65rem" }}
-            />
+            <>
+              {/* A space, so that the count is not read as part of the name. */}
+              {" "}
+              <Chip
+                component="span"
+                size="small"
+                label={countInEffect(allRels)}
+                data-testid="relation-group-count"
+                sx={{ ml: 0.5, height: 18, fontSize: "0.65rem" }}
+              />
+            </>
           )}
           {/* What sets this relation type apart — two types may link the same
               card types (e.g. two ways an Application relates to an Interface). */}
@@ -703,11 +703,14 @@ function RelationGroup({
         />
       )}
 
-      {/* Empty state for mandatory/visible relations */}
+      {/* An empty group is drawn for two reasons: the side is required, or only
+          this card's sub-items are linked. The line says which. */}
       {allRels.length === 0 && (
         <Box sx={{ px: 1.5, py: 1 }}>
           <Typography variant="body2" color="text.secondary" sx={{ fontStyle: "italic" }}>
-            {mandatory ? t("relations.emptyMandatory") : t("relations.emptyVisible")}
+            {mandatory
+              ? t("relations.emptyMandatory", { type: typeLabel(otherType) || otherTypeKey })
+              : t("relations.emptyDirect")}
           </Typography>
         </Box>
       )}

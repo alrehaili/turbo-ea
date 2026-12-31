@@ -273,6 +273,8 @@ describe("RelationsSection — a plain relation type", () => {
 
     expect(await screen.findByText("Grow revenue")).toBeInTheDocument();
     expect(within(screen.getByText("supports")).getByText("Objective")).toBeInTheDocument();
+    // Words and count stay apart in the text itself, not by a margin (UX-06).
+    expect(screen.getByText("supports").parentElement).toHaveTextContent(/^supports Objective 2/);
     // Each card once — no role buckets, no subtype buckets, no empty line.
     expect(screen.getAllByText("Grow revenue")).toHaveLength(1);
     expect(screen.getAllByText("Cut cost")).toHaveLength(1);
@@ -399,7 +401,7 @@ describe("RelationsSection — flowDirection buckets", () => {
 
     expect(await screen.findByText("provides")).toBeInTheDocument();
     await settle();
-    expect(screen.getByText("No relations yet — this relation is required.")).toBeInTheDocument();
+    expect(screen.getByText("No Data Flow linked yet. This relation is required.")).toBeInTheDocument();
     expect(screen.queryByText("Provided Data Flow")).not.toBeInTheDocument();
     expect(screen.queryByText("Consumed Data Flow")).not.toBeInTheDocument();
   });

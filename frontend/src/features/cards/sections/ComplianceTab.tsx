@@ -48,9 +48,11 @@ import {
 
 interface Props {
   cardId: string;
+  /** May run a scan (`compliance.manage`): the empty tab then says where. */
+  canScan?: boolean;
 }
 
-export default function ComplianceTab({ cardId }: Props) {
+export default function ComplianceTab({ cardId, canScan = false }: Props) {
   const { t } = useTranslation("cards");
   const { t: tAdmin } = useTranslation("admin");
   const { byKey: regulationsByKey } = useComplianceRegulations();
@@ -147,6 +149,7 @@ export default function ComplianceTab({ cardId }: Props) {
       {findings.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
           {t("compliance.cardTab.empty")}
+          {canScan && ` ${t("compliance.cardTab.emptyScan")}`}
         </Typography>
       ) : isMobile ? (
         <Stack spacing={1}>

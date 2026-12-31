@@ -40,6 +40,15 @@ describe("MoneyText", () => {
     expect(container.childElementCount).toBe(0);
   });
 
+  it("puts its label around the short and the spoken amount alike", () => {
+    const label = (amount: string) => `Max: ${amount}`;
+    const { container, rerender } = render(<MoneyText value={1_250_000} label={label} />);
+    expect(plain(container.querySelector("[aria-hidden]")?.textContent)).toBe("Max: \u20c1 1.25 M");
+    expect(screen.getByText("Max: 1,250,000 Saudi riyals")).toBeInTheDocument();
+    rerender(<MoneyText value={0} label={label} />);
+    expect(plain(container.textContent)).toBe("Max: \u20c1 0");
+  });
+
   it("uses an amount's own currency, and no tab stop inside a control", () => {
     const { container } = render(<MoneyText value={5_000} currency="USD" focusable={false} />);
     expect(container.querySelector("[aria-hidden]")).toHaveTextContent("$5K");

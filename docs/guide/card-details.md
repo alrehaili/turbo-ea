@@ -149,7 +149,7 @@ Where your administrator has written **help text** for a field, an info icon app
 
 Fields marked as **calculated** show a badge and cannot be edited manually — their values are computed by [admin-defined formulas](../admin/calculations.md).
 
-On a wide screen the fields of a section are laid out in two columns. A section with no field filled in yet folds into one line that says how many fields it has, how many of them are required, and offers **Fill in**. Number and cost fields show the value with thousands separators under the field while you type. Fields the platform keeps for itself, such as **Hierarchy Level**, are not shown.
+On a wide screen the fields of a section are laid out in two columns. A section with no field filled in yet folds into one line that says nothing is recorded there yet. Required fields that are missing are named. If you may edit the card, the line also gives examples of what you can add and offers **Fill in**. Number and cost fields show the value with thousands separators under the field while you type. Fields the platform keeps for itself, such as **Hierarchy Level**, are not shown.
 
 **Edit all fields** above the sections opens every field section for editing at once. Change what you need across the sections, then **Save all** saves them together; **Cancel** drops every change. Saving a single section changes only that section's fields, so two sections edited side by side do not overwrite each other.
 

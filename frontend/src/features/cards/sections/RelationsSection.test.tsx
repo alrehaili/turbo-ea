@@ -610,14 +610,14 @@ describe("RelationsSection mandatory sides exempted by subtype", () => {
     renderFor("saas");
     expect(await screen.findByText("No relations yet.")).toBeInTheDocument();
     expect(screen.queryByText("Required")).not.toBeInTheDocument();
-    expect(screen.queryByText("No relations yet — this relation is required.")).toBeNull();
+    expect(screen.queryByText("No Organization linked yet. This relation is required.")).toBeNull();
   });
 
   it("keeps the side required for another subtype and for a card with no subtype", async () => {
     for (const subtype of ["inhouse", null]) {
       renderFor(subtype);
       expect(
-        await screen.findByText("No relations yet — this relation is required."),
+        await screen.findByText("No Organization linked yet. This relation is required."),
       ).toBeInTheDocument();
       expect(screen.getByText("Required")).toBeInTheDocument();
       cleanup();

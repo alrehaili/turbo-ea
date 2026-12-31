@@ -21,6 +21,7 @@ import TagPicker from "@/components/TagPicker";
 import type { TagGroup } from "@/types";
 import { expandSides, sideKey } from "@/lib/relationSort";
 import MaterialSymbol from "@/components/MaterialSymbol";
+import { MoneyText } from "@/components/MoneyText";
 import CardDetailSidePanel from "@/components/CardDetailSidePanel";
 import ColumnCountPicker from "@/components/ColumnCountPicker";
 import {
@@ -613,7 +614,6 @@ function CapabilityCard({
   maxVal,
   onCapClick,
   onAppClick,
-  fmtCost,
   pulseCards,
   pulsing,
   pulsedCaps,
@@ -636,7 +636,6 @@ function CapabilityCard({
   maxVal: number;
   onCapClick: (cap: CapNode) => void;
   onAppClick: (id: string) => void;
-  fmtCost: (v: number) => string;
   pulseCards: Record<string, PulseKind>;
   pulsing: boolean;
   /** Capability boxes pulsed on behalf of hidden app chips (Show
@@ -653,8 +652,6 @@ function CapabilityCard({
   const headerFill = level ? level.fill : heatColor(val, minVal, maxVal, metric, theme.palette.mode);
   const levelLabel = level && (level.option ? optionLabel(level.option) : t("capabilityMap.notAssessed"));
   const { ink, chip: chipWash } = heatInk(headerFill, theme);
-  const fmtVal = (v: number) =>
-    metric === "total_cost" ? fmtCost(v) : String(v);
 
   // Apps to display at THIS node — pushed to deepest visible level
   const visibleApps = useMemo(
@@ -716,7 +713,7 @@ function CapabilityCard({
           </Typography>
           <Chip
             size="small"
-            label={levelLabel ?? fmtVal(val)}
+            label={levelLabel ?? (metric === "total_cost" ? <MoneyText value={val} /> : val)}
             sx={{ height: 20, fontSize: "0.7rem", bgcolor: chipWash, color: ink }}
           />
           {node.deepRiskCount > 0 && metric !== "risk_count" && (
@@ -841,7 +838,6 @@ function CapabilityCard({
               maxVal={maxVal}
               onCapClick={onCapClick}
               onAppClick={onAppClick}
-              fmtCost={fmtCost}
               pulseCards={pulseCards}
               pulsing={pulsing}
               pulsedCaps={pulsedCaps}
@@ -860,7 +856,7 @@ function CapabilityCard({
 export default function CapabilityMapReport() {
   const { t } = useTranslation(["reports", "common"]);
   const theme = useTheme();
-  const { fmt, fmtShort } = useCurrency();
+  const { fmt } = useCurrency();
   const { formatDate } = useDateFormat();
   const { types: metamodelTypes, getType } = useMetamodel();
   const { segments } = useSegments();
@@ -1374,10 +1370,6 @@ export default function CapabilityMapReport() {
     return { minVal: mn, maxVal: tree.length > 0 ? mx : 0 };
   }, [tree, metric]);
 
-  const fmtVal = useCallback(
-    (v: number) => (metric === "total_cost" ? fmtShort(v) : String(v)),
-    [metric, fmtShort],
-  );
 
   const handleAppClick = useCallback((id: string) => {
     setDrawer(null);
@@ -1872,7 +1864,14 @@ export default function CapabilityMapReport() {
                 {t("capabilityMap.high")}
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                {t("capabilityMap.max", { value: fmtVal(maxVal) })}
+                {metric === "total_cost" ? (
+                  <MoneyText
+                    value={maxVal}
+                    label={(value) => t("capabilityMap.max", { value })}
+                  />
+                ) : (
+                  t("capabilityMap.max", { value: maxVal })
+                )}
               </Typography>
             </Box>
           )}
@@ -1950,7 +1949,6 @@ export default function CapabilityMapReport() {
                 maxVal={maxVal}
                 onCapClick={setDrawer}
                 onAppClick={handleAppClick}
-                fmtCost={fmtShort}
                 pulseCards={pulseCards}
                 pulsing={pulsing}
                 pulsedCaps={pulsedCaps}

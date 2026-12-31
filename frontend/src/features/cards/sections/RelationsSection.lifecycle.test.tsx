@@ -409,7 +409,7 @@ describe("counts read relations in effect, the mandatory hint relations not ende
     await openSection();
     expect(await screen.findByText(ALL_ENDED)).toBeInTheDocument();
     // Not the "no relations yet" hint: there are rows, tucked behind the toggle.
-    expect(screen.queryByText("No relations yet — this relation is required.")).toBeNull();
+    expect(screen.queryByText("No Organization linked yet. This relation is required.")).toBeNull();
   });
 
   it("does not flag a required side whose relations have all ended on a card past its End of Life", async () => {
@@ -458,7 +458,7 @@ describe("counts read relations in effect, the mandatory hint relations not ende
     mockRows([]);
     await openSection();
     expect(
-      await screen.findByText("No relations yet — this relation is required."),
+      await screen.findByText("No Organization linked yet. This relation is required."),
     ).toBeInTheDocument();
     expect(screen.queryByText(ALL_ENDED)).toBeNull();
   });
