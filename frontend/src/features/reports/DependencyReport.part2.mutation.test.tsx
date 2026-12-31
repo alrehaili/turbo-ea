@@ -991,14 +991,14 @@ describe("tree tile states", () => {
     const root = style(tile("Alpha"));
     expect([root.borderLeftWidth, root.borderTopStyle, root.backgroundColor]).toEqual([
       "4px",
-      "",
+      "none",
       "rgba(0, 0, 0, 0.025)",
     ]);
     // Expanded, not the root: tinted, with only the coloured left edge.
     const open = style(tile("Beta"));
     expect([open.borderLeftWidth, open.borderTopStyle, open.backgroundColor]).toEqual([
       "3.5px",
-      "",
+      "none",
       "rgba(0, 0, 0, 0.025)",
     ]);
     // Collapsed: a thin outline on a plain surface.
@@ -1039,7 +1039,7 @@ describe("spotlight in the tree and the table", () => {
     expect([hit.opacity, hit.animation, hit.boxShadow]).toEqual([
       "1",
       "tl-pulse-live 0.65s ease-in-out 2",
-      "0 0 0 4px #0177FF55",
+      "0 0 0 4px #0177ff55",
     ]);
   });
 
@@ -1061,7 +1061,7 @@ describe("spotlight in the tree and the table", () => {
     renderReport({ view: "table" });
     await screen.findAllByText("Web Portal");
     // No spotlight, no fading.
-    expect(style(relationRow("Web Portal", "CRM Cloud")).opacity).toBe("");
+    expect(style(relationRow("Web Portal", "CRM Cloud")).opacity).toBe("1");
 
     act(() => slider.props.onMilestoneClick(LEGACY_EOL, LEGACY_EOL));
     // Legacy ERP is the TARGET of its row.

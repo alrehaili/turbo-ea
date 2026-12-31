@@ -16,7 +16,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { createPortal } from "react-dom";
-import { ThemeProvider, alpha, createTheme } from "@mui/material/styles";
+import { ThemeProvider, alpha, createTheme, hexToRgb } from "@mui/material/styles";
 import type { ComponentProps, ComponentType, ReactNode } from "react";
 import { Position, type Edge, type Node } from "@xyflow/react";
 import { CARD_TYPES } from "@/test/fixtures/metamodel";
@@ -727,7 +727,7 @@ describe("ArchitectureDiagram — edge rendering", () => {
 
     fireEvent.mouseEnter(nodeEl("arch-2"));
     const hot = edgePath("arch-e-0");
-    expect(hot.style.stroke).toBe(brand.primary);
+    expect(hot.style.stroke).toBe(hexToRgb(brand.primary));
     expect(hot.style.strokeDasharray).toBe("none");
     // An edge not touching the hovered component keeps the resting style.
     expect(edgePath("arch-e-1").style.stroke).toBe(LIGHT_EDGE);
@@ -739,7 +739,7 @@ describe("ArchitectureDiagram — edge rendering", () => {
     expect(edgePath("arch-e-0").style.stroke).toBe(DARK_EDGE);
 
     fireEvent.mouseEnter(nodeEl("arch-2"));
-    expect(edgePath("arch-e-0").style.stroke).toBe(brand.primaryLight);
+    expect(edgePath("arch-e-0").style.stroke).toBe(hexToRgb(brand.primaryLight));
     expect(edgePath("arch-e-1").style.stroke).toBe(DARK_EDGE);
   });
 

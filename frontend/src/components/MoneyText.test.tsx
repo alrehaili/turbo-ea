@@ -2,6 +2,7 @@ import { render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import i18n from "@/i18n";
+import { keyboardFocusIsVisible } from "@/test/keyboardFocus";
 import { MoneyPair, MoneyText, useMoneyMetric } from "./MoneyText";
 
 vi.mock("@/hooks/useCurrency", async () => {
@@ -24,6 +25,7 @@ afterEach(async () => {
 
 describe("MoneyText", () => {
   it("shows the short amount, says the full one and offers the exact one by keyboard", async () => {
+    keyboardFocusIsVisible();
     const { container } = render(<MoneyText value={-1_250_000} />);
     expect(plain(container.querySelector("[aria-hidden]")?.textContent)).toBe("\u20c1 -1.25 M");
     expect(screen.getByText("-1,250,000 Saudi riyals")).toBeInTheDocument();

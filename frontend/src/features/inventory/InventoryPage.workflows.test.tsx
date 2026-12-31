@@ -977,7 +977,7 @@ describe("InventoryPage indent children under parents", () => {
       "aria-expanded",
       "false",
     );
-    expect((container.firstChild as HTMLElement).style.paddingInlineStart).toBe("0");
+    expect((container.firstChild as HTMLElement).style.paddingInlineStart).toBe("0px");
     const leaf = mount(name.cellRenderer({ data: HR, value: HR.name, context }));
     expect(screen.queryByRole("button", { name: /children of HR Portal/ })).toBeNull();
     // A root with no missing ancestors carries no crumb, but keeps the chevron
