@@ -42,6 +42,7 @@ from app.services.data_model import (
     discovery,
     inventory,
     lineage,
+    overview,
     semantic,
     service,
 )
@@ -65,6 +66,9 @@ class DataModelCreate(BaseModel):
     kind: Literal["conceptual", "logical", "physical"] = "logical"
     description: str | None = Field(default=None, max_length=10_000)
     architecture_state: HandMadeState = "none"
+    # Physical models only: the platform the design is meant for.
+    database_engine: str | None = Field(default=None, max_length=100)
+    database_name: str | None = Field(default=None, max_length=200)
     scope_card_id: uuid.UUID | None = None
     # The Data Model card this model is drawn for; the model takes its name.
     card_id: uuid.UUID | None = None
@@ -87,6 +91,9 @@ class DataModelUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=300)
     description: str | None = Field(default=None, max_length=10_000)
     architecture_state: HandMadeState | None = None
+    # Physical designs only; an observed model names its source instead.
+    database_engine: str | None = Field(default=None, max_length=100)
+    database_name: str | None = Field(default=None, max_length=200)
 
 
 class DataModelRolesUpdate(BaseModel):
@@ -194,6 +201,8 @@ def _summary(m: DataModel, level: str | None = None) -> dict:
         "description": m.description,
         "revision": m.revision,
         "updated_at": m.updated_at.isoformat() if m.updated_at else None,
+        "database_engine": m.database_engine,
+        "database_name": m.database_name,
         "access": m.access,
         # The caller's own level on this model: view, edit or manage.
         "my_access": level,
@@ -212,9 +221,10 @@ async def _summaries(
     if any(m.card_id for m in models):
         cards = await card_link.cards_of(db, await CardReadScope.load(db, user), models)
     published = await card_link.published_revisions(db, [m.id for m in models])
+    facets = await overview.facets(db, user, models)
     out = []
     for m in models:
-        row = _summary(m, levels.get(m.id))
+        row = _summary(m, levels.get(m.id)) | facets[m.id]
         card, number = cards.get(m.id), published.get(m.id)
         if card is not None:
             row |= {"name": card.name, "description": card.description}
@@ -278,6 +288,8 @@ async def create_model(
             kind=body.kind,
             description=body.description,
             architecture_state=body.architecture_state,
+            database_engine=body.database_engine,
+            database_name=body.database_name,
         )
         if body.scope_card_id is not None:
             if body.kind != "conceptual":
@@ -662,6 +674,31 @@ async def get_content(
     except ServiceError as exc:
         raise _raise(exc) from None
     return await service.read_content(db, scope, model, view=view, user=user)
+
+
+@router.get("/{data_model_id}/outline")
+async def get_outline(
+    data_model_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """Every element of the model by name, whether a view shows it or not."""
+    model, _level = await _model(db, data_model_id, user, "view")
+    return await overview.outline(db, user, scope, model)
+
+
+@router.get("/{data_model_id}/link-suggestions")
+async def get_link_suggestions(
+    data_model_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_permission("data_models.view")),
+    scope: CardReadScope = Depends(get_card_read_scope),
+):
+    """Entities of other models that name the same inventory card and could be
+    linked to this model's. Reads only; each link is a command a person sends."""
+    model, _level = await _model(db, data_model_id, user, "view")
+    return await overview.link_suggestions(db, user, scope, model)
 
 
 @router.get("/{data_model_id}/search")

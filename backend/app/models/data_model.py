@@ -75,6 +75,10 @@ class DataModel(Base, TimestampMixin):
     architecture_state: Mapped[str] = mapped_column(
         String(20), nullable=False, default="none", server_default="none"
     )
+    # A physical model's intended platform, as its designer stated it. What an
+    # observed model was read from stays in ``data_model_observations``.
+    database_engine: Mapped[str | None] = mapped_column(String(100))
+    database_name: Mapped[str | None] = mapped_column(String(200))
     # The model's card in the inventory, one to one (``data_model/card_link.py``).
     card_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),

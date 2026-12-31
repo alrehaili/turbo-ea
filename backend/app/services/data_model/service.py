@@ -24,31 +24,28 @@ from app.models.data_model import (
     DataModelContextRef,
     DataModelEntity,
     DataModelGroup,
+    DataModelObservation,
     DataModelRevision,
     DataModelView,
 )
 from app.models.user import User
 from app.services.card_read_scope import CardReadScope
 from app.services.data_model import audit as dm_audit
-from app.services.data_model import conceptual, provenance, semantic, state_cache, store
+from app.services.data_model import (
+    conceptual,
+    observed,
+    provenance,
+    semantic,
+    state_cache,
+    store,
+)
+from app.services.data_model.errors import ServiceError
 
 # ``observed`` belongs to reverse engineering; a person picks one of these.
 HAND_MADE_STATES = ("none", "current", "target", "transition")
 EXPORT_FORMAT = "turboea.data-model"
 EXPORT_FORMAT_VERSION = 1
 MAX_OPS_PER_COMMAND = 5000
-
-
-class ServiceError(Exception):
-    def __init__(self, status: int, code: str, message: str, **extra: Any):
-        super().__init__(message)
-        self.status = status
-        self.code = code
-        self.message = message
-        self.extra = extra
-
-    def as_detail(self) -> dict:
-        return {"code": self.code, "message": self.message, **self.extra}
 
 
 # ---------------------------------------------------------------------------
@@ -74,7 +71,11 @@ async def create_model(
     kind: str,
     description: str | None,
     architecture_state: str = "none",
+    database_engine: str | None = None,
+    database_name: str | None = None,
 ) -> DataModel:
+    if kind != "physical" and (database_engine or database_name):
+        raise _not_physical()
     model = DataModel(
         name=name,
         kind=kind,
@@ -82,6 +83,8 @@ async def create_model(
         created_by=user.id,
         owner_id=user.id,
         architecture_state=architecture_state,
+        database_engine=_blank(database_engine),
+        database_name=_blank(database_name),
     )
     db.add(model)
     await db.flush()
@@ -90,7 +93,18 @@ async def create_model(
     return model
 
 
-_MODEL_FIELDS = ("name", "description", "architecture_state")
+_DATABASE_FIELDS = ("database_engine", "database_name")
+_MODEL_FIELDS = ("name", "description", "architecture_state", *_DATABASE_FIELDS)
+
+
+def _blank(value: str | None) -> str | None:
+    return (value or "").strip() or None
+
+
+def _not_physical() -> ServiceError:
+    return ServiceError(
+        422, "DM_PHYSICAL_ONLY", "Only a physical model names its database engine and database"
+    )
 
 
 def state_needs_approval(model: DataModel, new: str | None, published: int | None) -> bool:
@@ -113,6 +127,11 @@ def update_model(model: DataModel, changes: dict[str, Any]) -> dict[str, dict]:
         raise ServiceError(422, "DM_STATE_INVALID", "Unknown architecture state")
     if "name" in changes and not str(changes["name"] or "").strip():
         raise ServiceError(422, "DM_NAME_INVALID", "A model needs a name")
+    named = [f for f in _DATABASE_FIELDS if f in changes]
+    if named and model.kind != "physical":
+        raise _not_physical()
+    if named and model.architecture_state == "observed" and state in (None, "observed"):
+        raise observed.locked([])
     out: dict[str, dict] = {}
     for f in _MODEL_FIELDS:
         if f not in changes:
@@ -120,6 +139,8 @@ def update_model(model: DataModel, changes: dict[str, Any]) -> dict[str, dict]:
         new = changes[f]
         if f == "name":
             new = str(new).strip()
+        if f in _DATABASE_FIELDS:
+            new = _blank(new)
         if f == "architecture_state" and new is None:
             continue
         if getattr(model, f) != new:
@@ -281,6 +302,8 @@ async def execute_commands(
         raise ServiceError(409, "DM_ID_EXISTS", "An id is already in use", ids=sorted(taken))
 
     d = semantic.diff(before, after)
+    if model.architecture_state == "observed":
+        await _check_observed(db, model, before, after, d)
     if audit_items is not None:
         audit_items.extend(dm_audit.command_items(before, after, d))
     counts = await store.persist(db, model.id, before, after, d=d, actor_id=user.id)
@@ -311,6 +334,37 @@ async def execute_commands(
     )
     await db.flush()
     return {**result, "replayed": False}
+
+
+async def _check_observed(
+    db: AsyncSession,
+    model: DataModel,
+    before: semantic.ModelState,
+    after: semantic.ModelState,
+    d: semantic.Diff,
+) -> None:
+    """Refuse an edit that would make an observed model say what its source did
+    not. The catalog read it was built from is loaded only when the edit touches
+    an observed fact, and has the last word: putting a value back is allowed."""
+    if not observed.violations(before, after, observed.facts_in(before), d):
+        return
+    snapshot = (
+        await db.execute(
+            select(DataModelObservation.snapshot)
+            .where(DataModelObservation.model_id == model.id)
+            .order_by(DataModelObservation.fetched_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if snapshot is None:
+        facts = observed.facts_in(before)
+    else:
+        from app.services.data_model.reverse_engineering import build_state
+
+        facts, _report = build_state(snapshot, model.id)
+    ids = observed.violations(before, after, facts, d)
+    if ids:
+        raise observed.locked(ids)
 
 
 async def _drop_view_occurrences(db: AsyncSession, model_id: uuid.UUID, entity_ids: set[str]):
@@ -398,7 +452,11 @@ async def full_validation(
     """Every finding, shaped for one reader (Q5): an id the reader may not see
     is left out, and a finding about nothing they can see is not returned."""
     state = await store.load_state(db, model.id, model.kind)
-    findings = semantic.validate(state, for_publish=True)
+    findings = [
+        *semantic.validate(state, for_publish=True),
+        *semantic.design_advisories(state),
+        *await _inventory_advisories(db, state),
+    ]
     if scope is None:
         return [f.as_dict() for f in findings]
     hidden = await hidden_ids(db, scope, state)
@@ -409,8 +467,86 @@ async def full_validation(
             d["object_ids"] = [i for i in f.object_ids if i not in hidden]
             if not d["object_ids"]:
                 continue
+        d["objects"] = _named_objects(state, d["object_ids"])
         out.append(d)
     return out
+
+
+MAX_NAMED_OBJECTS = 100
+
+
+def _named_objects(state: semantic.ModelState, ids: list[str]) -> list[dict]:
+    """What each finding is about, by name, with the entity a person opens to
+    act on it. A trace reads as its entity; an id
+    with nothing to name is left out."""
+    out: list[dict] = []
+    for oid in ids[:MAX_NAMED_OBJECTS]:
+        entity = state.entities.get(oid)
+        attr = state.attributes.get(oid)
+        key = state.keys.get(oid)
+        rel = state.relationships.get(oid)
+        crel = state.concept_relationships.get(oid)
+        group = state.groups.get(oid)
+        trace = state.traces.get(oid)
+        if trace is not None:
+            entity = state.entities.get(trace.entity_id)
+        if entity:
+            kind, name, owner = "entity", entity.name, entity.id
+        elif attr:
+            kind, name, owner = "attribute", attr.name, attr.entity_id
+        elif key:
+            kind, name, owner = "key", key.name, key.entity_id
+        elif rel:
+            kind, name, owner = "relationship", rel.name, rel.child_entity_id
+        elif crel:
+            kind, name, owner = "concept_relationship", crel.name, None
+        elif group:
+            kind, name, owner = "group", group.name, None
+        else:
+            continue
+        parent = state.entities.get(owner) if owner and kind != "entity" else None
+        out.append(
+            {
+                "id": owner if kind == "entity" else oid,
+                "kind": kind,
+                "name": name,
+                "entity_id": owner,
+                "entity_name": parent.name if parent else None,
+            }
+        )
+    return out
+
+
+async def _inventory_advisories(
+    db: AsyncSession, state: semantic.ModelState
+) -> list[semantic.Finding]:
+    """Where the model and the inventory no longer agree about a linked entity.
+
+    Each finding is about trace records, so one naming a card the reader may
+    not see goes with that trace (``hidden_ids``)."""
+    traces = list(state.traces.values())
+    rows = await _card_labels(db, {t.card_id for t in traces})
+    archived = sorted(
+        t.id for t in traces if t.card_id in rows and rows[t.card_id]["status"] == "ARCHIVED"
+    )
+    renamed = sorted(
+        t.id
+        for t in traces
+        if state.kind == "conceptual"
+        and t.entity_id in state.entities
+        and t.card_id in rows
+        and rows[t.card_id]["status"] != "ARCHIVED"
+        and rows[t.card_id]["name"].strip().casefold()
+        != state.entities[t.entity_id].name.strip().casefold()
+    )
+    return [
+        semantic.Finding(code, "info", "advisory", message, tuple(ids))
+        for code, message, ids in (
+            ("DM_CARD_ARCHIVED", "Linked inventory cards are archived", archived),
+            ("DM_CARD_NAME_DIFFERS", "Concepts named differently from their card", renamed),
+        )
+        if ids
+    ]
 
 
 async def _shaped_findings(
@@ -669,6 +805,8 @@ async def export_model(
             "status": model.status,
             "description": model.description,
             "architecture_state": model.architecture_state,
+            "database_engine": model.database_engine,
+            "database_name": model.database_name,
             "created_by_email": creator.email if creator else None,
         },
         "semantic": sem,
@@ -861,6 +999,11 @@ async def _importable_links(
     }
 
 
+def _imported_text(meta: dict, key: str, limit: int, kind: str) -> str | None:
+    value = meta.get(key)
+    return _blank(value[:limit]) if kind == "physical" and isinstance(value, str) else None
+
+
 async def import_model(
     db: AsyncSession,
     user: User,
@@ -947,6 +1090,8 @@ async def import_model(
         architecture_state=meta.get("architecture_state")
         if meta.get("architecture_state") in (*HAND_MADE_STATES, "observed")
         else "none",
+        database_engine=_imported_text(meta, "database_engine", 100, state.kind),
+        database_name=_imported_text(meta, "database_name", 200, state.kind),
         created_by=user.id,
         # The importer owns it here, open as every new model; who it was shared
         # with on the source instance does not travel in a model export.

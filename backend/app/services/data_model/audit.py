@@ -29,6 +29,7 @@ from app.services.data_model.semantic import (
 
 # A definition is free text; the log keeps enough of it to recognise.
 _TEXT_LIMIT = 200
+_SIZES = ("length", "precision", "scale")
 
 
 def _text(value: str | None) -> str | None:
@@ -80,16 +81,14 @@ def _entity_items(before: ModelState, after: ModelState, d: Diff) -> list[dict[s
         old, new = before.entities[eid], after.entities[eid]
         if old.name != new.name:
             out.append(item("data_entity.renamed", old=old.name, new=new.name))
-        if old.definition != new.definition:
-            out.append(
-                item(
-                    "data_entity.changed",
-                    entity=new.name,
-                    property="definition",
-                    old=_text(old.definition),
-                    new=_text(new.definition),
+        for prop, was, now in (
+            ("definition", _text(old.definition), _text(new.definition)),
+            ("namespace", old.namespace, new.namespace),
+        ):
+            if was != now:
+                out.append(
+                    item("data_entity.changed", entity=new.name, property=prop, old=was, new=now)
                 )
-            )
     return out
 
 
@@ -127,6 +126,8 @@ def _attribute_items(
             ("logical_type", old.logical_type, new.logical_type),
             ("nullable", old.nullable, new.nullable),
             ("definition", _text(old.definition), _text(new.definition)),
+            ("native_type", old.native_type, new.native_type),
+            *((f, (old.physical or {}).get(f), (new.physical or {}).get(f)) for f in _SIZES),
         ):
             if was != now:
                 out.append(

@@ -311,6 +311,14 @@ def _err(code: str, message: str, *ids: str, path: str | None = None, phase="str
 # ---------------------------------------------------------------------------
 
 _ENTITY_FIELDS = ("name", "definition", "group_id")
+MAX_NAMESPACE = 300
+MAX_NATIVE_TYPE = 200
+# A column's size as designed or reported, with the range each value may have.
+PHYSICAL_NUMBERS = {
+    "length": (1, 2_147_483_647),
+    "precision": (1, 1_000),
+    "scale": (0, 1_000),
+}
 _ATTRIBUTE_FIELDS = ("name", "logical_type", "nullable", "definition", "native_type")
 _REL_FIELDS = (
     "name",
@@ -412,6 +420,57 @@ def _int(value: Any, i: int, field_name: str) -> int:
             ]
         )
     return value
+
+
+def _physical_only(s: ModelState, field_name: str, i: int) -> None:
+    if s.kind != "physical":
+        raise CommandError(
+            [
+                _err(
+                    "DM_PHYSICAL_ONLY",
+                    f"op {i}: {field_name} belongs to physical models",
+                    path=field_name,
+                )
+            ]
+        )
+
+
+def _short_text(value: Any, limit: int, field_name: str, i: int) -> str | None:
+    """A trimmed one-line value, ``None`` when blank; too long is refused."""
+    text = _opt_text(value)
+    if text is not None and len(text) > limit:
+        raise CommandError(
+            [
+                _err(
+                    "DM_VALUE_INVALID",
+                    f"op {i}: {field_name} is longer than {limit} characters",
+                    path=field_name,
+                )
+            ]
+        )
+    return text
+
+
+def _physical_numbers(s: ModelState, physical: dict | None, op: dict, i: int) -> dict | None:
+    """``physical`` with the length, precision and scale ``op`` names. ``None``
+    clears one; every other key (what the source reported) stays as it was."""
+    named = [f for f in PHYSICAL_NUMBERS if f in op]
+    if not named:
+        return physical
+    out = dict(physical or {})
+    for f in named:
+        _physical_only(s, f, i)
+        value = op[f]
+        if value is None:
+            out.pop(f, None)
+            continue
+        low, high = PHYSICAL_NUMBERS[f]
+        if not low <= _int(value, i, f) <= high:
+            raise CommandError(
+                [_err("DM_VALUE_INVALID", f"op {i}: {f} must be from {low} to {high}", path=f)]
+            )
+        out[f] = value
+    return out or None
 
 
 def _require(mapping: dict, oid: str, code: str, label: str, i: int):
@@ -615,6 +674,9 @@ def _op_entity_update(
         changes["name"] = str(changes["name"]).strip()
     if "group_id" in changes:
         changes["group_id"] = _opt_id(changes["group_id"], i, "group_id")
+    if "namespace" in op:
+        _physical_only(s, "namespace", i)
+        changes["namespace"] = _short_text(op["namespace"], MAX_NAMESPACE, "namespace", i)
     s.entities[oid] = replace(ent, **changes)
 
 
@@ -676,7 +738,7 @@ def _op_attribute_create(
         op.get("definition"),
         _ext(op, existing, "native_type", None),
         bool(_ext(op, existing, "nullable_known", True)),
-        _ext(op, existing, "physical", None),
+        _physical_numbers(s, _ext(op, existing, "physical", None), op, i),
     )
     _place(s, oid, op.get("ordinal"))
 
@@ -693,6 +755,18 @@ def _op_attribute_update(
         changes["nullable"] = bool(changes["nullable"])
         # Setting it is the modeller resolving what the source left unknown.
         changes["nullable_known"] = True
+    if "native_type" in changes:
+        changes["native_type"] = _short_text(
+            changes["native_type"], MAX_NATIVE_TYPE, "native_type", i
+        )
+    physical = _physical_numbers(s, attr.physical, op, i)
+    if physical and changes.get("native_type", attr.native_type) != attr.native_type:
+        # What the source called the type no longer describes a type a person set.
+        physical = {
+            k: v for k, v in physical.items() if k not in ("data_type", "native_type_reported")
+        }
+    if physical != attr.physical:
+        changes["physical"] = physical or None
     s.attributes[oid] = replace(attr, **changes)
     if "ordinal" in op:
         _place(s, oid, op["ordinal"])
@@ -1375,6 +1449,41 @@ def _conceptual_advisories(state: ModelState) -> list[Finding]:
                 if r.origin == "inventory"
                 and not (r.inventory_source_card_id and r.inventory_target_card_id)
             ),
+        ),
+    ]
+
+
+def design_advisories(state: ModelState) -> list[Finding]:
+    """What a logical or physical model leaves open towards the other levels.
+
+    Information for the person designing it, asked for by a check of the model
+    (``service.full_validation``). No level is mandatory, so none of these ever
+    blocks a publication, and a catalog preview does not list them.
+    """
+    if state.kind == "conceptual":
+        return []
+    linked = {lk.entity_id for lk in state.links.values()}
+    real = [e for e in state.entities.values() if not (e.source_ref or {}).get("boundary")]
+    unlinked = sorted(e.id for e in real if e.id not in linked)
+    if state.kind == "logical":
+        traced = {t.entity_id for t in state.traces.values()}
+        return [
+            *_advisory("DM_ENTITY_UNREFINED", "Entities linked to no concept", unlinked),
+            *_advisory(
+                "DM_ENTITY_UNTRACED",
+                "Entities not linked to an inventory card",
+                sorted(e.id for e in real if e.id not in traced),
+            ),
+        ]
+    keyed = {k.entity_id for k in state.keys.values() if k.kind == "primary"}
+    return [
+        *_advisory(
+            "DM_TABLE_UNIMPLEMENTED", "Tables that implement no entity or concept", unlinked
+        ),
+        *_advisory(
+            "DM_TABLE_KEY_MISSING",
+            "Tables without a primary key",
+            sorted(e.id for e in real if e.id not in keyed),
         ),
     ]
 
