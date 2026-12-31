@@ -6235,6 +6235,10 @@ export interface DmLinkSuggestion {
   to_entity_id: string;
   to_entity_name: string;
   cards: DmNamedCard[];
+  /** The element already has a link at this level: this one would be another, not a missing one. */
+  additional: boolean;
+  /** The links the element has now, to models the reader may open. */
+  existing: { model: DmLinkSuggestion["to_model"]; entity_id: string; entity_name: string | null }[];
 }
 
 /** `observed`: read from a catalog. `approved`: declared and published. */

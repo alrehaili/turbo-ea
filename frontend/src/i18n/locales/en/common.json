@@ -972,6 +972,8 @@
   "cardScope.chipAll": "All cards",
   "cardPicker.title": "Select cards",
   "cardPicker.typeFilter": "Type",
+  "cardPicker.allTypes": "All types",
+  "cardPicker.resetTypes": "Reset filters",
   "cardPicker.searchPlaceholder": "Search by name or description...",
   "cardPicker.selectOrSearch": "Pick a type or start typing to search.",
   "cardPicker.resultsCount_one": "{{count}} result",

@@ -654,6 +654,8 @@ describe("ConceptualWorkspaceBody", () => {
     // The context edge is dashed; the concept ones are not.
     expect(screen.getByTestId("semantic-edge-r3")).toHaveAttribute("stroke-dasharray", "6 4");
     expect(screen.getByTestId("semantic-edge-r1")).not.toHaveAttribute("stroke-dasharray");
+    // The colour is a style: React Flow's stylesheet hides an attribute, and the line fades in the dark theme.
+    expect(screen.getByTestId("semantic-edge-r1").style.stroke).not.toBe("");
     expect(screen.getAllByLabelText("Accepted from the inventory")).toHaveLength(1);
     // r2's target end was stated; nothing else is drawn, and never 0..*.
     expect(within(screen.getByTestId("rf")).getByText("1")).toBeInTheDocument();
@@ -804,10 +806,27 @@ describe("ConceptualWorkspaceBody", () => {
     expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, expect.objectContaining({ elements: { [id]: expect.objectContaining({ collapsed: false }) } }));
   });
 
+  it("keeps the common modelling actions, comparison, validation and trace one click away", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    const tools = within(screen.getByRole("toolbar", { name: "Modelling tools" }));
+    for (const name of ["New concept", "Add from inventory", "Add business relationship", "Connect cards", "Compare with inventory"]) {
+      expect(tools.getByRole("button", { name })).toBeEnabled();
+    }
+    expect(screen.getByRole("button", { name: "Validate" })).toBeEnabled();
+    expect(screen.queryByRole("menuitem")).toBeNull();
+    await userEvent.click(tools.getByRole("button", { name: "More" }));
+    expect((await screen.findAllByRole("menuitem")).map((m) => m.textContent)).toEqual([
+      expect.stringContaining("New conceptual group"),
+      expect.stringContaining("Conceptual modelling roles"),
+    ]);
+  });
+
   it("creates a group and moves its concepts in one command", async () => {
     renderWorkspace();
     await screen.findByTestId("concept-sup");
-    await userEvent.click(screen.getByRole("button", { name: "New conceptual group" }));
+    await userEvent.click(within(screen.getByRole("toolbar", { name: "Modelling tools" })).getByRole("button", { name: "More" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "New conceptual group" }));
     const dialog = within(await screen.findByRole("dialog", { name: "New conceptual group" }));
     await userEvent.type(dialog.getByRole("textbox", { name: /^Name/ }), "Agreements");
     await userEvent.click(dialog.getByRole("combobox", { name: "Concepts to put in the group" }));

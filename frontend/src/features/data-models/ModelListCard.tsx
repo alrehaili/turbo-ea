@@ -48,7 +48,7 @@ export default function ModelListCard({ model: m, onOpen, onMenu }: Props) {
       sx={{ display: "flex", flexDirection: "column", position: "relative", "&:hover": { borderColor: "primary.main" } }}
     >
       <CardActionArea onClick={onOpen} sx={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "stretch", p: 2 }}>
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ paddingInlineEnd: 4 }}>
+        <Stack direction="row" spacing={1.5} alignItems="flex-start" sx={{ paddingInlineEnd: 4 }}>
           <Box
             data-testid={`dm-kind-icon-${m.kind}`}
             aria-hidden
@@ -67,7 +67,14 @@ export default function ModelListCard({ model: m, onOpen, onMenu }: Props) {
             <MaterialSymbol icon={MODEL_KIND_ICON[m.kind]} size={22} />
           </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap dir="auto" title={m.name}>
+            {/* Two lines, so models that differ at the end of the name can be told apart; the title holds all of it. */}
+            <Typography
+              variant="subtitle1"
+              dir="auto"
+              title={m.name}
+              // On the page's side, whatever the script of the name: it stands beside the icon.
+              sx={{ textAlign: "left", fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
+            >
               {m.name}
             </Typography>
             {m.updated_at && (
@@ -85,7 +92,11 @@ export default function ModelListCard({ model: m, onOpen, onMenu }: Props) {
         >
           {m.description ?? ""}
         </Typography>
+        {/* Whose it is, then where it comes from, then what it is about: the same order on every card. */}
         <Stack spacing={0.25} sx={{ mt: 1, flex: 1 }}>
+          <Fact icon="person" label={t("dataModels.list.owner")}>
+            {m.owner?.display_name ?? t("dataModels.conceptual.notRecorded")}
+          </Fact>
           {m.source && (
             <Fact icon="travel_explore" label={t("dataModels.list.source")}>
               {[m.source.connection, schema].filter(Boolean).join(" · ")}
@@ -104,11 +115,6 @@ export default function ModelListCard({ model: m, onOpen, onMenu }: Props) {
           {!!m.applications?.length && (
             <Fact icon="apps" label={t("dataModels.list.application")}>
               {names(m.applications)}
-            </Fact>
-          )}
-          {m.owner && (
-            <Fact icon="person" label={t("dataModels.list.owner")}>
-              {m.owner.display_name}
             </Fact>
           )}
         </Stack>

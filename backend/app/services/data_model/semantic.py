@@ -1265,7 +1265,13 @@ def validate(state: ModelState, *, for_publish: bool = False) -> list[Finding]:
     for r in state.relationships.values():
         out.extend(_validate_relationship(state, r, pk_by_entity, for_publish))
 
+    seen_traces: dict[tuple[str, str, str], str] = {}
     for t in state.traces.values():
+        first = seen_traces.setdefault((t.entity_id, t.card_id, t.mapping_kind), t.id)
+        if first != t.id:
+            out.append(
+                _err("DM_TRACE_DUPLICATE", "The element is already linked to that card", t.id)
+            )
         if t.entity_id not in state.entities:
             out.append(_err("DM_REF_MISSING", "Trace's entity does not exist", t.id))
         if t.mapping_kind not in TRACE_KINDS:
@@ -1337,7 +1343,15 @@ def _validate_conceptual(state: ModelState) -> list[Finding]:
         if e.group_id is not None and e.group_id not in state.groups:
             out.append(_err("DM_REF_MISSING", "Entity's group does not exist", e.id))
     out.extend(_validate_concept_relationships(state))
+    seen_links: dict[tuple[str, str, str, str], str] = {}
     for lk in state.links.values():
+        first = seen_links.setdefault(
+            (lk.entity_id, lk.to_model_id, lk.to_entity_id, lk.kind), lk.id
+        )
+        if first != lk.id:
+            out.append(
+                _err("DM_LINK_DUPLICATE", "The element already has a link to that element", lk.id)
+            )
         if lk.entity_id not in state.entities:
             out.append(_err("DM_REF_MISSING", "Link's entity does not exist", lk.id))
         if lk.kind not in LINK_KINDS:

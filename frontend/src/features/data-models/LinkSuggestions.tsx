@@ -1,6 +1,9 @@
 /**
  * Matches the server found because two elements name the same inventory card.
  * Each is a proposal with its reason; nothing is linked until it is confirmed.
+ * An element with no link at that level is missing one and comes first; for an
+ * element that has one, a match is another possible link, shown beside what is
+ * recorded, because more than one can be right and none has to be.
  * In the inspector it shows one element's matches, in its dialog the model's.
  */
 import { useState } from "react";
@@ -9,6 +12,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
+import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
@@ -17,6 +21,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
+import MaterialSymbol from "@/components/MaterialSymbol";
 import { useApiQuery } from "@/hooks/useApiQuery";
 import type { DmLinkSuggestion, DmOp } from "@/types";
 
@@ -45,7 +50,29 @@ function Reason({ suggestion: s }: { suggestion: DmLinkSuggestion }) {
   );
 }
 
-/** One element's matches, each linked by its own button. */
+/** What the element is linked to already, so a second link is a decision and not a surprise. */
+function Existing({ suggestion: s }: { suggestion: DmLinkSuggestion }) {
+  const { t } = useTranslation("diagrams");
+  if (!s.existing.length) return null;
+  return (
+    <Typography variant="caption" color="text.secondary" component="div">
+      {t("dataModels.suggestions.existing", {
+        names: s.existing
+          .map((x) => `${x.entity_name ?? t("dataModels.setup.missingEntity")} (${x.model.name})`)
+          .join(t("dataModels.list.separator")),
+      })}
+    </Typography>
+  );
+}
+
+/** Missing links first, then the additional ones; empty groups are left out. */
+function grouped(all: DmLinkSuggestion[]) {
+  return (["missing", "additional"] as const)
+    .map((group) => ({ group, items: all.filter((s) => s.additional === (group === "additional")) }))
+    .filter((g) => g.items.length > 0);
+}
+
+/** One element's matches; each asks once more before it is linked. */
 export function EntitySuggestions({
   suggestions,
   disabled,
@@ -56,32 +83,57 @@ export function EntitySuggestions({
   onRun: (ops: DmOp[]) => Promise<boolean> | void;
 }) {
   const { t } = useTranslation("diagrams");
-  if (!suggestions.length) return null;
-  return (
-    <Alert severity="info" data-testid="dm-entity-suggestions" sx={{ "& .MuiAlert-message": { flex: 1, minWidth: 0 } }}>
-      <Typography variant="subtitle2">{t("dataModels.suggestions.forEntity")}</Typography>
+  const [asking, setAsking] = useState<string | null>(null);
+  const confirm = (s: DmLinkSuggestion) => {
+    setAsking(null);
+    void onRun([linkOp(s)]);
+  };
+  return grouped(suggestions).map(({ group, items }) => (
+    <Alert
+      key={group}
+      severity="info"
+      variant={group === "missing" ? "standard" : "outlined"}
+      icon={<MaterialSymbol icon={group === "missing" ? "link_off" : "add_link"} size={20} />}
+      data-testid={`dm-entity-suggestions-${group}`}
+      sx={{ "& .MuiAlert-message": { flex: 1, minWidth: 0 } }}
+    >
+      <Typography variant="subtitle2">{t(`dataModels.suggestions.${group}`)}</Typography>
+      {group === "additional" && <Existing suggestion={items[0]} />}
       <Stack component="ul" spacing={0.5} sx={{ listStyle: "none", m: 0, p: 0 }}>
-        {suggestions.map((s) => (
+        {items.map((s) => (
           <Stack key={keyOf(s)} component="li" direction="row" spacing={1} alignItems="center">
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
                 <bdi>{s.to_entity_name}</bdi> · <bdi>{s.to_model.name}</bdi>
               </Typography>
               <Reason suggestion={s} />
+              {asking === keyOf(s) && (
+                <Box role="group" aria-label={t("dataModels.suggestions.confirm", { from: s.entity_name, to: s.to_entity_name })}>
+                  <Typography variant="body2" sx={{ mt: 0.5 }}>
+                    {t("dataModels.suggestions.confirm", { from: s.entity_name, to: s.to_entity_name })}
+                  </Typography>
+                  <Button size="small" variant="contained" autoFocus disabled={disabled} onClick={() => confirm(s)}>
+                    {t(group === "missing" ? "dataModels.suggestions.confirmLink" : "dataModels.suggestions.confirmAnother")}
+                  </Button>
+                  <Button size="small" onClick={() => setAsking(null)}>{t("dataModels.cancel")}</Button>
+                </Box>
+              )}
             </Box>
-            <Button
-              size="small"
-              disabled={disabled}
-              aria-label={t("dataModels.suggestions.linkTo", { name: s.to_entity_name })}
-              onClick={() => void onRun([linkOp(s)])}
-            >
-              {t("dataModels.link")}
-            </Button>
+            {asking !== keyOf(s) && (
+              <Button
+                size="small"
+                disabled={disabled}
+                aria-label={t("dataModels.suggestions.linkTo", { name: s.to_entity_name })}
+                onClick={() => setAsking(keyOf(s))}
+              >
+                {t("dataModels.link")}
+              </Button>
+            )}
           </Stack>
         ))}
       </Stack>
     </Alert>
-  );
+  ));
 }
 
 /** Every match of the model: tick the right ones, then link them in one step. */
@@ -124,8 +176,16 @@ export default function LinkSuggestionsDialog({
         {loading && <LinearProgress />}
         {error && <Alert severity="error">{error.message}</Alert>}
         {data && !all.length && <Alert severity="success">{t("dataModels.suggestions.none")}</Alert>}
+        {grouped(all).map(({ group, items }) => (
+        <Box key={group} component="section" aria-label={t(`dataModels.suggestions.${group}`)} sx={{ mb: 2 }}>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <MaterialSymbol icon={group === "missing" ? "link_off" : "add_link"} size={18} />
+          <Typography variant="subtitle2" component="h3">{t(`dataModels.suggestions.${group}`)}</Typography>
+          <Chip size="small" color={group === "missing" ? "warning" : "default"} variant="outlined" label={items.length} />
+        </Stack>
+        <Typography variant="caption" color="text.secondary" component="div" sx={{ mb: 0.5 }}>{t(`dataModels.suggestions.${group}Help`)}</Typography>
         <Stack component="ul" sx={{ listStyle: "none", m: 0, p: 0 }}>
-          {all.map((s) => {
+          {items.map((s) => {
             const key = keyOf(s);
             return (
               <Box component="li" key={key} sx={{ borderTop: 1, borderColor: "divider", py: 0.75 }}>
@@ -141,6 +201,7 @@ export default function LinkSuggestionsDialog({
                         <bdi>{s.to_model.name}</bdi> · {t(`dataModels.kind.${s.to_model.kind}`)}
                       </Typography>
                       <Reason suggestion={s} />
+                      <Existing suggestion={s} />
                     </Box>
                   }
                 />
@@ -148,6 +209,8 @@ export default function LinkSuggestionsDialog({
             );
           })}
         </Stack>
+        </Box>
+        ))}
         {data?.truncated && <Typography variant="caption">{t("dataModels.suggestions.truncated")}</Typography>}
       </DialogContent>
       <DialogActions>

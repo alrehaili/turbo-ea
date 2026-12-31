@@ -28,7 +28,9 @@ const EMPTY_FRAME = { width: 260, height: 140 };
 export const EDGE_SPACING = 36;
 const SLOT_GAP = 48;
 /** Room between two concepts side by side for the name and cardinalities of their relationship. */
-export const COLUMN_GAP = 152;
+export const COLUMN_GAP = 200;
+/** The same, between two concepts one above the other. */
+export const ROW_GAP = 88;
 
 export interface ConceptNodeData extends Record<string, unknown> {
   entityId: string;
@@ -79,6 +81,10 @@ export interface SemanticEdgeData extends Record<string, unknown> {
   relationType: string | null;
   /** Signed distance of this curve from the straight line between the pair. */
   offset: number;
+  /** More of the same, to pass around a card in the way (``placeEdgeLabels``). */
+  bend?: number;
+  /** Where the name goes; the middle of the curve when it was not worked out. */
+  labelAt?: { x: number; y: number };
 }
 
 export type ConceptualNode = Node<ConceptNodeData> | Node<ContextNodeData> | Node<GroupNodeData>;
@@ -322,6 +328,40 @@ export function borderPoint(box: Rect, towards: { x: number; y: number }): { x: 
   return { x: cx + dx * s, y: cy + dy * s };
 }
 
+export interface Curve {
+  path: string;
+  label: { x: number; y: number };
+  start: { x: number; y: number };
+  end: { x: number; y: number };
+  /** The point at ``t`` (0 at the start, 1 at the end). */
+  at: (t: number) => { x: number; y: number };
+  /** The unit normal at ``t``. */
+  normalAt: (t: number) => { x: number; y: number };
+}
+
+type P = { x: number; y: number };
+
+/** A Bézier curve of any degree, by its control points. */
+function bezier(points: P[]): Pick<Curve, "at" | "normalAt"> {
+  const at = (t: number): P => {
+    let level = points;
+    while (level.length > 1) {
+      level = level.slice(1).map((p, i) => ({
+        x: level[i].x + (p.x - level[i].x) * t,
+        y: level[i].y + (p.y - level[i].y) * t,
+      }));
+    }
+    return level[0];
+  };
+  const normalAt = (t: number): P => {
+    const p = at(Math.max(0, t - 0.01));
+    const q = at(Math.min(1, t + 0.01));
+    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+    return { x: (q.y - p.y) / len, y: -(q.x - p.x) / len };
+  };
+  return { at, normalAt };
+}
+
 /**
  * The curve between two boxes: a quadratic Bézier whose control point sits
  * ``offset`` to the left of the centre line, ending on both borders. A box
@@ -332,7 +372,7 @@ export function curveBetween(
   a: Rect,
   b: Rect,
   offset: number,
-): { path: string; label: { x: number; y: number }; start: { x: number; y: number }; end: { x: number; y: number } } {
+): Curve {
   const ac = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
   const bc = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   if (ac.x === bc.x && ac.y === bc.y) {
@@ -341,7 +381,8 @@ export function curveBetween(
     const start = { x: ac.x - a.width / 4, y: top };
     const end = { x: ac.x + a.width / 4, y: top };
     const path = `M ${start.x} ${start.y} C ${start.x} ${top - lift}, ${end.x} ${top - lift}, ${end.x} ${end.y}`;
-    return { path, label: { x: ac.x, y: top - lift * 0.75 }, start, end };
+    const loop = bezier([start, { x: start.x, y: top - lift }, { x: end.x, y: top - lift }, end]);
+    return { path, label: { x: ac.x, y: top - lift * 0.75 }, start, end, ...loop };
   }
   const dx = bc.x - ac.x;
   const dy = bc.y - ac.y;
@@ -359,5 +400,5 @@ export function curveBetween(
     x: 0.25 * start.x + 0.5 * ctrl.x + 0.25 * end.x,
     y: 0.25 * start.y + 0.5 * ctrl.y + 0.25 * end.y,
   };
-  return { path, label, start, end };
+  return { path, label, start, end, ...bezier([start, ctrl, end]) };
 }

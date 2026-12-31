@@ -289,6 +289,52 @@ async def test_a_shared_card_suggests_a_link_until_it_is_made(client, env, three
     assert rows[entity[0]]["linked_model_ids"] == [table[0]]
 
 
+async def test_a_second_mapping_is_told_apart_from_a_missing_one(
+    client,
+    env,  # noqa: F811
+    three_levels,
+):
+    h = env["h"]
+    concept, entity = three_levels["conceptual"], three_levels["logical"]
+
+    async def suggestions(who="admin"):
+        return (await _get(client, h[who], f"/{entity[0]}/link-suggestions"))["suggestions"]
+
+    (first,) = await suggestions()
+    assert (first["additional"], first["existing"]) == (False, [])
+    link = {"op": "link.create", "entity_id": entity[1], "to_model_id": concept[0],
+            "to_entity_id": concept[1], "kind": "refines"}  # fmt: skip
+    await _ok(client, h["admin"], entity[0], [link])
+    assert await suggestions() == []
+
+    # Another conceptual model names the same card: possible, but nothing is missing.
+    other = await _model(client, h["admin"])
+    await _ok(client, h["admin"], other["id"], _concept(sid("dsg", "c3"), env["ids"]["customer"]))
+    (second,) = await suggestions()
+    assert second["to_model"]["id"] == other["id"]
+    assert second["additional"] is True
+    assert [(x["model"]["id"], x["entity_id"]) for x in second["existing"]] == [concept]
+
+    # A link to a model the reader may not open is neither named nor counted.
+    await _restrict(client, h["admin"], concept[0])
+    (seen,) = await suggestions("member")
+    assert (seen["additional"], seen["existing"]) == (False, [])
+
+
+async def test_the_same_link_is_refused_twice(client, env, three_levels):  # noqa: F811
+    h = env["h"]["admin"]
+    concept, entity = three_levels["conceptual"], three_levels["logical"]
+    link = {"op": "link.create", "entity_id": entity[1], "to_model_id": concept[0],
+            "to_entity_id": concept[1], "kind": "refines"}  # fmt: skip
+    trace = {"op": "trace.create", "entity_id": entity[1], "card_id": env["ids"]["customer"],
+             "mapping_kind": "realizes_concept"}  # fmt: skip
+    await _ok(client, h, entity[0], [link])
+    for op, code in ((link, "DM_LINK_DUPLICATE"), (trace, "DM_TRACE_DUPLICATE")):
+        r = await _cmd(client, h, entity[0], [op])
+        assert r.status_code == 422, r.text
+        assert code in r.text
+
+
 async def test_a_table_is_offered_the_concept_where_no_logical_entity_is(client, env):  # noqa: F811
     h = env["h"]["admin"]
     concept, table = await _model(client, h), await _model(client, h, "physical")

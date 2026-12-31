@@ -5,6 +5,25 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.100.0] - 2026-12-31
+
+### Added
+- **Register in the inventory** shows a preview first: the proposed card's name, type and definition, the cards that may already be the same thing, and the link that will be recorded. You then link an existing card, register a new one, or cancel. A second card with the same name needs an explicit confirmation.
+- **Suggested links** separates links that are missing from other possible ones, and names what each element is linked to now.
+
+### Changed
+- When you add inventory cards to a conceptual model, all card types are listed at first. Clicking a type shows that type, several can be combined, and **All types** or **Reset filters** brings everything back. Picked cards stay picked. The same applies wherever cards of several given types are picked.
+- On the conceptual canvas, relationship names keep clear of cards, arrowheads and each other, and lines bend around a card in their way.
+- **Auto-arrange** in a conceptual model places related concepts side by side with room for their relationship names, and context cards above the concepts they relate to.
+- The conceptual designer's toolbar groups **New conceptual group** and **Conceptual modelling roles** under **More**.
+- On the *Data Models* page, long names wrap to two lines, and every model shows its owner first.
+- Creating a suggested link from an element's **Traceability** tab asks for confirmation.
+
+### Fixed
+- Relationship lines and context cards on the conceptual canvas are readable in the dark theme, and a selected relationship stands out.
+- In Arabic, several counts in *Data Models* were shown in English.
+- Recording the same link between two elements, or the same link to a card, twice is refused with a clear message instead of a server error.
+
 ## [2.99.0] - 2026-12-31
 
 ### Added

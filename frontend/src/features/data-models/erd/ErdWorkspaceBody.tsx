@@ -378,6 +378,7 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
   const linkCount = (content.data?.links?.length ?? 0) + (content.data?.traces.length ?? 0);
   const suggestions = useApiQuery<SuggestionList>(canEdit ? `/data-models/${modelId}/link-suggestions` : null, { refetchKey: linkCount });
   const suggested = suggestions.data?.suggestions ?? [];
+  const missingLinks = suggested.filter((s) => !s.additional).length;
   const explorerSections = useMemo((): ExplorerSection[] => {
     const data = content.data;
     const elements = view?.elements ?? {};
@@ -586,7 +587,9 @@ export default function ErdWorkspaceBody({ session }: { session: ModelSession })
         </Typography>
         {suggested.length > 0 && (
           <Button size="small" startIcon={<span aria-hidden="true"><MaterialSymbol icon="join_inner" size={18} /></span>} onClick={() => setReviewing(true)}>
-            {t("dataModels.suggestions.review")} ({suggested.length})
+            {missingLinks > 0
+              ? `${t("dataModels.suggestions.review")} (${missingLinks})`
+              : `${t("dataModels.suggestions.additional")} (${suggested.length})`}
           </Button>
         )}
         {physical && (
