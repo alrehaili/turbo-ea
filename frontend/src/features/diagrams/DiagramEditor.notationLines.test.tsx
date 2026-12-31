@@ -247,10 +247,11 @@ beforeEach(() => {
         edgeCellId: "e-pend",
         relationType: "relAppToITC",
         relationLabel: "uses",
-        sourceCardId: "app-1",
-        targetCardId: "itc-1",
-        sourceName: "CRM",
-        targetName: "Server",
+        // Drawn from the IT Component, so it runs against the type's direction.
+        sourceCardId: "itc-1",
+        targetCardId: "app-1",
+        sourceName: "Server",
+        targetName: "CRM",
         reversed: true,
       },
     ],
@@ -323,6 +324,7 @@ describe("relation lines on an ArchiMate diagram", () => {
     renderEditor();
     await screen.findByText("Landscape");
     fireEvent.click(screen.getByText("sync-rel"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Apply \d+ change/ }));
     await waitFor(() => expect(shapes.markEdgeSynced).toHaveBeenCalledTimes(1));
     const call = vi.mocked(shapes.markEdgeSynced).mock.calls[0];
     // (frame, edge, incoming, relationId, hideLabel, archimate)
@@ -347,12 +349,16 @@ describe("relation lines on an ArchiMate diagram", () => {
             reversed: false,
           },
         ],
-        syncedFS: [],
+        syncedFS: [
+          { cellId: "a-cell", cardId: "app-1", type: "Application", name: "CRM" },
+          { cellId: "k-cell", cardId: "itc-1", type: "ITComponent", name: "Server" },
+        ],
         syncedChildren: [],
       } as never);
       renderEditor();
       await screen.findByText("Landscape");
       fireEvent.click(screen.getByText("sync-rel"));
+      fireEvent.click(await screen.findByRole("button", { name: /^Apply \d+ change/ }));
       await waitFor(() => expect(shapes.markEdgeSynced).toHaveBeenCalledTimes(1));
       expect(vi.mocked(shapes.markEdgeSynced).mock.calls[0].slice(1)).toEqual([
         "e-pend",
@@ -370,6 +376,12 @@ describe("relation lines on an ArchiMate diagram", () => {
       rel("r1", "relAppToITC", ["app-1", "Application"], ["itc-9", "ITComponent"]),
       rel("r2", "relUnmapped", ["app-1", "Application"], ["itc-8", "ITComponent"]),
     ];
+    vi.mocked(shapes.scanDiagramItems).mockReturnValue({
+      pendingCards: [],
+      pendingRels: [],
+      syncedFS: [],
+      syncedChildren: [],
+    } as never);
     renderEditor();
     await screen.findByText("Landscape");
     fireEvent.click(screen.getByText("insert-cards"));

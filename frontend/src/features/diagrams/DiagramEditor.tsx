@@ -23,11 +23,15 @@ import { alpha } from "@mui/material/styles";
 import { DEFAULT_LAYER_COLOR, WARNING_STRONG_COLOR } from "@/theme/tokens";
 import { api } from "@/api/client";
 import { fetchCardsByIds } from "@/api/cardsByIds";
-import InsertCardsDialog from "./InsertCardsDialog";
+import InsertCardsDialog, { type InsertOptions } from "./InsertCardsDialog";
 import type { PickedCard } from "@/components/CardMultiPicker";
 import CreateOnDiagramDialog from "./CreateOnDiagramDialog";
 import RelationPickerDialog from "./RelationPickerDialog";
 import type { EdgeEndpoints } from "./RelationPickerDialog";
+import ShowRelationsDialog from "./ShowRelationsDialog";
+import SyncPreviewDialog from "./SyncPreviewDialog";
+import { buildSyncPlan, type SyncItem, type SyncScope } from "./syncPlan";
+import { drawableRelations, fetchRelationsOfCards, groupByCardPair } from "./relationsOnCanvas";
 import DiagramSyncPanel from "./DiagramSyncPanel";
 import type { PendingCard, PendingRelation } from "./DiagramSyncPanel";
 import { composeCardLogoImage } from "./cardLogoImage";
@@ -37,6 +41,9 @@ import type { StaleItem } from "./staleCheck";
 import {
   buildCardCellData,
   insertCardIntoGraph,
+  insertRelationsBetweenCards,
+  getSelectedCardIds,
+  freeRowBelow,
   getVisibleCenter,
   addExpandOverlay,
   addResyncOverlay,
@@ -111,6 +118,7 @@ import type {
   ParentChangeEvent,
   PendingParentChange,
   ResolvedRelationMeta,
+  ScannedPendingFS,
 } from "./drawio-shapes";
 import type {
   CardDetailLine,
@@ -135,6 +143,7 @@ import {
 } from "./groupMemory";
 import type { GroupMemory } from "./groupMemory";
 import { relationCreatePayload } from "./relationSync";
+import { withRepairedXml } from "./diagramXmlRepair";
 import { isPartialDraft, isRestorableDraft, pageCount, pageModelXml } from "./diagramDraft";
 import {
   cardTypeArchimateLook,
@@ -188,6 +197,7 @@ import {
 } from "@/lib/cardDisplayFields";
 import { useCardSubtypeLabel } from "@/hooks/useCardSubtypeLabel";
 import { useAuthContext } from "@/hooks/AuthContext";
+import { hasPermission, hasTypePermission } from "@/components/RequirePermission";
 import type { Card, CardType, DiagramNotation, Relation, RelationType } from "@/types";
 import {
   flowDirectionBadge,
@@ -332,13 +342,49 @@ interface DrawIOMessage {
   targetName?: string;
   sourceColor?: string;
   targetColor?: string;
+  /** `edgeConnected` for a line that was on the canvas before. */
+  existing?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
 /*  Bootstrap: graph ref, context menu, edge interception              */
 /* ------------------------------------------------------------------ */
 
-function bootstrapDrawIO(iframe: HTMLIFrameElement) {
+/**
+ * The two cards a line joins, as the relation picker needs them; null unless
+ * both ends are cards.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function describeCardEnds(model: any, edge: any): Record<string, string> | null {
+  const src = model.getTerminal(edge, true);
+  const tgt = model.getTerminal(edge, false);
+  const read = (cell: typeof src, name: string): string => cell?.value?.getAttribute?.(name) || "";
+  const sourceCardId = read(src, "cardId");
+  const targetCardId = read(tgt, "cardId");
+  const sourceType = read(src, "cardType");
+  const targetType = read(tgt, "cardType");
+  if (!sourceCardId || !targetCardId || !sourceType || !targetType) return null;
+  // Colours come from the stored style (fillColor).
+  const fill = (cell: typeof src): string =>
+    /fillColor=([^;]+)/.exec(model.getStyle(cell) || "")?.[1] ?? DEFAULT_LAYER_COLOR;
+  return {
+    edgeCellId: edge.id,
+    sourceCardId,
+    targetCardId,
+    sourceType,
+    targetType,
+    sourceName: readCardName(src.value),
+    targetName: readCardName(tgt.value),
+    sourceColor: fill(src),
+    targetColor: fill(tgt),
+  };
+}
+
+function bootstrapDrawIO(
+  iframe: HTMLIFrameElement,
+  /** Label of a canvas menu entry, from `editor.menu.*`. */
+  menuLabel: (key: string) => string,
+) {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const win = iframe.contentWindow as any;
@@ -550,7 +596,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
           // Only synced cards can be looked up in the inventory \u2014 pending
           // cells reference a temp id that the backend doesn't know about.
           if (isSyncedCard) {
-            menu.addItem("View Card Details\u2026", null, () => {
+            menu.addItem(menuLabel("viewDetails"), null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "cardClicked", cardId }),
                 ownOrigin,
@@ -558,13 +604,13 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
             });
           }
           if (isSyncedCard && cardCell) {
-            menu.addItem("Change Linked Card\u2026", null, () => {
+            menu.addItem(menuLabel("changeLinked"), null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "relinkCell", cellId: cardCell.id }),
                 ownOrigin,
               );
             });
-            menu.addItem("Unlink Card", null, () => {
+            menu.addItem(menuLabel("unlink"), null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "unlinkCell", cellId: cardCell.id }),
                 ownOrigin,
@@ -584,7 +630,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
               parent.getId() !== "0" &&
               parent.getId() !== "1";
             if (parentIsContainer) {
-              menu.addItem("Move out of container", null, () => {
+              menu.addItem(menuLabel("moveOut"), null, () => {
                 win.parent.postMessage(
                   JSON.stringify({ event: "detachCell", cellId: cardCell.id }),
                   ownOrigin,
@@ -593,19 +639,19 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
             }
           }
           if (hasNoCardId && cell) {
-            menu.addItem("Link to Existing Card\u2026", null, () => {
+            menu.addItem(menuLabel("linkExisting"), null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "relinkCell", cellId: cell.id }),
                 ownOrigin,
               );
             });
-            menu.addItem("Convert to Card\u2026", null, () => {
+            menu.addItem(menuLabel("convertToCard"), null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "convertCell", cellId: cell.id }),
                 ownOrigin,
               );
             });
-            menu.addItem("Convert to Container", null, () => {
+            menu.addItem(menuLabel("convertToContainer"), null, () => {
               win.parent.postMessage(
                 JSON.stringify({ event: "containerizeCell", cellId: cell.id }),
                 ownOrigin,
@@ -613,7 +659,7 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
             });
           }
           if (isSyncedCard && cardCell) {
-            menu.addItem("Convert to Container", null, () => {
+            menu.addItem(menuLabel("convertToContainer"), null, () => {
               win.parent.postMessage(
                 JSON.stringify({
                   event: "containerizeCell",
@@ -623,16 +669,30 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
               );
             });
           }
-          if (cardId || hasNoCardId) menu.addSeparator();
+          // A plain line between two cards says nothing to the inventory until
+          // someone registers it here.
+          const ends = cell?.edge ? describeCardEnds(graph.getModel(), cell) : null;
+          const isRegistered =
+            !!cell?.value?.getAttribute?.("relationType") ||
+            !!cell?.value?.getAttribute?.("relationId");
+          if (ends && !isRegistered) {
+            menu.addItem(menuLabel("registerLine"), null, () => {
+              win.parent.postMessage(
+                JSON.stringify({ event: "edgeConnected", existing: true, ...ends }),
+                ownOrigin,
+              );
+            });
+          }
+          if (cardId || hasNoCardId || (ends && !isRegistered)) menu.addSeparator();
 
-          menu.addItem("Insert Existing Card\u2026", null, () => {
+          menu.addItem(menuLabel("insertExisting"), null, () => {
             win.parent.postMessage(
               JSON.stringify({ event: "insertCard", x: gx, y: gy }),
               ownOrigin,
             );
           });
 
-          menu.addItem("Create New Card\u2026", null, () => {
+          menu.addItem(menuLabel("createNew"), null, () => {
             win.parent.postMessage(
               JSON.stringify({ event: "createCard", x: gx, y: gy }),
               ownOrigin,
@@ -654,41 +714,9 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
             const edge = evt.getProperty("cell");
             if (!edge) return;
 
-            const model = graph.getModel();
-            const src = model.getTerminal(edge, true);
-            const tgt = model.getTerminal(edge, false);
-            if (!src || !tgt) return;
-
-            const srcFsId = src.value?.getAttribute?.("cardId");
-            const tgtFsId = tgt.value?.getAttribute?.("cardId");
-            const srcType = src.value?.getAttribute?.("cardType");
-            const tgtType = tgt.value?.getAttribute?.("cardType");
-
-            if (srcFsId && tgtFsId && srcType && tgtType) {
-              // Resolve colors via stored style (fillColor)
-              const srcStyle = model.getStyle(src) || "";
-              const tgtStyle = model.getStyle(tgt) || "";
-              const pick = (s: string) => {
-                const m = /fillColor=([^;]+)/.exec(s);
-                return m ? m[1] : DEFAULT_LAYER_COLOR;
-              };
-
-              win.parent.postMessage(
-                JSON.stringify({
-                  event: "edgeConnected",
-                  edgeCellId: edge.id,
-                  sourceCardId: srcFsId,
-                  targetCardId: tgtFsId,
-                  sourceType: srcType,
-                  targetType: tgtType,
-                  sourceName: readCardName(src.value),
-                  targetName: readCardName(tgt.value),
-                  sourceColor: pick(srcStyle),
-                  targetColor: pick(tgtStyle),
-                }),
-                ownOrigin,
-              );
-            }
+            const ends = describeCardEnds(graph.getModel(), edge);
+            if (!ends) return;
+            win.parent.postMessage(JSON.stringify({ event: "edgeConnected", ...ends }), ownOrigin);
           },
         );
       }
@@ -708,6 +736,24 @@ function bootstrapDrawIO(iframe: HTMLIFrameElement) {
  * hand-patching the canvas, its refs and the DrawIO frame; the notice that the
  * restore happened lives here so it survives the remount.
  */
+const TOOLBAR_BUTTON_SX = {
+  textTransform: "none",
+  whiteSpace: "nowrap",
+  px: 1.5,
+  py: 0.25,
+  fontSize: "0.8rem",
+} as const;
+
+/** The cards on the page on screen, each with the cell to attach a line to. */
+function cellIdByPlacedCard(frame: HTMLIFrameElement): Map<string, string> {
+  const { syncedFS, syncedChildren } = scanDiagramItems(frame);
+  const map = new Map<string, string>();
+  for (const c of [...syncedFS, ...syncedChildren]) {
+    if (!map.has(c.cardId)) map.set(c.cardId, c.cellId);
+  }
+  return map;
+}
+
 export default function DiagramEditor() {
   const { t } = useTranslation("diagrams");
   const { id } = useParams<{ id: string }>();
@@ -1012,7 +1058,8 @@ function DiagramEditorView({
     if (!id) return;
     api
       .get<DiagramData>(`/diagrams/${id}`)
-      .then((d) => {
+      .then((loaded) => {
+        const d = withRepairedXml(loaded);
         setDiagram(d);
         // Untrusted: this blob can predate the current shape, and a
         // workspace-transfer bundle carries it verbatim between instances.
@@ -1894,6 +1941,18 @@ function DiagramEditorView({
     });
   }, []);
 
+  /** Keep the card where it was dropped, on this diagram only. */
+  const handleParentOnDiagramOnly = useCallback(() => {
+    setParentChangeQueue((prev) => {
+      const [head, ...rest] = prev;
+      // The last gesture decides: an earlier queued change for this card goes.
+      if (head) {
+        setPendingParentChanges((curr) => curr.filter((c) => c.cellId !== head.cellId));
+      }
+      return rest;
+    });
+  }, []);
+
   /** Cancel: revert the mxGraph parent change so the cell goes back. */
   const handleCancelParentChange = useCallback(() => {
     setParentChangeQueue((prev) => {
@@ -1935,6 +1994,12 @@ function DiagramEditorView({
       );
       return rest;
     });
+  }, []);
+
+  /** "Only from this diagram": the line is gone and the inventory keeps its
+   *  relation. With several lines waiting, `all` answers for each of them. */
+  const handleKeepRelation = useCallback((all: boolean) => {
+    setDeleteRelationQueue((prev) => (all ? [] : prev.slice(1)));
   }, []);
 
   /** "No, abort" — re-insert the edge in place and forget the tombstone.
@@ -2124,14 +2189,18 @@ function DiagramEditorView({
 
   /* ---------- Insert existing card(s) ---------- */
   const handleInsertCard = useCallback(
-    (cards: PickedCard[], cardTypeKeysByCardId: Map<string, CardType>) => {
+    (
+      picked: PickedCard[],
+      cardTypeKeysByCardId: Map<string, CardType>,
+      options?: InsertOptions,
+    ) => {
       const frame = iframeRef.current;
-      if (!frame || cards.length === 0) return;
+      if (!frame || picked.length === 0) return;
 
       // Relink mode: rewrite the target cell instead of inserting new ones.
       // The dialog opens in mode="single" so we only ever see one card here.
       if (relinkTargetCellId) {
-        const card = cards[0];
+        const card = picked[0];
         const ct = cardTypeKeysByCardId.get(card.id);
         if (!ct) {
           setRelinkTargetCellId(null);
@@ -2161,11 +2230,22 @@ function DiagramEditorView({
         return;
       }
 
+      // A card that is on the page already is not placed a second time. The
+      // dialog locks those rows; this holds for one that arrived meanwhile.
+      const placed = cellIdByPlacedCard(frame);
+      const cards = picked.filter((c) => !placed.has(c.id));
+      if (cards.length === 0) {
+        contextInsertPosRef.current = null;
+        setSnackMsg(t("editor.alreadyOnPage", { count: picked.length }));
+        return;
+      }
+
       // Multi-card insert: lay them out in a grid centered on the insertion
       // point so they don't overlap. The 4-cell-wide grid mirrors LeanIX's
       // "Insert selected" behaviour for batches.
       let baseX: number;
       let baseY: number;
+      const fromMenu = contextInsertPosRef.current !== null;
       if (contextInsertPosRef.current) {
         baseX = contextInsertPosRef.current.x;
         baseY = contextInsertPosRef.current.y;
@@ -2177,9 +2257,19 @@ function DiagramEditorView({
       }
 
       const cols = Math.min(4, cards.length);
-      const cellW = 230;
-      const cellH = 80;
-      let insertedCount = 0;
+      // Room between the cards for the lines and their verbs, when wanted.
+      const cellW = options?.showRelations ? 300 : 230;
+      const cellH = options?.showRelations ? 140 : 80;
+      if (!fromMenu) {
+        baseX -= ((cols - 1) * cellW) / 2;
+        baseY = freeRowBelow(frame, {
+          x: baseX,
+          y: baseY,
+          width: cols * cellW,
+          height: Math.ceil(cards.length / cols) * cellH,
+        });
+      }
+      const insertedIds: string[] = [];
       for (let i = 0; i < cards.length; i++) {
         const c = cards[i];
         const ct = cardTypeKeysByCardId.get(c.id);
@@ -2207,19 +2297,158 @@ function DiagramEditorView({
           addChevronOverlay(frame, insertedCellId, (anchor) =>
             openExpandMenu(insertedCellId, insertedCardId, anchor),
           );
-          insertedCount += 1;
+          insertedIds.push(c.id);
         }
       }
-      if (insertedCount === 0) {
+      if (insertedIds.length === 0) {
         setSnackMsg(t("editor.errors.editorNotReady"));
-      } else if (insertedCount === 1) {
-        setSnackMsg(t("editor.inserted", { name: cards[0].name }));
-      } else {
-        setSnackMsg(t("editor.insertedMany", { count: insertedCount }));
+        return;
       }
+      const message =
+        insertedIds.length === 1
+          ? t("editor.inserted", { name: cards[0].name })
+          : t("editor.insertedMany", { count: insertedIds.length });
+      setSnackMsg(message);
+      if (options?.showRelations) void drawRelationsOf(insertedIds, message);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [relinkTargetCellId, archimateFor],
   );
+
+  /* ---------- Existing relations between cards on the page ---------- */
+
+  const relationsReq = useLatestRequest();
+  const [relationChoice, setRelationChoice] = useState<{
+    relations: Relation[];
+    cardCount: number;
+    fromSelection: boolean;
+  } | null>(null);
+
+  /** Draw relations the inventory holds. Reads only: every line carries the id
+   *  of its relation, so a sync has nothing to send for it. */
+  const drawRelations = useCallback(
+    (relations: Relation[]): number => {
+      const frame = iframeRef.current;
+      if (!frame) return 0;
+      const cellByCard = cellIdByPlacedCard(frame);
+      const names = new Map<string, string>();
+      const pairs = groupByCardPair(relations).flatMap((group) => {
+        const from = group[0].source_id;
+        const to = group[0].target_id;
+        const sourceCellId = cellByCard.get(from);
+        const targetCellId = cellByCard.get(to);
+        if (!sourceCellId || !targetCellId) return [];
+        names.set(from, group[0].source?.name ?? "");
+        names.set(to, group[0].target?.name ?? "");
+        return [
+          {
+            sourceCellId,
+            targetCellId,
+            relations: group.map((rel) => ({
+              relationType: rel.type,
+              relationId: rel.id,
+              ...relationEdgeMeta(rel, from),
+            })),
+          },
+        ];
+      });
+      const drawn = insertRelationsBetweenCards(frame, pairs, hideRelationLabelsRef.current);
+      const byId = new Map(relations.map((r) => [r.id, r]));
+      for (const edge of drawn) {
+        const rel = edge.relationId ? byId.get(edge.relationId) : undefined;
+        if (!rel) continue;
+        const ends = describeEdgeEndpoints(frame, edge.edgeCellId);
+        registerEdgeRelation(edge.edgeCellId, {
+          relationId: rel.id,
+          relationType: rel.type,
+          relationLabel: humanRelationLabel(rel.type),
+          sourceName: names.get(rel.source_id) ?? "",
+          targetName: names.get(rel.target_id) ?? "",
+          sourceCellId: ends.sourceCellId,
+          targetCellId: ends.targetCellId,
+          style: ends.style,
+          edgeLabel: ends.label,
+        });
+      }
+      return drawn.length;
+    },
+    [relationEdgeMeta, registerEdgeRelation, humanRelationLabel],
+  );
+
+  /** The relations of these cards that could be drawn on this page now. */
+  const loadDrawable = useCallback(
+    async (cardIds: string[], scope: "among" | "touching", signal: AbortSignal) => {
+      const found = await fetchRelationsOfCards(cardIds, signal);
+      const frame = iframeRef.current;
+      if (!frame) return [];
+      const ids = new Set(cardIds);
+      const drawn = new Set(scanSyncedRelationEdges(frame).map((e) => e.relationId));
+      return scope === "among"
+        ? drawableRelations(Array.from(found.values()), ids, drawn)
+        : drawableRelations(
+            Array.from(found.values()),
+            new Set(cellIdByPlacedCard(frame).keys()),
+            drawn,
+            ids,
+          );
+    },
+    [],
+  );
+
+  /** After an insert: the lines between the new cards and what is on the page. */
+  const drawRelationsOf = useCallback(
+    async (cardIds: string[], insertedMessage: string) => {
+      try {
+        await relationsReq.run(async ({ signal, isCurrent }) => {
+          const relations = await loadDrawable(cardIds, "touching", signal);
+          if (!isCurrent() || relations.length === 0) return;
+          const count = drawRelations(relations);
+          setSnackMsg(
+            t("editor.insertedWithRelations", {
+              cards: insertedMessage,
+              relations: t("editor.relationsShown", { count }),
+            }),
+          );
+        });
+      } catch {
+        setSnackMsg(t("editor.errors.loadRelationsFailed"));
+      }
+    },
+    [relationsReq, loadDrawable, drawRelations, t],
+  );
+
+  /** Toolbar: the selected cards when there are at least two, else the page. */
+  const handleShowRelations = useCallback(async () => {
+    const frame = iframeRef.current;
+    if (!frame) return;
+    const selected = getSelectedCardIds(frame);
+    const fromSelection = selected.length >= 2;
+    const ids = fromSelection ? selected : Array.from(cellIdByPlacedCard(frame).keys());
+    if (ids.length < 2) {
+      setSnackMsg(t("editor.relationsNeedTwoCards"));
+      return;
+    }
+    try {
+      await relationsReq.run(async ({ signal, isCurrent }) => {
+        const relations = await loadDrawable(ids, "among", signal);
+        if (!isCurrent()) return;
+        if (relations.length === 0) {
+          setSnackMsg(t("editor.relationsNoneToShow"));
+          return;
+        }
+        setRelationChoice({ relations, cardCount: ids.length, fromSelection });
+      });
+    } catch {
+      setSnackMsg(t("editor.errors.loadRelationsFailed"));
+    }
+  }, [relationsReq, loadDrawable, t]);
+
+  /** The picker shows what is on the page as it opens. */
+  const [placedCardIds, setPlacedCardIds] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    const frame = iframeRef.current;
+    if (pickerOpen && frame) setPlacedCardIds(new Set(cellIdByPlacedCard(frame).keys()));
+  }, [pickerOpen]);
 
   /* ---------- Unlink / Convert handlers (Phase 2) ---------- */
 
@@ -2499,249 +2728,202 @@ function DiagramEditorView({
   );
 
   const handleRelationCancelled = useCallback(() => {
-    // User cancelled — remove the edge
+    // Cancelled: a line just drawn goes, one that was there before stays.
     const frame = iframeRef.current;
     const ep = pendingEdgeRef.current;
     if (frame && ep) {
-      removeDiagramCell(frame, ep.edgeCellId);
+      if (!ep.existing) removeDiagramCell(frame, ep.edgeCellId);
       pendingEdgeAttributesRef.current.delete(ep.edgeCellId);
     }
     setRelPickerOpen(false);
     pendingEdgeRef.current = null;
   }, []);
 
-  const handleSyncFS = useCallback(
-    async (cellId: string) => {
-      const frame = iframeRef.current;
-      if (!frame) return;
-      const item = pendingCards.find((p) => p.cellId === cellId);
-      if (!item) return;
+  /** The line stays as drawn and nothing is registered for it. */
+  const handleKeepDrawing = useCallback(() => {
+    setRelPickerOpen(false);
+    pendingEdgeRef.current = null;
+  }, []);
 
-      setSyncing(true);
-      try {
-        const scanned = scanDiagramItems(frame);
-        const raw = scanned.pendingCards.find((p) => p.cellId === cellId);
-        // The cell is the authority (it holds the description); the panel's
-        // snapshot is the fallback should the cell have gone meanwhile.
-        const resp = await api.post<Card>("/cards", cardCreatePayload(raw ?? item));
-        markCellSynced(
-          frame,
-          cellId,
-          resp.id,
-          item.typeColor,
-          archimateFor(
-            fsTypesRef.current.find((tp) => tp.key === (raw?.type ?? item.type)),
-            resp.subtype,
-          ).archimate,
-        );
-        // Attach chevron now that it has a real ID and the per-relation
-        // expand menu can resolve its neighbours.
-        addChevronOverlay(frame, cellId, (anchor) =>
-          openExpandMenu(cellId, resp.id, anchor),
-        );
-        // Update any pending relations that reference the old temp ID
-        const tempId = raw?.tempId;
-        if (tempId) {
-          const { pendingRels: currentRels } = scanDiagramItems(frame);
-          for (const rel of currentRels) {
-            if (rel.sourceCardId === tempId || rel.targetCardId === tempId) {
-              // The edge endpoints are already connected to the cell — the cell's
-              // cardId attribute was just updated, so the next scan will pick
-              // up the real ID. No extra action needed.
-            }
-          }
+  /* ---------- Sync: preview first, then write what was confirmed ---------- */
+
+  const [syncPlan, setSyncPlan] = useState<SyncItem[] | null>(null);
+
+  /** Show what a sync would write: one row, or everything that is waiting. */
+  const requestSync = (scope?: SyncScope) => {
+    const frame = iframeRef.current;
+    if (!frame) return;
+    const scan = scanDiagramItems(frame);
+    const plan = buildSyncPlan(
+      {
+        pendingCards: scan.pendingCards,
+        pendingRels: scan.pendingRels,
+        removals: pendingRelRemovals,
+        parentChanges: pendingParentChanges,
+        typeByCardId: new Map(
+          [...scan.syncedFS, ...scan.syncedChildren].map((c) => [c.cardId, c.type]),
+        ),
+        activeCardTypes: new Set(
+          fsTypesRef.current.filter((tp) => !tp.is_hidden).map((tp) => tp.key),
+        ),
+        relationTypes: relTypesRef.current,
+        can: (permission, cardType) =>
+          cardType
+            ? hasTypePermission(user, permission, cardType)
+            : hasPermission(user?.permissions, permission),
+      },
+      scope,
+    );
+    if (plan.length > 0) setSyncPlan(plan);
+  };
+
+  /** Create one card and turn its pending cell into a synced one. */
+  const pushCard = async (frame: HTMLIFrameElement, card: ScannedPendingFS) => {
+    const type = fsTypesRef.current.find((tp) => tp.key === card.type);
+    const resp = await api.post<Card>("/cards", cardCreatePayload(card));
+    markCellSynced(
+      frame,
+      card.cellId,
+      resp.id,
+      type?.color || DEFAULT_LAYER_COLOR,
+      archimateFor(type, resp.subtype).archimate,
+    );
+    // It has a real id now, so the expand menu can find its neighbours.
+    addChevronOverlay(frame, card.cellId, (anchor) =>
+      openExpandMenu(card.cellId, resp.id, anchor),
+    );
+  };
+
+  /** Create one relation; false when an end is still not in the inventory. */
+  const pushRelation = async (frame: HTMLIFrameElement, edgeCellId: string): Promise<boolean> => {
+    // Read again: a card created a moment ago has its real id now.
+    const rel = scanDiagramItems(frame).pendingRels.find((r) => r.edgeCellId === edgeCellId);
+    if (
+      !rel ||
+      rel.sourceCardId.startsWith("pending-") ||
+      rel.targetCardId.startsWith("pending-")
+    ) {
+      return false;
+    }
+    const created = await api.post<Relation>(
+      "/relations",
+      relationCreatePayload(rel, pendingEdgeAttributesRef.current.get(edgeCellId)),
+    );
+    pendingEdgeAttributesRef.current.delete(edgeCellId);
+    markEdgeSynced(
+      frame,
+      edgeCellId,
+      rel.reversed,
+      created.id,
+      labelsHiddenFor(rel.relationType),
+      edgeArchimate(rel.relationType),
+    );
+    // Mirror the new relation into the side-table so a later canvas delete
+    // still reaches the confirm dialog. The endpoint cellIds, live style and
+    // visible label come from the cell so the abort-deletion path can
+    // re-insert the edge identically.
+    const endpoints = describeEdgeEndpoints(frame, edgeCellId);
+    registerEdgeRelation(edgeCellId, {
+      relationId: created.id,
+      relationType: rel.relationType,
+      relationLabel: humanRelationLabel(rel.relationType) || rel.relationLabel,
+      sourceName: rel.sourceName,
+      targetName: rel.targetName,
+      sourceCellId: endpoints.sourceCellId,
+      targetCellId: endpoints.targetCellId,
+      style: endpoints.style,
+      edgeLabel: endpoints.label,
+    });
+    return true;
+  };
+
+  /** Send one confirmed row; the message says what happened to it. */
+  const runSyncItem = async (
+    frame: HTMLIFrameElement,
+    item: SyncItem,
+  ): Promise<{ ok: boolean; message: string }> => {
+    switch (item.kind) {
+      case "createCard":
+        try {
+          await pushCard(frame, item.card);
+          return { ok: true, message: t("editor.pushedToInventory", { name: item.card.name }) };
+        } catch {
+          return { ok: false, message: t("editor.errors.syncFailed", { name: item.card.name }) };
         }
-        setSnackMsg(t("editor.pushedToInventory", { name: item.name }));
-        refreshSyncPanel();
-      } catch {
-        setSnackMsg(t("editor.errors.createCardFailed"));
-      } finally {
-        setSyncing(false);
-      }
-    },
-    [pendingCards, refreshSyncPanel, archimateFor],
-  );
-
-  const handleSyncRel = useCallback(
-    async (edgeCellId: string) => {
-      const frame = iframeRef.current;
-      if (!frame) return;
-
-      setSyncing(true);
-      try {
-        // Re-scan to get fresh IDs (in case FS was just synced)
-        const { pendingRels } = scanDiagramItems(frame);
-        const rel = pendingRels.find((r) => r.edgeCellId === edgeCellId);
-        if (!rel) return;
-
-        // Both endpoints must have real (non-pending) IDs
-        if (
-          rel.sourceCardId.startsWith("pending-") ||
-          rel.targetCardId.startsWith("pending-")
-        ) {
-          setSnackMsg(t("editor.errors.syncCardsFirst"));
-          return;
+      case "createRelation": {
+        const label = item.relation.relationLabel;
+        try {
+          return (await pushRelation(frame, item.cellId))
+            ? { ok: true, message: t("editor.relationPushed", { label }) }
+            : { ok: false, message: t("editor.errors.syncCardsFirst") };
+        } catch {
+          return { ok: false, message: t("editor.errors.syncRelationFailed", { label }) };
         }
-
-        const created = await api.post<Relation>(
-          "/relations",
-          relationCreatePayload(rel, pendingEdgeAttributesRef.current.get(edgeCellId)),
-        );
-        pendingEdgeAttributesRef.current.delete(edgeCellId);
-
-        markEdgeSynced(
-          frame,
-          edgeCellId,
-          rel.reversed,
-          created.id,
-          labelsHiddenFor(rel.relationType),
-          edgeArchimate(rel.relationType),
-        );
-        // Mirror the new relation into the side-table so a later canvas
-        // delete still reaches the confirm dialog. The endpoint cellIds,
-        // live style and visible label come from the cell so the
-        // abort-deletion path can re-insert the edge identically.
-        const endpoints = describeEdgeEndpoints(frame, edgeCellId);
-        registerEdgeRelation(edgeCellId, {
-          relationId: created.id,
-          relationType: rel.relationType,
-          relationLabel:
-            humanRelationLabel(rel.relationType) || rel.relationLabel,
-          sourceName: rel.sourceName,
-          targetName: rel.targetName,
-          sourceCellId: endpoints.sourceCellId,
-          targetCellId: endpoints.targetCellId,
-          style: endpoints.style,
-          edgeLabel: endpoints.label,
-        });
-        setSnackMsg(t("editor.relationPushed", { label: rel.relationLabel }));
-        refreshSyncPanel();
-      } catch {
-        setSnackMsg(t("editor.errors.createRelationFailed"));
-      } finally {
-        setSyncing(false);
       }
-    },
-    [refreshSyncPanel, edgeArchimate, labelsHiddenFor],
-  );
+      case "deleteRelation": {
+        const label = item.removal.relationLabel;
+        try {
+          await api.delete(`/relations/${item.removal.relationId}`);
+          setPendingRelRemovals((prev) => prev.filter((r) => r.edgeCellId !== item.cellId));
+          return { ok: true, message: t("editor.relationDeleted", { label }) };
+        } catch {
+          return { ok: false, message: t("editor.errors.deleteRelationFailed", { label }) };
+        }
+      }
+      case "changeParent": {
+        const { change } = item;
+        try {
+          await api.patch(`/cards/${change.cardId}`, {
+            parent_id: change.kind === "attach" ? change.parentCardId : null,
+          });
+          setPendingParentChanges((prev) => prev.filter((p) => p.cellId !== item.cellId));
+          return {
+            ok: true,
+            message:
+              change.kind === "attach"
+                ? t("editor.parentChange.attachSynced", {
+                    child: change.cardName,
+                    parent: change.parentCardName,
+                  })
+                : t("editor.parentChange.detachSynced", { child: change.cardName }),
+          };
+        } catch {
+          return {
+            ok: false,
+            message: t("editor.errors.hierarchyPatchFailed", { name: change.cardName }),
+          };
+        }
+      }
+    }
+  };
 
-  const handleSyncAll = useCallback(async () => {
+  /** Write the rows confirmed in the preview, cards before the relations that
+   *  need them. A row that fails stays in the drawer, ready for another try. */
+  const runSync = async (items: SyncItem[]) => {
     const frame = iframeRef.current;
     if (!frame) return;
     setSyncing(true);
-
     try {
-      // 1. Sync all pending cards first
-      const { pendingCards: pfs } = scanDiagramItems(frame);
-      for (const p of pfs) {
-        const typeInfo = fsTypesRef.current.find((t) => t.key === p.type);
-        try {
-          const resp = await api.post<Card>("/cards", cardCreatePayload(p));
-          markCellSynced(
-            frame,
-            p.cellId,
-            resp.id,
-            typeInfo?.color || DEFAULT_LAYER_COLOR,
-            archimateFor(typeInfo, resp.subtype).archimate,
-          );
-          const insertedCellId = p.cellId;
-          const insertedCardId = resp.id;
-          addChevronOverlay(frame, insertedCellId, (anchor) =>
-            openExpandMenu(insertedCellId, insertedCardId, anchor),
-          );
-        } catch {
-          setSnackMsg(t("editor.errors.syncFailed", { name: p.name }));
-        }
-      }
-
-      // 2. Sync all pending relations
-      const { pendingRels: prels } = scanDiagramItems(frame);
-      for (const r of prels) {
-        if (
-          r.sourceCardId.startsWith("pending-") ||
-          r.targetCardId.startsWith("pending-")
-        ) {
-          continue; // skip if endpoints still pending
-        }
-        try {
-          // Same body as a single-edge sync, attributes chosen in the picker
-          // included — Sync all used to drop them (#1140).
-          const created = await api.post<Relation>(
-            "/relations",
-            relationCreatePayload(r, pendingEdgeAttributesRef.current.get(r.edgeCellId)),
-          );
-          pendingEdgeAttributesRef.current.delete(r.edgeCellId);
-          markEdgeSynced(
-            frame,
-            r.edgeCellId,
-            r.reversed,
-            created.id,
-            labelsHiddenFor(r.relationType),
-            edgeArchimate(r.relationType),
-          );
-          const endpoints = describeEdgeEndpoints(frame, r.edgeCellId);
-          registerEdgeRelation(r.edgeCellId, {
-            relationId: created.id,
-            relationType: r.relationType,
-            relationLabel:
-              humanRelationLabel(r.relationType) || r.relationLabel,
-            sourceName: r.sourceName,
-            targetName: r.targetName,
-            sourceCellId: endpoints.sourceCellId,
-            targetCellId: endpoints.targetCellId,
-            style: endpoints.style,
-            edgeLabel: endpoints.label,
-          });
-        } catch {
-          setSnackMsg(
-            t("editor.errors.syncRelationFailed", { label: r.relationLabel }),
-          );
-        }
-      }
-
-      // 3. Process relation deletions (canvas edges that were removed)
-      const relRemovals = pendingRelRemovals;
-      for (const r of relRemovals) {
-        try {
-          await api.delete(`/relations/${r.relationId}`);
-        } catch {
-          setSnackMsg(
-            t("editor.errors.deleteRelationFailed", { label: r.relationLabel }),
-          );
-        }
-      }
-      if (relRemovals.length > 0) setPendingRelRemovals([]);
-
-      // 4. Process hierarchy changes (drag-into / drag-out of containers).
-      // For `attach`, parent_id becomes the target parent's cardId.
-      // For `detach`, parent_id becomes null (root card).
-      const parentChanges = pendingParentChanges;
-      for (const p of parentChanges) {
-        try {
-          await api.patch(`/cards/${p.cardId}`, {
-            parent_id: p.kind === "attach" ? p.parentCardId : null,
-          });
-        } catch {
-          setSnackMsg(
-            t("editor.errors.hierarchyPatchFailed", { name: p.cardName }),
-          );
-        }
-      }
-      if (parentChanges.length > 0) setPendingParentChanges([]);
-
+      const results: { ok: boolean; message: string }[] = [];
+      for (const item of items) results.push(await runSyncItem(frame, item));
       refreshSyncPanel();
-      setSnackMsg(t("editor.syncComplete"));
+      const failures = results.filter((r) => !r.ok);
+      if (results.length === 1) setSnackMsg(results[0].message);
+      else if (failures.length === 0) setSnackMsg(t("editor.syncComplete"));
+      else {
+        setSnackMsg(
+          t("editor.syncPartial", {
+            done: results.length - failures.length,
+            total: results.length,
+            reason: failures[0].message,
+          }),
+        );
+      }
     } finally {
       setSyncing(false);
+      setSyncPlan(null);
     }
-  }, [
-    refreshSyncPanel,
-    archimateFor,
-    edgeArchimate,
-    labelsHiddenFor,
-    pendingRelRemovals,
-    pendingParentChanges,
-  ]);
+  };
 
   const handleRemoveFS = useCallback(
     (cellId: string) => {
@@ -2798,35 +2980,6 @@ function DiagramEditorView({
       }
     },
     [pendingRelRemovals, registerEdgeRelation, t],
-  );
-
-  /** Sync a single relation deletion immediately. */
-  const handleSyncRelRemoval = useCallback(
-    async (edgeCellId: string) => {
-      const target = pendingRelRemovals.find(
-        (r) => r.edgeCellId === edgeCellId,
-      );
-      if (!target) return;
-      setSyncing(true);
-      try {
-        await api.delete(`/relations/${target.relationId}`);
-        setPendingRelRemovals((prev) =>
-          prev.filter((r) => r.edgeCellId !== edgeCellId),
-        );
-        setSnackMsg(
-          t("editor.relationDeleted", { label: target.relationLabel }),
-        );
-      } catch {
-        setSnackMsg(
-          t("editor.errors.deleteRelationFailed", {
-            label: target.relationLabel,
-          }),
-        );
-      } finally {
-        setSyncing(false);
-      }
-    },
-    [pendingRelRemovals, t],
   );
 
   /* ---------- Inventory-freshness check ---------- */
@@ -3016,7 +3169,7 @@ function DiagramEditorView({
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const win = frame.contentWindow as any;
             if (win?.Draw?.loadPlugin) {
-              bootstrapDrawIO(frame);
+              bootstrapDrawIO(frame, (key) => t(`editor.menu.${key}`));
               setTimeout(() => {
                 if (iframeRef.current) {
                   refreshCardOverlays(
@@ -3122,6 +3275,7 @@ function DiagramEditorView({
               targetName: msg.targetName || "?",
               sourceColor: msg.sourceColor || DEFAULT_LAYER_COLOR,
               targetColor: msg.targetColor || DEFAULT_LAYER_COLOR,
+              ...(msg.existing ? { existing: true } : {}),
             };
             setRelPickerOpen(true);
           }
@@ -3186,40 +3340,6 @@ function DiagramEditorView({
     pendingParentChanges.length;
   const totalPendingRef = useRef(totalPending);
   totalPendingRef.current = totalPending;
-
-  /** Sync one queued hierarchy change (PATCH /cards/{id} parent_id). */
-  const handleSyncParentChange = useCallback(
-    async (cellId: string) => {
-      const target = pendingParentChanges.find((p) => p.cellId === cellId);
-      if (!target) return;
-      setSyncing(true);
-      try {
-        await api.patch(`/cards/${target.cardId}`, {
-          parent_id: target.kind === "attach" ? target.parentCardId : null,
-        });
-        setPendingParentChanges((prev) =>
-          prev.filter((p) => p.cellId !== cellId),
-        );
-        setSnackMsg(
-          target.kind === "attach"
-            ? t("editor.parentChange.attachSynced", {
-                child: target.cardName,
-                parent: target.parentCardName,
-              })
-            : t("editor.parentChange.detachSynced", {
-                child: target.cardName,
-              }),
-        );
-      } catch {
-        setSnackMsg(
-          t("editor.errors.hierarchyPatchFailed", { name: target.cardName }),
-        );
-      } finally {
-        setSyncing(false);
-      }
-    },
-    [pendingParentChanges, t],
-  );
 
   /* ---------- Warn on unload when there are unsynced changes ---------- */
   useEffect(() => {
@@ -4179,6 +4299,34 @@ function DiagramEditorView({
           </MenuItem>
         </Menu>
 
+        <Button
+          size="small"
+          variant="contained"
+          startIcon={<MaterialSymbol icon="add" size={18} />}
+          disabled={!drawioReady}
+          onClick={() => {
+            contextInsertPosRef.current = null;
+            setPickerOpen(true);
+          }}
+          sx={TOOLBAR_BUTTON_SX}
+        >
+          {t("editor.toolbar.addCards")}
+        </Button>
+        <Tooltip title={t("editor.toolbar.showRelationsTooltip")}>
+          <span>
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<MaterialSymbol icon="conversion_path" size={18} />}
+              disabled={!drawioReady}
+              onClick={() => void handleShowRelations()}
+              sx={TOOLBAR_BUTTON_SX}
+            >
+              {t("editor.toolbar.showRelations")}
+            </Button>
+          </span>
+        </Tooltip>
+
         {/* View perspective dropdown (Phase 5) */}
         {/* Two settings, two buttons. Per-type colour rules make that list one
             row per field per card type, so sharing a menu meant scrolling past
@@ -4335,6 +4483,7 @@ function DiagramEditorView({
           setRelinkTargetCellId(null);
         }}
         onInsert={handleInsertCard}
+        placedCardIds={placedCardIds}
       />
 
       <CreateOnDiagramDialog
@@ -4356,6 +4505,7 @@ function DiagramEditorView({
         relationTypes={relationTypes}
         onClose={handleRelationCancelled}
         onSelect={handleRelationPicked}
+        onKeepDrawing={handleKeepDrawing}
       />
 
       <DiagramSyncPanel
@@ -4367,14 +4517,14 @@ function DiagramEditorView({
         pendingParentChanges={pendingParentChanges}
         staleItems={staleItems}
         syncing={syncing}
-        onSyncAll={handleSyncAll}
-        onSyncFS={handleSyncFS}
-        onSyncRel={handleSyncRel}
+        onSyncAll={() => requestSync()}
+        onSyncFS={(cellId) => requestSync({ kind: "createCard", cellId })}
+        onSyncRel={(cellId) => requestSync({ kind: "createRelation", cellId })}
         onRemoveFS={handleRemoveFS}
         onRemoveRel={handleRemoveRel}
-        onSyncRelRemoval={handleSyncRelRemoval}
+        onSyncRelRemoval={(cellId) => requestSync({ kind: "deleteRelation", cellId })}
         onDiscardRelRemoval={handleDiscardRelRemoval}
-        onSyncParentChange={handleSyncParentChange}
+        onSyncParentChange={(cellId) => requestSync({ kind: "changeParent", cellId })}
         onDiscardParentChange={handleDiscardParentChange}
         onAcceptStale={handleAcceptStale}
         onRemoveStaleCard={handleRemoveStaleCard}
@@ -4383,6 +4533,24 @@ function DiagramEditorView({
         onAcceptAllStale={handleAcceptAllStale}
         onCheckUpdates={handleCheckUpdates}
         checkingUpdates={checkingUpdates}
+      />
+
+      <SyncPreviewDialog
+        plan={syncPlan}
+        syncing={syncing}
+        onClose={() => setSyncPlan(null)}
+        onConfirm={(items) => void runSync(items)}
+      />
+
+      <ShowRelationsDialog
+        relations={relationChoice?.relations ?? null}
+        cardCount={relationChoice?.cardCount ?? 0}
+        fromSelection={relationChoice?.fromSelection ?? false}
+        onClose={() => setRelationChoice(null)}
+        onShow={(relations) => {
+          setRelationChoice(null);
+          setSnackMsg(t("editor.relationsShown", { count: drawRelations(relations) }));
+        }}
       />
 
       <CardDetailSidePanel
@@ -4403,7 +4571,7 @@ function DiagramEditorView({
       <Dialog
         open={parentChangeQueue.length > 0}
         onClose={handleCancelParentChange}
-        maxWidth="xs"
+        maxWidth="sm"
         fullWidth
       >
         <DialogTitle>
@@ -4427,17 +4595,15 @@ function DiagramEditorView({
             </DialogContentText>
           )}
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ flexWrap: "wrap", rowGap: 1 }}>
           <Button onClick={handleCancelParentChange}>
             {t("editor.parentChange.no")}
           </Button>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={handleConfirmParentChange}
-            autoFocus
-          >
+          <Button onClick={handleConfirmParentChange}>
             {t("editor.parentChange.yes")}
+          </Button>
+          <Button variant="contained" onClick={handleParentOnDiagramOnly} autoFocus>
+            {t("editor.parentChange.diagramOnly")}
           </Button>
         </DialogActions>
       </Dialog>
@@ -4448,7 +4614,7 @@ function DiagramEditorView({
       <Dialog
         open={deleteRelationQueue.length > 0}
         onClose={handleCancelDeleteRelation}
-        maxWidth="xs"
+        maxWidth="sm"
         fullWidth
       >
         <DialogTitle>{t("editor.deleteRelation.title")}</DialogTitle>
@@ -4466,17 +4632,22 @@ function DiagramEditorView({
             </DialogContentText>
           )}
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ flexWrap: "wrap", rowGap: 1 }}>
           <Button onClick={handleCancelDeleteRelation}>
             {t("editor.deleteRelation.no")}
           </Button>
-          <Button
-            variant="contained"
-            color="warning"
-            onClick={handleConfirmDeleteRelation}
-            autoFocus
-          >
-            {t("editor.deleteRelation.yes")}
+          {hasPermission(user?.permissions, "relations.manage") && (
+            <Button color="warning" onClick={handleConfirmDeleteRelation}>
+              {t("editor.deleteRelation.yes")}
+            </Button>
+          )}
+          {deleteRelationQueue.length > 1 && (
+            <Button onClick={() => handleKeepRelation(true)}>
+              {t("editor.deleteRelation.diagramOnlyAll", { count: deleteRelationQueue.length })}
+            </Button>
+          )}
+          <Button variant="contained" onClick={() => handleKeepRelation(false)} autoFocus>
+            {t("editor.deleteRelation.diagramOnly")}
           </Button>
         </DialogActions>
       </Dialog>

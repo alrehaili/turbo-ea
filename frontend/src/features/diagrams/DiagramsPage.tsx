@@ -3,9 +3,6 @@ import { useNavigate } from "react-router";
 import { Trans, useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import MuiCard from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import CardActionArea from "@mui/material/CardActionArea";
 import Button from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
@@ -18,25 +15,21 @@ import InputAdornment from "@mui/material/InputAdornment";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import Chip from "@mui/material/Chip";
-import Checkbox from "@mui/material/Checkbox";
 import Collapse from "@mui/material/Collapse";
 import Menu from "@mui/material/Menu";
-import Autocomplete from "@mui/material/Autocomplete";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Drawer from "@mui/material/Drawer";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import { alpha, useTheme } from "@mui/material/styles";
+import { useTheme } from "@mui/material/styles";
 import MaterialSymbol from "@/components/MaterialSymbol";
-import { FAVORITE_COLOR, STATUS_COLORS, brand } from "@/theme/tokens";
-import OriginChip from "@/components/OriginChip";
 import ShareDiagramDialog from "./ShareDiagramDialog";
 import { useAuthContext } from "@/hooks/AuthContext";
-import { useMetamodel } from "@/hooks/useMetamodel";
-import { useTypeLabel } from "@/hooks/useResolveLabel";
-import { useDateFormat } from "@/hooks/useDateFormat";
 import { api } from "@/api/client";
-import type { Card, DiagramSummary, DiagramGroup } from "@/types";
+import type { DiagramSummary, DiagramGroup } from "@/types";
+import { hasPermission } from "@/components/RequirePermission";
+import DiagramCard from "./DiagramCard";
+import LinkedCardsField from "./LinkedCardsField";
 import CreateDiagramDialog from "./CreateDiagramDialog";
 import ManageGroupsDialog from "./ManageGroupsDialog";
 import AssignGroupsDialog from "./AssignGroupsDialog";
@@ -48,16 +41,11 @@ import DiagramsFilterSidebar, {
 
 type SortKey = "updated_at" | "created_at" | "name";
 
-const DIAGRAM_ICON = "schema";
-
 export default function DiagramsPage() {
   const { t } = useTranslation(["diagrams", "common"]);
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
-  const { formatDate } = useDateFormat();
-  const { types: metamodelTypes } = useMetamodel();
-  const typeLabel = useTypeLabel();
   const [diagrams, setDiagrams] = useState<DiagramSummary[]>([]);
   const [groups, setGroups] = useState<DiagramGroup[]>([]);
 
@@ -90,9 +78,6 @@ export default function DiagramsPage() {
   const [sortBy, setSortBy] = useState<SortKey>("updated_at");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
-  // Cards for linking
-  const [allCards, setAllCards] = useState<Card[]>([]);
-
   // Dialogs
   const [createOpen, setCreateOpen] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
@@ -121,11 +106,8 @@ export default function DiagramsPage() {
   const { user } = useAuthContext();
   // Publishing is its own authority — a user who may edit diagrams is not
   // thereby allowed to expose one outside the instance.
-  const canPublish = Boolean(
-    user?.permissions?.["*"] || user?.permissions?.["diagrams.publish"],
-  );
-
-  const typeMap = Object.fromEntries(metamodelTypes.map((mt) => [mt.key, mt]));
+  const canPublish = hasPermission(user?.permissions, "diagrams.publish");
+  const canManage = hasPermission(user?.permissions, "diagrams.manage");
 
   // Debounce the search box.
   useEffect(() => {
@@ -157,15 +139,10 @@ export default function DiagramsPage() {
 
   useEffect(() => {
     loadGroups();
-    api
-      .get<{ items: Card[] }>("/cards?page_size=500")
-      .then((res) => setAllCards(res.items))
-      .catch(() => {});
   }, [loadGroups]);
 
   const toggleFavorite = useCallback(
-    async (d: DiagramSummary, e: React.MouseEvent) => {
-      e.stopPropagation();
+    async (d: DiagramSummary) => {
       const next = !d.is_favorite;
       // Optimistic update
       setDiagrams((prev) =>
@@ -228,14 +205,6 @@ export default function DiagramsPage() {
     setMenuAnchor(null);
   };
 
-  const openMenu = (e: React.MouseEvent<HTMLElement>, d: DiagramSummary) => {
-    e.stopPropagation();
-    setMenuAnchor(e.currentTarget);
-    setMenuDiagram(d);
-  };
-
-  const fmtDate = (iso?: string) => (iso ? formatDate(iso) : "");
-
   const toggleCollapse = (key: string) =>
     setCollapsed((prev) => {
       const next = new Set(prev);
@@ -259,119 +228,26 @@ export default function DiagramsPage() {
     return out;
   }, [diagrams, groups, t]);
 
-  const renderCard = (d: DiagramSummary) => (
-    <MuiCard key={d.id} sx={{ position: "relative" }}>
-      <CardActionArea onClick={() => navigate(`/diagrams/${d.id}`)}>
-        {/* Thumbnail */}
-        <Box
-          sx={{
-            height: 104,
-            overflow: "hidden",
-            bgcolor: "action.hover",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            borderBottom: 1,
-            borderColor: "divider",
-          }}
-        >
-          {d.thumbnail ? (
-            <img
-              src={
-                d.thumbnail.startsWith("data:")
-                  ? d.thumbnail
-                  : `data:image/svg+xml;base64,${btoa(d.thumbnail)}`
-              }
-              alt={d.name}
-              style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
-            />
-          ) : (
-            <MaterialSymbol icon={DIAGRAM_ICON} size={36} color={theme.palette.action.disabled} />
-          )}
-        </Box>
-
-        <CardContent sx={{ p: 1.25, "&:last-child": { pb: 1.25 } }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
-            <MaterialSymbol icon={DIAGRAM_ICON} size={18} color={brand.primary} />
-            <Typography variant="body2" fontWeight={600} noWrap sx={{ flex: 1 }}>
-              {d.name}
-            </Typography>
-          </Box>
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 0.5,
-              flexWrap: "wrap",
-              minHeight: 20,
-            }}
-          >
-            {!!d.card_count && (
-              <Chip
-                size="small"
-                label={d.card_count}
-                icon={<MaterialSymbol icon="widgets" size={12} />}
-                variant="outlined"
-                sx={{ height: 20, "& .MuiChip-label": { px: 0.5, fontSize: 11 } }}
-              />
-            )}
-            <Typography variant="caption" color="text.secondary" noWrap sx={{ ml: "auto" }}>
-              {d.created_by_name ? `${t("gallery.byAuthor", { name: d.created_by_name })} · ` : ""}
-              {fmtDate(d.updated_at)}
-            </Typography>
-            <OriginChip origin={d.created_via} name={d.created_by_name} at={d.created_at} />
-          </Box>
-        </CardContent>
-      </CardActionArea>
-
-      {/* Favorite star */}
-      <Tooltip title={d.is_favorite ? t("gallery.favorite.remove") : t("gallery.favorite.add")}>
-        <IconButton
-          size="small"
-          onClick={(e) => toggleFavorite(d, e)}
-          sx={{
-            position: "absolute",
-            top: 2,
-            left: 2,
-            bgcolor: alpha(theme.palette.background.paper, 0.85),
-            "&:hover": { bgcolor: alpha(theme.palette.background.paper, 0.95) },
-          }}
-        >
-          <MaterialSymbol
-            icon="star"
-            size={16}
-            color={d.is_favorite ? FAVORITE_COLOR : STATUS_COLORS.neutral}
-            style={d.is_favorite ? { fontVariationSettings: "'FILL' 1" } : undefined}
-          />
-        </IconButton>
-      </Tooltip>
-
-      {/* More menu */}
-      <IconButton
-        size="small"
-        sx={{
-          position: "absolute",
-          top: 2,
-          right: 2,
-          bgcolor: alpha(theme.palette.background.paper, 0.85),
-          "&:hover": { bgcolor: alpha(theme.palette.background.paper, 0.95) },
-        }}
-        onClick={(e) => openMenu(e, d)}
-      >
-        <MaterialSymbol icon="more_vert" size={16} />
-      </IconButton>
-    </MuiCard>
-  );
-
   const cardGrid = (items: DiagramSummary[]) => (
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))",
-        gap: 1.5,
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(260px, 100%), 1fr))",
+        gap: 2,
       }}
     >
-      {items.map(renderCard)}
+      {items.map((d) => (
+        <DiagramCard
+          key={d.id}
+          diagram={d}
+          onOpen={() => navigate(`/diagrams/${d.id}`)}
+          onMenu={(anchor) => {
+            setMenuAnchor(anchor);
+            setMenuDiagram(d);
+          }}
+          onToggleFavorite={() => void toggleFavorite(d)}
+        />
+      ))}
     </Box>
   );
 
@@ -390,10 +266,14 @@ export default function DiagramsPage() {
             scope={scope}
             onScopeChange={setScope}
             groups={groups}
-            onManageGroups={() => {
-              setFiltersOpen(false);
-              setManageOpen(true);
-            }}
+            onManageGroups={
+              canManage
+                ? () => {
+                    setFiltersOpen(false);
+                    setManageOpen(true);
+                  }
+                : undefined
+            }
             collapsed={false}
             onToggleCollapse={() => setFiltersOpen(false)}
             width={300}
@@ -406,7 +286,7 @@ export default function DiagramsPage() {
           scope={scope}
           onScopeChange={setScope}
           groups={groups}
-          onManageGroups={() => setManageOpen(true)}
+          onManageGroups={canManage ? () => setManageOpen(true) : undefined}
           collapsed={sidebarCollapsed}
           onToggleCollapse={toggleSidebarCollapse}
           width={sidebarWidth}
@@ -416,7 +296,7 @@ export default function DiagramsPage() {
 
       <Box sx={{ flex: 1, minWidth: 0, overflow: "auto", p: { xs: 1.5, sm: 2 } }}>
         {/* Header */}
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2, flexWrap: "wrap" }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2, flexWrap: "wrap" }}>
           {isMobile && (
             <Tooltip title={t("gallery.filters")}>
               <IconButton onClick={() => setFiltersOpen(true)} size="small">
@@ -424,16 +304,31 @@ export default function DiagramsPage() {
               </IconButton>
             </Tooltip>
           )}
-          <Typography variant="h5" fontWeight={600}>
-            {t("page.title")}
-          </Typography>
-          <Chip label={`${diagrams.length}`} size="small" />
+          <MaterialSymbol icon="schema" size={32} />
+          <Typography variant="h5">{t("page.title")}</Typography>
+          <Chip label={diagrams.length} size="small" />
+          <Box sx={{ flex: 1 }} />
+          {canManage && (
+            <Button
+              variant="contained"
+              startIcon={
+                <span aria-hidden="true" style={{ display: "flex" }}>
+                  <MaterialSymbol icon="add" size={18} />
+                </span>
+              }
+              onClick={() => setCreateOpen(true)}
+            >
+              {t("gallery.newDiagram")}
+            </Button>
+          )}
+        </Box>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2, flexWrap: "wrap" }}>
           <TextField
             size="small"
             placeholder={t("gallery.search.placeholder")}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            sx={{ flexGrow: 1, flexBasis: { xs: "100%", sm: 320 }, minWidth: { sm: 280 } }}
+            sx={{ flexGrow: 1, flexBasis: { xs: "100%", sm: 320 }, minWidth: { sm: 280 }, maxWidth: { md: 520 } }}
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
@@ -459,14 +354,6 @@ export default function DiagramsPage() {
             <MenuItem value="created_at">{t("gallery.sort.created")}</MenuItem>
             <MenuItem value="name">{t("gallery.sort.name")}</MenuItem>
           </Select>
-          <Button
-            variant="contained"
-            startIcon={<MaterialSymbol icon="add" size={18} />}
-            onClick={() => setCreateOpen(true)}
-            sx={{ textTransform: "none" }}
-          >
-            {t("gallery.newDiagram")}
-          </Button>
         </Box>
 
         {/* Empty state */}
@@ -474,7 +361,7 @@ export default function DiagramsPage() {
           <Typography color="text.secondary" sx={{ textAlign: "center", py: 6 }}>
             {search || scope.kind !== "all"
               ? t("gallery.noResults")
-              : t("gallery.empty")}
+              : t(canManage ? "gallery.empty" : "gallery.emptyReader")}
           </Typography>
         )}
 
@@ -531,7 +418,7 @@ export default function DiagramsPage() {
           </ListItemIcon>
           <ListItemText>{t("gallery.menu.open")}</ListItemText>
         </MenuItem>
-        <MenuItem
+        {canManage && <MenuItem
           onClick={() => {
             if (menuDiagram) openEdit(menuDiagram);
           }}
@@ -540,8 +427,8 @@ export default function DiagramsPage() {
             <MaterialSymbol icon="edit" size={18} />
           </ListItemIcon>
           <ListItemText>{t("gallery.menu.renameEdit")}</ListItemText>
-        </MenuItem>
-        <MenuItem
+        </MenuItem>}
+        {canManage && <MenuItem
           onClick={() => {
             if (menuDiagram) openAssign(menuDiagram);
           }}
@@ -550,7 +437,7 @@ export default function DiagramsPage() {
             <MaterialSymbol icon="folder" size={18} />
           </ListItemIcon>
           <ListItemText>{t("gallery.menu.addToGroups")}</ListItemText>
-        </MenuItem>
+        </MenuItem>}
         {canPublish && (
           <MenuItem
             onClick={async () => {
@@ -586,7 +473,7 @@ export default function DiagramsPage() {
             <ListItemText>{t("gallery.menu.share")}</ListItemText>
           </MenuItem>
         )}
-        <MenuItem
+        {canManage && <MenuItem
           onClick={() => {
             if (menuDiagram) openDelete(menuDiagram);
           }}
@@ -596,7 +483,7 @@ export default function DiagramsPage() {
             <MaterialSymbol icon="delete" size={18} color={theme.palette.error.main} />
           </ListItemIcon>
           <ListItemText>{t("common:actions.delete")}</ListItemText>
-        </MenuItem>
+        </MenuItem>}
       </Menu>
 
       {shareTarget && (
@@ -649,7 +536,7 @@ export default function DiagramsPage() {
       />
 
       {/* Edit Dialog */}
-      <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="xs" fullWidth>
+      <Dialog open={editOpen} onClose={() => setEditOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>{t("gallery.editDiagram")}</DialogTitle>
         <DialogContent>
           <TextField
@@ -672,35 +559,7 @@ export default function DiagramsPage() {
             rows={3}
             sx={{ mb: 2 }}
           />
-          <Autocomplete
-            multiple
-            options={allCards}
-            getOptionLabel={(opt) => opt.name}
-            groupBy={(opt) => typeLabel(typeMap[opt.type]) || opt.type}
-            value={allCards.filter((c) => editCardIds.includes(c.id))}
-            onChange={(_, newVal) => setEditCardIds(newVal.map((v) => v.id))}
-            disableCloseOnSelect
-            renderOption={(props, option, { selected }) => (
-              <li {...props} key={option.id}>
-                <Checkbox size="small" checked={selected} sx={{ mr: 1 }} />
-                <MaterialSymbol
-                  icon={typeMap[option.type]?.icon || "apps"}
-                  size={18}
-                  color={typeMap[option.type]?.color}
-                />
-                <Box component="span" sx={{ ml: 0.5 }}>
-                  {option.name}
-                </Box>
-              </li>
-            )}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label={t("gallery.linkedCards")}
-                helperText={t("gallery.linkedCardsHelperText")}
-              />
-            )}
-          />
+          <LinkedCardsField value={editCardIds} onChange={setEditCardIds} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setEditOpen(false)}>{t("common:actions.cancel")}</Button>

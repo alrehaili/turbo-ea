@@ -119,6 +119,7 @@ async function expandOnce() {
   renderEditor();
   await screen.findByText("Landscape");
   fireEvent.click(screen.getByText("sync-all"));
+  fireEvent.click(await screen.findByRole("button", { name: /^Apply \d+ change/ }));
   await waitFor(() => expect(shapes.markCellSynced).toHaveBeenCalled());
   await expandFromChevron(1);
   expect(expandedChildren(1).map((c) => c.id)).toEqual(["x1", "x2"]);
@@ -259,6 +260,7 @@ describe("DiagramEditor expand — relations in effect only", () => {
     renderEditor();
     await screen.findByText("Landscape");
     fireEvent.click(screen.getByText("sync-all"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Apply \d+ change/ }));
     await waitFor(() => expect(shapes.markCellSynced).toHaveBeenCalled());
     await expandFromChevron(1);
     expect(expandedChildren(1).map((c) => c.id)).toEqual(["x2"]);

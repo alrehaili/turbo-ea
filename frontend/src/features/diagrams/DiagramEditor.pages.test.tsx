@@ -137,7 +137,7 @@ async function scan(): Promise<(cellId: string) => boolean> {
   return vi.mocked(shapes.scanForDuplicateCells).mock.calls[0][1];
 }
 
-const deletePrompt = () => screen.queryByRole("dialog", { name: "Delete relation?" });
+const deletePrompt = () => screen.queryByRole("dialog", { name: "Remove this line?" });
 
 beforeEach(() => {
   vi.mocked(shapes.scanDiagramItems).mockReturnValue(EMPTY_SCAN as never);
@@ -197,7 +197,7 @@ describe("DiagramEditor pages", () => {
     vi.mocked(shapes.collectLiveEdgeCellIds).mockReturnValue(new Set());
     await scan();
     expect(deletePrompt()).not.toBeNull();
-    expect(screen.getByText(/Delete the «feeds» relation/)).toBeInTheDocument();
+    expect(screen.getByText(/This line shows the «feeds» relationship/)).toBeInTheDocument();
   });
 
   it("hangs the overlays on the page shown and re-runs the view, the stale check and the sync scan", async () => {

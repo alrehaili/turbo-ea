@@ -84,10 +84,12 @@ function setupApi(diagramRows = diagrams) {
 }
 
 /** The page reads the signed-in user's permissions to decide whether to offer
- *  the Share / embed action, so it needs an AuthProvider. Defaults to a user
- *  WITHOUT `diagrams.publish` — publishing is an admin-only authority and the
+ *  the Share / embed action, so it needs an AuthProvider. Defaults to an
+ *  editor WITHOUT `diagrams.publish` — publishing is an admin-only authority and the
  *  rest of the page must behave identically for everyone else. */
-function renderPage(permissions: Record<string, boolean> = { "diagrams.view": true }) {
+function renderPage(
+  permissions: Record<string, boolean> = { "diagrams.view": true, "diagrams.manage": true },
+) {
   const user = {
     id: "u1",
     email: "u@example.com",
@@ -307,6 +309,33 @@ describe("DiagramsPage", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Domain A").length).toBe(2);
     });
+  });
+
+  it("tells the cards on the canvas apart from the related cards", async () => {
+    renderPage();
+    const first = (await screen.findByText("Architecture Overview")).closest(".MuiCard-root") as HTMLElement;
+    expect(within(first).getByText("5 cards on the canvas")).toBeInTheDocument();
+    expect(within(first).getByText("1 related card")).toBeInTheDocument();
+    const second = screen.getByText("Data Flow Map").closest(".MuiCard-root") as HTMLElement;
+    expect(within(second).queryByText(/related card/)).toBeNull();
+  });
+
+  it("offers a reader no way to change anything", async () => {
+    renderPage({ "diagrams.view": true });
+    await screen.findByText("Architecture Overview");
+    expect(screen.queryByText("New Diagram")).toBeNull();
+    expect(screen.queryByText("Manage groups")).toBeNull();
+    const card = screen.getByText("Architecture Overview").closest(".MuiCard-root") as HTMLElement;
+    await userEvent.click(within(card).getByText("more_vert"));
+    const menu = await screen.findByRole("menu");
+    expect(within(menu).queryByText("Delete")).toBeNull();
+    expect(within(menu).queryByText("Add to groups…")).toBeNull();
+  });
+
+  it("does not tell a reader to create a diagram when there are none", async () => {
+    setupApi([]);
+    renderPage({ "diagrams.view": true });
+    expect(await screen.findByText("There are no diagrams yet.")).toBeInTheDocument();
   });
 
   it("hides Share / embed from a user without diagrams.publish", async () => {

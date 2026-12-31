@@ -6,7 +6,11 @@ The **Diagrams** module lets you create **visual architecture diagrams** using a
 
 ## Diagram Gallery
 
-The gallery lists every diagram as a compact card with a thumbnail, name, author, and the number of cards it references. **Create**, **Open**, **Edit details**, organise, or **Delete** any diagram. Deleting a diagram also removes it from every decision it was attached to (see [Linking diagrams to decisions](#linking-diagrams-to-decisions)).
+The gallery lists every diagram as a card with a picture, its name, its author and when it was last updated. Two counts tell apart the **cards on the canvas** and the **related cards** the diagram record is linked to. A diagram that has never been saved in the editor gets a simplified picture drawn from its file. Readers without the permission to manage diagrams see the gallery without the actions that change it. **Create**, **Open**, **Edit details**, organise, or **Delete** any diagram. Deleting a diagram also removes it from every decision it was attached to (see [Linking diagrams to decisions](#linking-diagrams-to-decisions)).
+
+### Creating a diagram
+
+**New Diagram** asks for a name, an optional description, a [drawing style](#archimate-notation) and optional **Related Inventory cards**. Related cards are a reference on the diagram's record: the diagram is listed on those cards, but they are **not** placed on the canvas. To place cards, use **Add Inventory cards** in the editor.
 
 ### Finding diagrams
 
@@ -32,14 +36,28 @@ Opening a diagram launches the full-screen DrawIO editor in a same-origin iframe
 
 ### Inserting cards
 
-Use the **Insert Cards** dialog (opened from the toolbar or the right-click menu) to add cards to the canvas:
+Click **Add Inventory cards** in the toolbar, or *Insert Existing Card…* in the right-click menu, to place cards from the Inventory. This links to the existing records and never creates new ones:
 
 - Type **chips with live counts** on the left rail filter the results.
 - Search by name on the right rail; each row carries a checkbox. Narrow the filter to a single hierarchical type and the list becomes an indented tree, so you can find a card by its branch.
 - Ticked cards appear as chips above the list and stay picked while you change the filter or the search — remove one with its ×.
-- **Select all shown** ticks everything the current filter leaves on screen; **Insert selected** adds the picked cards to the canvas in a grid.
+- **Select all shown** ticks everything the current filter leaves on screen; **Insert selected** adds the picked cards to the canvas in a grid, below what is already there.
+- Cards that are already on the page are marked **On this page** and cannot be picked again.
+- **Also draw the relationships…** draws the relationships the new cards already have with each other and with the cards on the page.
 
 The same dialog opens in single-select mode for **Change Linked Card** and **Link to Existing Card**.
+
+While you edit, every shape that stands for an Inventory card carries a small **archive-box badge** in its bottom-left corner. A shape without the badge is an ordinary drawing shape.
+
+### Showing existing relationships
+
+**Show relationships** in the toolbar finds the relationships the Inventory already holds between the selected cards, or between all cards on the page when fewer than two are selected. Choose which kinds to draw. Relationships that already have a line are skipped, and nothing in the Inventory changes.
+
+### Drawing lines between cards
+
+When you connect two cards, you choose what the line is: pick a relationship type to register it for the Inventory at the next sync, or **Keep as a drawing line** to leave it on the diagram only. A drawing line between two cards can be registered later with *Register as Inventory relationship…* in its right-click menu.
+
+### Card icons and logos
 
 In the standard notation, each card on the canvas shows its **card-type icon** as a small white glyph in the top-left corner, next to the type colour — so a card's type is conveyed by both icon and colour. This matches the icons used across the app and improves readability for colour-blind users. The icon appears on cards inserted from now on. To add icons to cards already on an older diagram, click **Apply card-type icons** in the editor toolbar. A card that carries its own **logo** shows that instead, with the card-type icon kept as a small badge in its corner — so the shape says both which product it is and what kind of card. Logos appear when the diagram opens and refresh when one is changed; a card with no logo, and every card of a type where an administrator has switched logos off, is drawn exactly as before. A **Card logos** tick in the same menu turns them off if you want an unadorned diagram; it is on by default.
 
@@ -66,10 +84,9 @@ A card or relation you remove from the canvas while a card is expanded stays hid
 
 Containers correspond to a card's `parent_id`:
 
-- **Dragging a card into** a same-type container opens *"Add «child» as a child of «parent»?"*. **Yes** queues a hierarchy change; **No** snaps the card back.
-- **Dragging a card out** of a container prompts to detach (set `parent_id = null`).
+- **Dragging a card into** a same-type container, or **out of** one, asks what the move means. **Only on this diagram** keeps the new position and leaves the Inventory alone. **Also change the Inventory** queues the new parent for the next sync. **Put it back** undoes the move.
 - **Cross-type drops** snap back silently — the hierarchy is restricted to cards of the same type.
-- All confirmed moves land in the **Hierarchy Changes** bucket in the Sync drawer with *Apply* and *Discard* actions.
+- Moves you chose to send to the Inventory land in the **Hierarchy Changes** bucket in the Sync drawer with *Apply* and *Discard* actions.
 
 ### Removing cards from the diagram
 
@@ -77,10 +94,11 @@ Deleting a card from the canvas is treated as a **visual-only** gesture — *"I 
 
 ### Edge deletions
 
-Removing an edge that carries a real relation opens *"Delete the relation between SOURCE and TARGET?"*:
+Removing a line that shows an Inventory relationship asks what should happen:
 
-- **Yes** queues the deletion in the Sync drawer; **Sync All** issues the backend `DELETE /relations/{id}`.
-- **No** restores the edge in place (style and endpoints preserved).
+- **Remove from this diagram only** — the line goes, the relationship stays in the Inventory.
+- **Also delete from the Inventory** — queues the deletion for the next sync. It is offered only to people who may manage relationships.
+- **Put the line back** — restores the line in place.
 
 ### View perspectives
 
@@ -138,7 +156,7 @@ This is display-only: the relation itself is untouched, so hiding is free to und
 
 A diagram can be drawn in Turbo EA's **standard** notation — the coloured, iconed cards and grey arrows described above — or in **ArchiMate notation**, where cards are drawn as ArchiMate 4 shapes and relations as ArchiMate relationship lines. The notation belongs to each diagram, so a team can keep both kinds side by side.
 
-**Choosing it.** The **New Diagram** dialog has a **Notation** select (**Standard** or **ArchiMate®**). A new diagram starts in standard notation unless you choose **ArchiMate®**, and the choice is saved with the diagram. The [Layered Dependency View](reports.md#archimate-notation) can also be shown in ArchiMate notation on screen, from its **View options** menu.
+**Choosing it.** The **New Diagram** dialog has a **Drawing style** select (**Standard** or **ArchiMate®**). A new diagram starts in standard notation unless you choose **ArchiMate®**, and the choice is saved with the diagram. The [Layered Dependency View](reports.md#archimate-notation) can also be shown in ArchiMate notation on screen, from its **View options** menu.
 
 **What an ArchiMate-notation diagram draws:**
 
@@ -170,11 +188,19 @@ ArchiMate® is a registered trademark of The Open Group.
 
 ### Sync drawer
 
-The **Sync** button in the toolbar opens the side drawer with everything queued for the next sync:
+The **Sync** button in the toolbar opens the side drawer. It works in both directions, and always waits for you:
+
+- **What sync changes in the Inventory** — new cards and relationships you registered on this page, and the removals and parent changes you chose.
+- **What it reads from the Inventory** — renamed, archived and deleted cards, and changed relationships.
+- **What stays on the diagram** — plain shapes, notes and drawing lines. Moving, resizing or removing a card on the canvas never changes or deletes it in the Inventory.
+
+**Review and sync**, and the button on each row, first show a **preview** of every change. Nothing is sent until you confirm it. Changes that the metamodel or your permissions do not allow are listed with the reason and left out; they stay in the drawer. If a change fails, the others still go through and the failed one stays queued.
+
+The drawer lists:
 
 - **New Cards** — shapes converted to pending cards, ready to be pushed to inventory.
-- **New Relations** — edges drawn between cards, ready to be created in inventory.
-- **Removed Relations** — relation-edges deleted from the canvas, queued for `DELETE /relations/{id}`. *Keep in inventory* re-inserts the edge.
+- **New Relationships** — edges drawn between cards, ready to be created in inventory.
+- **Removed Relationships** — relationships you chose to delete from the Inventory as well, queued for `DELETE /relations/{id}`. *Keep in inventory* re-inserts the edge.
 - **Hierarchy Changes** — confirmed drag-into / drag-out container moves, queued as `parent_id` updates.
 - **Inventory Changed** — changes made in the inventory since the diagram was saved, ready to be pulled back into the canvas. Each row offers the matching action, and **Accept all** resolves every row at once:
     - a **renamed** card — *Accept update* rewrites the cell label;

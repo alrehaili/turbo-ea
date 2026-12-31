@@ -1,21 +1,16 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
-import Autocomplete from "@mui/material/Autocomplete";
-import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
-import MaterialSymbol from "@/components/MaterialSymbol";
 import { api } from "@/api/client";
-import { useMetamodel } from "@/hooks/useMetamodel";
-import { useTypeLabel } from "@/hooks/useResolveLabel";
-import type { Card, DiagramNotation } from "@/types";
+import LinkedCardsField from "./LinkedCardsField";
+import type { DiagramNotation } from "@/types";
 
 interface Props {
   open: boolean;
@@ -37,14 +32,11 @@ export default function CreateDiagramDialog({
 }: Props) {
   const { t } = useTranslation(["diagrams", "common"]);
   const navigate = useNavigate();
-  const { types: metamodelTypes } = useMetamodel();
-  const typeLabel = useTypeLabel();
   // A new diagram starts in standard notation unless ArchiMate is picked here;
   // the choice is stamped onto the diagram's `data.notation`, the only place a
   // diagram's notation is read from.
   const [notation, setNotation] = useState<DiagramNotation>("standard");
 
-  const [allCards, setAllCards] = useState<Card[]>([]);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [cardIds, setCardIds] = useState<string[]>(initialCardIds ?? []);
@@ -59,28 +51,6 @@ export default function CreateDiagramDialog({
       setNotation("standard");
     }
   }, [open, initialCardIds]);
-
-  // Lazy-load cards the first time the dialog opens.
-  useEffect(() => {
-    if (!open || allCards.length > 0) return;
-    let cancelled = false;
-    api
-      .get<{ items: Card[] }>("/cards?page_size=500")
-      .then((res) => {
-        if (!cancelled) setAllCards(res.items);
-      })
-      .catch(() => {
-        // Linking is optional — silent fall-through is acceptable.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, allCards.length]);
-
-  const typeMap = useMemo(
-    () => Object.fromEntries(metamodelTypes.map((mt) => [mt.key, mt])),
-    [metamodelTypes],
-  );
 
   const handleCreate = async () => {
     if (!name.trim() || submitting) return;
@@ -103,7 +73,7 @@ export default function CreateDiagramDialog({
   };
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>{t("gallery.newDiagram")}</DialogTitle>
       <DialogContent>
         <TextField
@@ -138,35 +108,7 @@ export default function CreateDiagramDialog({
           <MenuItem value="standard">{t("gallery.notation.standard")}</MenuItem>
           <MenuItem value="archimate">{t("gallery.notation.archimate")}</MenuItem>
         </TextField>
-        <Autocomplete
-          multiple
-          options={allCards}
-          getOptionLabel={(opt) => opt.name}
-          groupBy={(opt) => typeLabel(typeMap[opt.type]) || opt.type}
-          value={allCards.filter((c) => cardIds.includes(c.id))}
-          onChange={(_, newVal) => setCardIds(newVal.map((v) => v.id))}
-          disableCloseOnSelect
-          renderOption={(props, option, { selected }) => (
-            <li {...props} key={option.id}>
-              <Checkbox size="small" checked={selected} sx={{ mr: 1 }} />
-              <MaterialSymbol
-                icon={typeMap[option.type]?.icon || "apps"}
-                size={18}
-                color={typeMap[option.type]?.color}
-              />
-              <Box component="span" sx={{ ml: 0.5 }}>
-                {option.name}
-              </Box>
-            </li>
-          )}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label={t("gallery.linkedCards")}
-              helperText={t("gallery.linkedCardsHelperText")}
-            />
-          )}
-        />
+        <LinkedCardsField value={cardIds} onChange={setCardIds} />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
