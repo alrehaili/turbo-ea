@@ -1,13 +1,17 @@
+import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 
 vi.mock("@/api/client", () => import("@/test/apiMock").then((m) => m.apiClientModule()));
+vi.mock("@/hooks/useMetamodel", () => import("@/test/hooks").then((m) => m.useMetamodelModule()));
 const profile = vi.hoisted(() => ({ value: "govorg" }));
 vi.mock("@/hooks/useFrameworkProfile", () => ({
   useFrameworkProfile: () => ({ profile: profile.value, profileLoaded: true, invalidateProfile: () => {} }),
 }));
 
 import { renderWithProviders, userWith } from "@/test/render";
+import { hookState } from "@/test/hooks";
+import type { CardType } from "@/types";
 import ReportCatalogPage from "./ReportCatalogPage";
 
 const reports = () =>
@@ -15,6 +19,7 @@ const reports = () =>
 
 beforeEach(() => {
   profile.value = "govorg";
+  hookState.metamodel.types = [];
 });
 
 describe("ReportCatalogPage", () => {
@@ -31,6 +36,25 @@ describe("ReportCatalogPage", () => {
     renderWithProviders(<ReportCatalogPage />);
     expect(reports()).toContain("/reports/data-domain");
     expect(reports()).not.toContain("/reports/data-model-trace");
+  });
+
+  it("leaves out a report about inactive building blocks once the metamodel is loaded", async () => {
+    // Renders again in place, so what the page remembers between renders is kept.
+    function Again() {
+      const [, setCount] = useState(0);
+      return (
+        <>
+          <button onClick={() => setCount((n) => n + 1)}>again</button>
+          <ReportCatalogPage />
+        </>
+      );
+    }
+    const { user } = renderWithProviders(<Again />);
+    expect(reports()).toContain("/reports/ai-readiness");
+    hookState.metamodel.types = [{ key: "Application" } as CardType];
+    await user.click(screen.getByRole("button", { name: "again" }));
+    expect(reports()).not.toContain("/reports/ai-readiness");
+    expect(reports()).toContain("/reports/application-overlap");
   });
 
   it("finds a report by the question it answers", async () => {

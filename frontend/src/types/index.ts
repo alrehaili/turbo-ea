@@ -1021,6 +1021,9 @@ export interface FieldDef {
   required?: boolean;
   weight?: number;
   readonly?: boolean;
+  // Limits of a `number` field (`numberProblem`); the API refuses the rest.
+  min?: number;
+  integer?: boolean;
   // Kept in the metamodel with its values, but shown nowhere outside metamodel
   // administration: it repeats another field. `useMetamodel` leaves it out.
   hidden?: boolean;
@@ -5231,6 +5234,10 @@ export interface NoraUpdateType {
   local_fields: string[];
   /** Duplicate fields that stay, since some cards hold a value only there. */
   kept_visible: string[];
+  /** Section renames in both languages; the English name may stay. */
+  section_names: { old: string; new: string; old_ar: string | null; new_ar: string }[];
+  /** Sections that keep their name: an administrator chose it, or the new one is taken. */
+  kept_sections: string[];
   scores: {
     cards: number;
     before: number | null;
@@ -5242,7 +5249,7 @@ export interface NoraUpdateType {
 
 /** `GET /metamodel/nora-updates`. */
 export interface NoraUpdate {
-  update: "layout" | "weights";
+  update: "layout" | "weights" | "names";
   version: number;
   pending: boolean;
   /** Names the previewed result; applying another one is refused. */
@@ -6522,6 +6529,8 @@ export interface MetamodelReleaseStatus {
     action: "create" | "update";
     parts: string[];
   }[];
+  /** Local fields a new definition field would break; the release waits for them. */
+  conflicts: { type: string; type_label: string; key: string; label: string }[];
   outside_definition: {
     kind: "type" | "relation_type";
     key: string;

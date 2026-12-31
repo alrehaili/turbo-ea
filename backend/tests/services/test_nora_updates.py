@@ -1,4 +1,4 @@
-"""The two NORA updates as pure changes to a card type: what moves, what stays."""
+"""The NORA updates as pure changes to a card type: what moves, what stays."""
 
 from __future__ import annotations
 
@@ -109,3 +109,164 @@ def test_the_applied_version_is_read_defensively():
     assert updates.applied_version({"noraUpdates": "x"}, "layout") == 0
     assert updates.applied_version({"noraUpdates": {"layout": 1}}, "layout") == 1
     assert updates.applied_version({"noraUpdates": {"layout": 1}}, "weights") == 0
+
+
+# ── Section names (UX-05) ──────────────────────────────────────────────
+
+ARABIC = {
+    "Assessment": "تقييم",
+    "Cost & Ownership": "التكلفة والملكية",
+    "Technical Information": "المعلومات التقنية",
+    "License Details": "التفاصيل التقنية",
+}
+
+
+def _shipped(key: str) -> list[dict]:
+    """The sections as the layout update leaves them."""
+    return [
+        {
+            "section": name,
+            "translations": {"ar": ARABIC.get(name, name), "en": name, "fr": "Ancien"},
+            "fields": [_field(k.lstrip("~")) for k in keys],
+        }
+        for name, keys in updates.definition()["layout"]["types"][key]
+    ]
+
+
+def _names(change) -> dict[str, str]:
+    return {s["section"]: s["translations"]["ar"] for s in change.fields_schema}
+
+
+def test_the_application_gets_the_approved_names_and_a_recovery_section():
+    before = _shipped("Application")
+    change = updates.names_change(_type("Application", before))
+    names = _names(change)
+    assert list(names) == [
+        "Application Information",
+        "Portfolio Assessment",
+        "Resilience & Recovery",
+        "Costs, Usage & Supplier",
+        "Technical Information",
+        "Reference Model Mapping",
+    ]
+    assert names["Portfolio Assessment"] == "تقييم محفظة التطبيقات"
+    assert names["Resilience & Recovery"] == "الاستمرارية والتعافي"
+    assert names["Costs, Usage & Supplier"] == "التكاليف والاستخدام والمورّد"
+    by_name = {s["section"]: s for s in change.fields_schema}
+    assert [f["key"] for f in by_name["Resilience & Recovery"]["fields"]] == [
+        "rto",
+        "rpo",
+        "recoveryTier",
+    ]
+    # The old name in another language does not stay behind.
+    assert by_name["Portfolio Assessment"]["translations"] == {
+        "ar": "تقييم محفظة التطبيقات",
+        "en": "Portfolio Assessment",
+    }
+    assert _keys(change.fields_schema) == _keys(before)
+    assert [m["to"] for m in change.moved] == ["Resilience & Recovery"] * 3
+    assert change.section_names[0] == {
+        "old": "Assessment",
+        "new": "Portfolio Assessment",
+        "old_ar": "تقييم",
+        "new_ar": "تقييم محفظة التطبيقات",
+    }
+    assert change.kept_sections == []
+    # The preview works on a copy, and a second run finds nothing.
+    assert before == _shipped("Application")
+    again = updates.names_change(_type("Application", change.fields_schema))
+    assert not again.changes
+    assert again.kept_sections == []
+
+
+def test_the_interface_and_the_arabic_name_of_the_license():
+    interface = updates.names_change(_type("Interface", _shipped("Interface")))
+    assert _names(interface)["Connection & Exchange"] == "الاتصال والتبادل"
+    license_ = updates.names_change(_type("License", _shipped("License")))
+    details = license_.fields_schema[0]
+    assert details["section"] == "License Details"
+    assert details["translations"] == {
+        "ar": "تفاصيل الترخيص",
+        "en": "License Details",
+        "fr": "Ancien",
+    }
+    assert not updates.names_change(_type("License", license_.fields_schema)).changes
+
+
+def test_what_an_administrator_set_or_added_goes_along():
+    schema = _shipped("Application")
+    schema[1]["fields"].append(_field("mine"))
+    schema[1] |= {"hideInFilters": True, "columns": 1}
+    config = {
+        "custom:1": {"hidden": True},
+        "custom:4": {"defaultExpanded": True},
+        "__order": ["custom:1", "relations", "custom:0", "custom:2", "custom:3", "custom:4"],
+    }
+    change = updates.names_change(_type("Application", schema, config))
+    first, second = change.fields_schema[1:3]
+    assert [f["key"] for f in first["fields"]][-1] == "mine"
+    assert (first["hideInFilters"], first["columns"]) == (True, 1)
+    assert (second["hideInFilters"], second["columns"]) == (True, 1)
+    assert change.section_config == {
+        "custom:1": {"hidden": True},
+        "custom:2": {"hidden": True},
+        "custom:5": {"defaultExpanded": True},
+        "__order": [
+            "custom:1",
+            "custom:2",
+            "relations",
+            "custom:0",
+            "custom:3",
+            "custom:4",
+            "custom:5",
+        ],
+    }
+
+
+@pytest.mark.parametrize(
+    ("changed", "kept"),
+    [
+        ({"section": "Money"}, "Money"),
+        ({"translations": {"ar": "أموالنا"}}, "Cost & Ownership"),
+        ({"translations": {"ar": "التكلفة والملكية", "en": "Money"}}, "Cost & Ownership"),
+    ],
+)
+def test_a_name_somebody_chose_stays_and_is_listed(changed, kept):
+    schema = _shipped("Application")
+    schema[2] |= changed
+    change = updates.names_change(_type("Application", schema))
+    assert change.kept_sections == [kept]
+    assert schema[2] in change.fields_schema
+    # The other section of the type is still renamed.
+    assert [n["new"] for n in change.section_names] == ["Portfolio Assessment"]
+
+
+def test_a_new_name_already_in_use_is_not_taken_twice():
+    own = {"section": "Resilience & Recovery", "fields": [_field("mine")]}
+    change = updates.names_change(_type("Application", [*_shipped("Application"), own]))
+    assert change.kept_sections == ["Resilience & Recovery"]
+    assert change.moved == []
+    assert change.fields_schema[-1] == own
+    own = {"section": "Portfolio Assessment", "fields": [_field("mine")]}
+    change = updates.names_change(_type("Application", [*_shipped("Application"), own]))
+    assert change.kept_sections == ["Assessment"]
+    assert [n["new"] for n in change.section_names] == ["Costs, Usage & Supplier"]
+
+
+def test_a_section_of_an_extension_is_never_renamed():
+    schema = [{"section": "Technical Information", "ext": "demo", "fields": [_field("x")]}]
+    change = updates.names_change(_type("Interface", schema))
+    assert not change.changes
+    assert change.fields_schema == schema
+    assert updates.names_change(_type("Interface", [])).changes is False
+
+
+def test_recovery_fields_alone_do_not_leave_an_empty_section():
+    schema = [{"section": "Assessment", "fields": [_field("rto"), _field("rpo")]}]
+    change = updates.names_change(_type("Application", schema))
+    assert [s["section"] for s in change.fields_schema] == ["Portfolio Assessment"]
+    assert change.moved == []
+
+
+def test_a_type_without_new_names_is_left_alone():
+    assert updates.names_change(_type("Server", [])) is None

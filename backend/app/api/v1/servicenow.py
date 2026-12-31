@@ -26,7 +26,7 @@ from app.models.servicenow import (
     SnowSyncRun,
 )
 from app.models.user import User
-from app.services import audit_labels, audit_log
+from app.services import audit_labels, audit_log, type_activation
 from app.services.cost_field_filter import cost_field_keys_from_card_schema
 from app.services.permission_service import PermissionService
 from app.services.secret_destination import (
@@ -779,6 +779,7 @@ async def create_mapping(
     if not re.match(r"^[a-zA-Z0-9_]+$", body.snow_table):
         raise HTTPException(400, "Invalid ServiceNow table name")
 
+    await type_activation.require_active(db, body.card_type_key)
     mapping = SnowMapping(
         connection_id=uuid.UUID(body.connection_id),
         card_type_key=body.card_type_key,
@@ -857,6 +858,8 @@ async def update_mapping(
     audit_before = {f: getattr(mapping, f) for f in _MAPPING_AUDIT_FIELDS}
     old_field_mappings = len(mapping.field_mappings)
 
+    if body.card_type_key is not None or body.is_active:
+        await type_activation.require_active(db, body.card_type_key or mapping.card_type_key)
     if body.card_type_key is not None:
         mapping.card_type_key = body.card_type_key
     if body.snow_table is not None:

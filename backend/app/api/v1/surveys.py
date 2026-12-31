@@ -26,6 +26,7 @@ from app.services import (
     stakeholder_service,
     survey_apply,
     survey_service,
+    type_activation,
 )
 from app.services.cost_redaction import card_cost_redaction_map
 from app.services.cost_write_guard import COST_EDIT_DENIED, closed_card_costs
@@ -194,6 +195,7 @@ async def create_survey(
     type_result = await db.execute(select(CardType).where(CardType.key == body.target_type_key))
     if not type_result.scalar_one_or_none():
         raise HTTPException(400, f"Unknown card type: {body.target_type_key}")
+    await type_activation.require_active(db, body.target_type_key)
     await _validate_fields(db, body.target_type_key, body.fields)
 
     survey = Survey(
@@ -304,6 +306,7 @@ async def update_survey(
         raise HTTPException(404, "Survey not found")
     if survey.status != "draft":
         raise HTTPException(400, "Only draft surveys can be edited")
+    await type_activation.require_active(db, body.target_type_key)
 
     updatable = (
         "name",
@@ -447,6 +450,7 @@ async def send_survey(
         raise HTTPException(404, "Survey not found")
     if survey.status != "draft":
         raise HTTPException(400, "Survey has already been sent")
+    await type_activation.require_active(db, survey.target_type_key)
 
     if not survey.fields:
         raise HTTPException(400, "Survey must have at least one field")
@@ -799,6 +803,7 @@ async def get_response_form(
     # Build lookups: {field_key → metamodel field def}, {section_name → translations}
     meta_field_by_key: dict[str, dict] = {}
     section_translations_by_name: dict[str, dict] = {}
+    live_section_by_field: dict[str, str] = {}
     if card_type and card_type.fields_schema:
         for section in card_type.fields_schema or []:
             section_name = section.get("section")
@@ -807,6 +812,11 @@ async def get_response_form(
             for f in section.get("fields", []) or []:
                 if f.get("key"):
                     meta_field_by_key[f["key"]] = f
+                    if section_name and section_name != "__description":
+                        live_section_by_field[f["key"]] = section_name
+    live_sections = {
+        s.get("section") for s in (card_type.fields_schema if card_type else None) or []
+    }
 
     # A question about a cost is asked only of someone who may see that cost.
     closed_costs = await closed_card_costs(db, user, card.type, card.id)
@@ -864,8 +874,12 @@ async def get_response_form(
             if enriched.get(prop) is None and meta_field.get(prop) is not None:
                 enriched[prop] = meta_field[prop]
 
+        # The snapshot's section was renamed since: ask under its name now.
+        if enriched.get("section") and enriched["section"] not in live_sections:
+            enriched["section"] = live_section_by_field.get(field_def["key"], enriched["section"])
+
         # Section name translations
-        section_tr = section_translations_by_name.get(field_def.get("section") or "")
+        section_tr = section_translations_by_name.get(enriched.get("section") or "")
         if section_tr and not enriched.get("section_translations"):
             enriched["section_translations"] = section_tr
 

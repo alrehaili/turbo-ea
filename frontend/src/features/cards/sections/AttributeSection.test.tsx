@@ -509,7 +509,7 @@ describe("AttributeSection layout", () => {
   it("folds a section with nothing filled into one line that opens the editor", () => {
     render(
       <AttributeSection
-        section={wide}
+        section={{ ...wide, fields: wide.fields.slice(0, 2) }}
         card={{ ...baseCard, attributes: { hierarchyLevel: 2 } } as Card}
         onSave={async () => {}}
       />,
@@ -517,15 +517,30 @@ describe("AttributeSection layout", () => {
     const line = screen.getByTestId("empty-section");
     // The internal level neither counts nor shows.
     expect(line).toHaveTextContent("Nothing recorded under Facts yet.");
-    // The missing required field by name, and no count of the optional ones.
-    expect(line).toHaveTextContent("Required: Rank");
     expect(line).not.toHaveTextContent(/\d/);
-    // No filled-of-total counter: the line says what is missing.
-    expect(screen.queryByText("0/2")).not.toBeInTheDocument();
     expect(screen.queryByText("Hierarchy Level")).not.toBeInTheDocument();
+    // The line already says how to fill it in: no second control for the same.
+    expect(screen.queryByRole("button", { name: /optional field/ })).not.toBeInTheDocument();
     fireEvent.click(within(line).getByRole("button", { name: /Fill in/ }));
     expect(screen.getByRole("textbox", { name: /^Alpha/ })).toBeInTheDocument();
     expect(screen.queryByRole("spinbutton", { name: /Hierarchy Level/ })).not.toBeInTheDocument();
+  });
+
+  it("shows a missing required field as a field, not as the empty line", () => {
+    render(
+      <AttributeSection
+        section={wide}
+        card={{ ...baseCard, attributes: {} } as Card}
+        onSave={async () => {}}
+      />,
+    );
+    expect(screen.queryByTestId("empty-section")).not.toBeInTheDocument();
+    expect(screen.getByText("Rank")).toBeInTheDocument();
+    expect(screen.getByText("Required")).toBeInTheDocument();
+    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show optional field (1): Facts" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Fill in/ }));
+    expect(screen.getByRole("textbox", { name: /^Alpha/ })).toBeInTheDocument();
   });
 
   it("offers no Fill in to a reader, and no required chip when none is missing", () => {
@@ -593,26 +608,6 @@ describe("AttributeSection layout", () => {
       /^Nothing recorded under Facts yet\. These fields are filled in automatically\.$/,
     );
     expect(within(line).queryByRole("button")).not.toBeInTheDocument();
-  });
-
-  it("names every missing required field in Arabic too", async () => {
-    await i18n.changeLanguage("ar");
-    render(
-      <AttributeSection
-        section={{
-          section: "Facts",
-          fields: [
-            { key: "o", label: "Owner", translations: { ar: "المالك" }, type: "text", required: true },
-            { key: "v", label: "Value", translations: { ar: "القيمة" }, type: "text", required: true },
-          ],
-        }}
-        card={{ ...baseCard, attributes: {} } as Card}
-        onSave={async () => {}}
-      />,
-    );
-    const line = screen.getByTestId("empty-section");
-    expect(line).toHaveTextContent("لم يُسجَّل شيء في قسم «Facts» بعد.");
-    expect(line).toHaveTextContent("إلزامي: المالك والقيمة");
   });
 
   it("shows the fields as soon as one is filled, internal ones still hidden", () => {
@@ -987,5 +982,183 @@ describe("AttributeSection — a section and its editor", () => {
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Alpha" })).toHaveFocus());
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Edit Digital" })).toHaveFocus());
+  });
+});
+
+describe("AttributeSection — optional fields (UX-04)", () => {
+  stubScrollIntoView();
+
+  const mixed: SectionDef & { columns?: 1 | 2 } = {
+    section: "Facts",
+    columns: 1,
+    fields: [
+      { key: "a", label: "Alpha", type: "text" },
+      { key: "no", label: "Shared", type: "boolean" },
+      { key: "b", label: "Bravo", type: "text", group: "Extra" },
+      { key: "zero", label: "Fee", type: "number" },
+      { key: "r", label: "Rank", type: "text", required: true },
+      { key: "c", label: "Charlie", type: "text" },
+      { key: "secret", label: "Secret", type: "text" },
+    ],
+  };
+  const partial = { ...baseCard, attributes: { no: false, zero: 0 } } as Card;
+  const show = (props: Partial<Parameters<typeof AttributeSection>[0]> = {}) => (
+    <AttributeSection
+      section={mixed}
+      card={partial}
+      onSave={async () => {}}
+      hiddenFieldKeys={new Set(["secret"])}
+      {...props}
+    />
+  );
+  const LABELS = ["Alpha", "Shared", "Bravo", "Fee", "Rank", "Charlie", "Secret"];
+  /** The labels on screen, in document order. */
+  const visible = () =>
+    LABELS.map((l) => screen.queryByText(l))
+      .filter((el): el is HTMLElement => el !== null)
+      .sort((x, y) => (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+      .map((el) => el.firstChild?.textContent);
+
+  it("shows recorded and required fields, a No and a 0 included, and counts the rest", () => {
+    render(show());
+    expect(visible()).toEqual(["Shared", "Fee", "Rank"]);
+    expect(screen.queryByText("Extra")).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Show optional fields (3): Facts" });
+    expect(toggle).toHaveTextContent("Show optional fields (3)");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("unfolds them in their own place and folds them again, for a reader too", () => {
+    render(show({ canEdit: false }));
+    fireEvent.click(screen.getByRole("button", { name: /Show optional fields/ }));
+    expect(visible()).toEqual(["Alpha", "Shared", "Bravo", "Fee", "Rank", "Charlie"]);
+    expect(screen.getByText("Extra")).toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Hide optional fields: Facts" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(toggle);
+    expect(visible()).toEqual(["Shared", "Fee", "Rank"]);
+  });
+
+  it("offers no control when every field is recorded", () => {
+    render(<AttributeSection section={section} card={card} onSave={async () => {}} />);
+    expect(screen.queryByRole("button", { name: /optional field/ })).not.toBeInTheDocument();
+  });
+
+  it("still edits every applicable field, and saves nothing else", async () => {
+    const onSave = vi.fn(async () => {});
+    const { container } = render(show({ onSave }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Facts" }));
+    expect(
+      Array.from(container.querySelectorAll("[data-field-key]")).map((el) =>
+        el.getAttribute("data-field-key"),
+      ),
+    ).toEqual(["a", "no", "b", "zero", "r", "c"]);
+    expect(screen.queryByRole("button", { name: /optional field/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ attributes: { no: false, zero: 0 } }));
+  });
+
+  it("says a cost is restricted, without calling it empty, optional or missing", () => {
+    const costs: SectionDef = {
+      section: "Cost",
+      fields: [
+        { key: "run", label: "Run cost", type: "cost", required: true },
+        { key: "buy", label: "Purchase", type: "cost" },
+      ],
+    };
+    const empty = { ...baseCard, attributes: {} } as Card;
+    const { rerender } = render(
+      show({ section: costs, card: empty, canEdit: false, canViewCosts: false }),
+    );
+    expect(screen.getByText("Run cost")).toBeInTheDocument();
+    expect(screen.getByText("Purchase")).toBeInTheDocument();
+    expect(screen.getAllByText("lock")).toHaveLength(2);
+    expect(screen.queryByTestId("empty-section")).not.toBeInTheDocument();
+    expect(screen.queryByText("Required")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /optional field/ })).not.toBeInTheDocument();
+
+    rerender(show({ section: costs, card: empty, canEdit: false, canViewCosts: true }));
+    expect(screen.getByText("Required")).toBeInTheDocument();
+    expect(screen.queryByText("Purchase")).not.toBeInTheDocument();
+  });
+
+  it("does not claim in a closed header that a restricted section is empty or incomplete", () => {
+    render(
+      show({
+        section: {
+          section: "Cost",
+          fields: [{ key: "run", label: "Run cost", type: "cost", required: true }],
+        },
+        card: { ...baseCard, attributes: {} } as Card,
+        canViewCosts: false,
+        initialExpanded: false,
+      }),
+    );
+    expect(screen.queryByText("No information yet")).not.toBeInTheDocument();
+    expect(screen.queryByText("1 required")).not.toBeInTheDocument();
+  });
+
+  it("unfolds for a jump by a reader; an editor gets the form instead", () => {
+    const { rerender, unmount } = render(show({ canEdit: false }));
+    rerender(show({ canEdit: false, expandOn: 1 }));
+    expect(screen.getByText("Alpha")).toBeInTheDocument();
+    unmount();
+    render(show({ canEdit: true, expandOn: 1 }));
+    expect(screen.queryByText("Alpha")).not.toBeInTheDocument();
+  });
+
+  it("gives a second column the room when the first has nothing to show", () => {
+    const twoColumns: SectionDef & { columns?: 1 | 2 } = {
+      section: "Facts",
+      columns: 2,
+      fields: [
+        { key: "a", label: "Alpha", type: "text", column: 0 },
+        { key: "zero", label: "Fee", type: "number", column: 1 },
+      ],
+    };
+    render(show({ section: twoColumns }));
+    expect(visible()).toEqual(["Fee"]);
+    fireEvent.click(screen.getByRole("button", { name: /Show optional field/ }));
+    expect(visible()).toEqual(["Alpha", "Fee"]);
+  });
+
+  it("reads in Arabic", async () => {
+    await i18n.changeLanguage("ar");
+    render(show());
+    fireEvent.click(screen.getByRole("button", { name: "إظهار الحقول الاختيارية (3): Facts" }));
+    expect(screen.getByRole("button", { name: "إخفاء الحقول الاختيارية: Facts" })).toBeInTheDocument();
+  });
+});
+
+describe("AttributeSection — the limits of a number", () => {
+  stubScrollIntoView();
+
+  const users: SectionDef = {
+    section: "Access",
+    fields: [{ key: "numberOfUsers", label: "Number of Users", type: "number", min: 0, integer: true }],
+  };
+
+  it("says what is wrong and does not save it; 0 is saved", async () => {
+    const onSave = vi.fn(async () => {});
+    render(
+      <AttributeSection
+        section={users}
+        card={{ ...baseCard, attributes: { numberOfUsers: 5 } } as Card}
+        onSave={onSave}
+        canEdit
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Edit Access" }));
+    const input = screen.getByRole("spinbutton");
+    const save = () => screen.getByRole("button", { name: "Save" });
+    fireEvent.change(input, { target: { value: "-1" } });
+    expect(screen.getByText("Enter 0 or more")).toBeInTheDocument();
+    expect(save()).toBeDisabled();
+    fireEvent.change(input, { target: { value: "2.5" } });
+    expect(screen.getByText("Enter a whole number")).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "0" } });
+    expect(save()).toBeEnabled();
+    fireEvent.click(save());
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ attributes: { numberOfUsers: 0 } }));
   });
 });

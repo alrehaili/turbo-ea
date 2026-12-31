@@ -9,6 +9,11 @@ describe("sectionIcon", () => {
     ["Beneficiaries & Channels", "devices"],
     ["Classification & Handling", "shield"],
     ["Core Information", "info"],
+    ["Portfolio Assessment", "speed"],
+    ["Lifecycle, Support & Licensing", "settings_suggest"],
+    ["Costs, Usage & Supplier", "payments"],
+    ["Connection & Exchange", "sync_alt"],
+    ["Resilience & Recovery", "restore"],
   ])("tells %s apart", (name, icon) => {
     expect(sectionIcon(name)).toBe(icon);
   });

@@ -17,7 +17,7 @@ from app.models.card_type import CardType
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.turbolens import TurboLensAnalysisRun, TurboLensAssessment
-from app.services import adr_service, semantics
+from app.services import adr_service, semantics, type_activation
 from app.services.data_quality import calc_data_quality
 from app.services.relation_orientation import orient_endpoints
 from app.services.relation_rules import RelationRules
@@ -223,6 +223,7 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
 
     initiative_desc = _build_initiative_description(session_data)
 
+    await type_activation.require_active(db, semantics.type_key("delivery"))
     initiative = Card(
         id=uuid.uuid4(),
         type=semantics.type_key("delivery"),
@@ -297,6 +298,7 @@ async def execute_commit(db: AsyncSession, run_id: str, data: dict[str, Any]) ->
         # AI-generate description
         card_desc = await _generate_description(db, card_name, card_type_key, card_subtype)
 
+        await type_activation.require_active(db, card_type_key)
         new_card = Card(
             id=uuid.uuid4(),
             type=card_type_key,

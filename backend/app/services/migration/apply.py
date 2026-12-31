@@ -56,7 +56,7 @@ from app.models.relation_type import RelationType
 from app.models.stakeholder import Stakeholder
 from app.models.tag import CardTag, Tag, TagGroup
 from app.models.user import User
-from app.services import card_type_categories, kpi_metric_link
+from app.services import card_type_categories, kpi_metric_link, type_activation
 from app.services.card_write_service import _check_parent_not_descendant
 from app.services.data_quality import rescore_cards
 from app.services.event_bus import event_bus
@@ -376,6 +376,7 @@ async def _apply_single_card(
         await _guard_metric_link(
             db, staged, payload["type"], attributes, None, None, user, payload.get("status")
         )
+        await type_activation.require_active(db, payload["type"])
         card = Card(
             type=payload["type"],
             subtype=payload.get("subtype"),

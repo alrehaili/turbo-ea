@@ -22,12 +22,14 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.card import Card
+from app.models.card_type import CardType
 from app.models.risk import Risk, RiskCard
 from app.models.todo import Todo
 from app.models.turbolens import TurboLensComplianceFinding
 from app.services import notification_service
 from app.services.criticality import risk_impact_for
 from app.services.event_bus import event_bus
+from app.services.resilience_service import TARGETS, recorded
 
 logger = logging.getLogger("turboea.risk_service")
 
@@ -554,6 +556,31 @@ async def resilience_risk_for_card(db: AsyncSession, card_id: uuid.UUID) -> Risk
     return result.scalars().first()
 
 
+async def _recorded_recovery(db: AsyncSession, card: Card) -> str:
+    """The recovery information on the card, in words; empty when there is none."""
+    attrs = card.attributes or {}
+    parts = []
+    for key in TARGETS:
+        value = recorded(attrs, key)
+        if value is not None:
+            unit = " hours" if isinstance(value, (int, float)) else ""
+            parts.append(f"{key.upper()} {value}{unit}")
+    tier = recorded(attrs, "recoveryTier")
+    if tier is not None:
+        schema = (
+            await db.execute(select(CardType.fields_schema).where(CardType.key == card.type))
+        ).scalar_one_or_none()
+        labels = {
+            o.get("key"): o.get("label")
+            for s in schema or []
+            for f in s.get("fields") or []
+            if f.get("key") == "recoveryTier"
+            for o in f.get("options") or []
+        }
+        parts.append(f"recovery tier: {labels.get(tier) or tier}")
+    return "; ".join(parts)
+
+
 async def promote_resilience_gap(
     db: AsyncSession,
     card_id: uuid.UUID,
@@ -570,8 +597,9 @@ async def promote_resilience_gap(
     Seeds:
     * category = ``operational``
     * source_type = ``resilience`` / source_ref = card id
-    * impact derived from the card's ``businessCriticality``
-    * description listing which recovery objectives are missing
+    * impact derived from the card's criticality
+    * description listing which recovery objectives are missing, and what is
+      recorded; nothing is proposed as a target
     * links the affected card
     """
     card = await db.get(Card, card_id)
@@ -584,7 +612,7 @@ async def promote_resilience_gap(
 
     overrides = overrides or {}
     attrs = card.attributes or {}
-    missing = [k for k in ("rto", "rpo") if not attrs.get(k)]
+    missing = [k for k in TARGETS if recorded(attrs, k) is None]
 
     impact = _safe_impact(overrides.get("initial_impact") or risk_impact_for(attrs, "medium"))
     probability = _safe_probability(overrides.get("initial_probability") or "medium")
@@ -595,9 +623,14 @@ async def promote_resilience_gap(
         detail = f"No {gap_text} defined for critical service '{card.name}'."
     else:
         detail = f"Recovery objectives for critical service '{card.name}' need review."
+    known = await _recorded_recovery(db, card)
+    if known:
+        detail = f"{detail} Recorded: {known}."
     description = overrides.get("description") or (
         f"{detail} Undefined recovery objectives leave the service without a "
         "measurable continuity target (DORA / NIS2 exposure)."
+        if missing
+        else detail
     )
     title = overrides.get("title") or f"Recovery objectives undefined: {card.name}"
 

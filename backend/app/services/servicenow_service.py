@@ -24,7 +24,7 @@ from app.models.servicenow import (
     SnowSyncRun,
 )
 from app.models.user import User
-from app.services import kpi_metric_link
+from app.services import kpi_metric_link, type_activation
 from app.services.card_lifecycle import archive_cards_in_place
 from app.services.event_bus import event_bus
 from app.services.extensions import field_gate, lifecycle_gate
@@ -870,6 +870,7 @@ class SyncEngine:
             staged, mapping.card_type_key, attributes, None, None, actor_id
         )
 
+        await type_activation.require_active(self.db, mapping.card_type_key)
         card = Card(
             type=mapping.card_type_key,
             subtype=transformed.get("subtype"),

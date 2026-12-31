@@ -38,6 +38,7 @@ from app.services import (
     reporting_rules,
     semantics,
     sso_service,
+    type_activation,
 )
 from app.services.ai_service import DEFAULT_AZURE_API_VERSION, KEYED_PROVIDERS
 from app.services.app_identity import (
@@ -1219,9 +1220,12 @@ async def update_bpm_enabled(
 
     Also toggles is_hidden on the BusinessProcess card type and all
     relation types that touch BusinessProcess, so that cards, relations,
-    and reports are properly hidden/shown across the entire platform.
+    and reports are properly hidden/shown across the entire platform. The GovOrg
+    building blocks stay as they are: Administration > Metamodel activates them.
     """
     await PermissionService.require_permission(db, user, "admin.settings")
+    if body.enabled:
+        await type_activation.require_active_for_module(db, "BusinessProcess")
 
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})
@@ -1233,7 +1237,7 @@ async def update_bpm_enabled(
     hide = not body.enabled
     fst_result = await db.execute(select(CardType).where(CardType.key == "BusinessProcess"))
     fst = fst_result.scalar_one_or_none()
-    if fst:
+    if fst and not semantics.is_govorg():
         fst.is_hidden = hide
 
     # Toggle is_hidden on all relation types connected to BusinessProcess
@@ -1246,7 +1250,8 @@ async def update_bpm_enabled(
         )
     )
     for rt in rt_result.scalars().all():
-        rt.is_hidden = hide
+        if not semantics.is_govorg():
+            rt.is_hidden = hide
 
     await _audit_setting(db, user, "bpm-enabled", old, general["bpmEnabled"])
     await db.commit()
@@ -1275,6 +1280,8 @@ async def update_ppm_enabled(
 ):
     """Admin endpoint — enable or disable the PPM module."""
     await PermissionService.require_permission(db, user, "admin.settings")
+    if body.enabled:
+        await type_activation.require_active_for_module(db, semantics.type_key("delivery"))
 
     row = await _get_or_create_row(db)
     general = dict(row.general_settings or {})

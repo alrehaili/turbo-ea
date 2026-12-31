@@ -51,7 +51,7 @@ The drawer also has a **PDF** button next to **Close** that opens a print-ready 
 Tick the regulations to include and click **Run compliance scan**. The scan runs in the background as a [TurboLens analysis run](turbolens.md#analysis-history):
 
 1. **Loading cards** — the live landscape snapshot is pulled.
-2. **Semantic AI detection** — every card's name, description, vendor and related interfaces are checked for AI / ML signals (LLMs, recommendation engines, computer vision, fraud or credit scoring, chatbots, predictive analytics, anomaly detection). Cards flagged here carry an `AI-detected` chip in the grid even when their subtype is not `AI Agent` / `AI Model`.
+2. **Semantic AI detection** — every card's name, description, vendor and related interfaces are checked for AI / ML signals (LLMs, recommendation engines, computer vision, fraud or credit scoring, chatbots, predictive analytics, anomaly detection). Cards flagged here carry an `AI-detected` chip in the grid even when their subtype is not `AI Agent` / `AI Model`. On the government metamodel, the AI building blocks (**AI Use Case**, **AI Model**, **AI Agent**, **AI Knowledge Base**) are part of every scan and count as AI because of their type.
 3. **Per-regulation check** — the configured LLM runs the regulation's checklist against the scoped cards.
 
 The page renders a live phase-aware progress bar. **Refreshing the page does not interrupt the scan** — the background task keeps running server-side, and the UI re-attaches the poll loop on mount via `/turbolens/security/active-runs`.

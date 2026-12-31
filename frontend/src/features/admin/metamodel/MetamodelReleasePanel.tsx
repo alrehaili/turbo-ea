@@ -109,6 +109,18 @@ export default function MetamodelReleasePanel({
               {saveError}
             </Alert>
           )}
+          {data.conflicts.length > 0 && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              {t("metamodel.release.conflicts")}
+              <Box component="ul" sx={{ m: 0, paddingInlineStart: 2.5 }}>
+                {data.conflicts.map((f) => (
+                  <li key={`${f.type}.${f.key}`}>
+                    <bdi>{`${f.type_label}: ${f.label} (${f.key})`}</bdi>
+                  </li>
+                ))}
+              </Box>
+            </Alert>
+          )}
           <Typography variant="body2" sx={{ mb: 2 }}>
             {t("metamodel.release.rules")}
           </Typography>
@@ -190,7 +202,7 @@ export default function MetamodelReleasePanel({
         <DialogActions>
           <Button onClick={() => setOpen(false)}>{t("common:actions.close")}</Button>
           {differs && (
-            <Button variant="contained" onClick={apply} disabled={saving}>
+            <Button variant="contained" onClick={apply} disabled={saving || data.conflicts.length > 0}>
               {t("metamodel.release.apply", { version: data.shipped })}
             </Button>
           )}

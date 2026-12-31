@@ -135,6 +135,19 @@ def installed_contributions(
     }
 
 
+def extensions_contributing_to(
+    type_key: str, registry: ExtensionRegistry | None = None
+) -> list[tuple[str, str]]:
+    """``(key, name)`` of every active extension that adds something to ``type_key``."""
+    reg = extension_registry if registry is None else registry
+    active = active_extension_keys(reg)
+    return [
+        (info.key, info.name)
+        for info in reg.all()
+        if info.key in active and contributed_by_manifest(info.manifest, type_key) != Contributed()
+    ]
+
+
 def _import_stamp(
     stamp: str | None, name: Any, kind: str, installed: Mapping[str, Contributed]
 ) -> str | None:

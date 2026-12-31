@@ -5,6 +5,50 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.97.0] - 2026-12-30
+
+### Added
+- GovOrg metamodel 1.10.0, applied by an administrator under **Admin > Metamodel**, adds seven optional fields. Applications record recovery time (RTO), recovery point (RPO), recovery tier and number of users. Data entities record personal data and retention period. KPIs name the executive indicator they set the target for. No score or requirement changes.
+- *Resilience* and the risks proposed from it use the recorded recovery targets. A target of 0 hours counts as recorded, and a proposed risk repeats what is on the card without suggesting a target.
+- *Application Rationalization* shows the number of users, and *Data Ownership & Sources* shows personal data and retention, separate from the classification.
+- Administrators can deactivate a building block nobody uses and activate it again with the same settings. An inactive one leaves the menus, forms, filters, lists and templates. If it has cards or something still needs it, the page says why it must stay active.
+- A number field can set a lowest value or ask for whole numbers. Forms, the API and the Excel imports check it.
+
+### Changed
+- The DGA Evidence Pack always counts all 734 requirements and marks the ones of inactive building blocks. Deactivating a building block never improves a compliance or coverage result.
+- Turning BPM off on GovOrg no longer hides the *Business Process* building block.
+- A metamodel update waits when a field you added uses the key of a new field for something else, and names that field.
+
+### Fixed
+- On a narrow screen, the tables of *Resilience* scroll inside their frame.
+
+## [2.96.1] - 2026-12-30
+
+### Fixed
+- On the GovOrg metamodel, *Resilience*, *Change Impact* and the risks proposed from recovery gaps recognize the criticality of an application. Before, no application counted as critical.
+- *Resilience* on GovOrg lists only what critical applications depend on, so an owning unit is no single point of failure. It says that recovery targets are not available while applications have no field for them.
+- The compliance scan includes AI use cases, models, agents and knowledge bases on GovOrg, and the findings can be filtered by them.
+- The column count and *Hidden from filters* of an approved GovOrg section are kept when you save, after a restart and after a metamodel update.
+
+## [2.96.0] - 2026-12-30
+
+### Changed
+- Card sections have names that say what they hold, in English and Arabic, such as *Portfolio Assessment* instead of *Assessment*. An existing workspace shows the change under **Admin > Metamodel** as GovOrg metamodel 1.9.0, or as the NORA update *Clearer section names*. Nothing is renamed before an administrator applies it.
+- On the NORA metamodel, the recovery targets of an application get a section of their own, *Resilience & Recovery*.
+- A renamed section keeps its display settings, its place and the fields you added. The preview names each section before and after and, on NORA, the ones that keep a name you chose.
+
+### Fixed
+- A survey that was sent before a section was renamed shows the section under its present name, translated.
+
+## [2.95.0] - 2026-12-30
+
+### Changed
+- A card shows the fields that are filled in and the required ones. Empty optional fields fold away behind **Show optional fields**, which says how many there are. Forms still offer every field.
+- A section where something required is missing shows that field, instead of one line that names it.
+
+### Fixed
+- A cost you may not see is no longer described as missing or not recorded, on a card with no other information in that section.
+
 ## [2.94.0] - 2026-12-30
 
 ### Changed

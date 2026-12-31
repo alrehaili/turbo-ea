@@ -56,6 +56,7 @@ from app.services.lifecycle import (
     lifecycle_in_effect_sql,
     parse_lifecycle_date,
 )
+from app.services.number_limits import number_problem
 
 Period = tuple[date, date]
 
@@ -176,7 +177,11 @@ def _fits(field: dict, value: Any) -> bool:
     if kind == "boolean":
         return isinstance(value, bool)
     if kind in ("number", "cost"):
-        return isinstance(value, (int, float)) and not isinstance(value, bool)
+        return (
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and number_problem(field, value) is None
+        )
     if kind == "date":
         return isinstance(value, str) and parse_lifecycle_date(value) is not None
     if kind in ("text", "url"):

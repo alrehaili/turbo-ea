@@ -1,0 +1,410 @@
+﻿Card type key,Card type,NORA field key,NORA field,Data type,Cards with a value (examined workspace),Recommendation,Place in GovOrg,How a value moves
+Activity,Activity,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+Activity,Activity,timeline,Agreed Timeline,text,0,Already supported by GovOrg,timeline,unchanged
+Activity,Activity,activityInputs,Activity Inputs,text,0,Already supported by GovOrg,activityInputs,same field; value converts (type text to multiline_text)
+Activity,Activity,activityDeliverables,Activity Deliverables,text,0,Already supported by GovOrg,activityDeliverables,same field; value converts (type text to multiline_text)
+Activity,Activity,automationLevel,Automation Level,single_select,0,Already supported by GovOrg,automationLevel,same field; value converts (options)
+Application,Application,appLayer,Application Layer,single_select,0,Already supported by GovOrg,appLayer,same field; value converts (options)
+Application,Application,hostingType,Hosting Type,single_select,58,Already supported by GovOrg,deploymentModel,convert; PaaS and IaaS both become cloudHosted
+Application,Application,developmentType,Development Type,single_select,0,Already supported by GovOrg,developmentType,same field; value converts (options)
+Application,Application,sourceType,Source Type,single_select,0,Consolidate duplicate,developmentSource,convert
+Application,Application,commercialApplication,Commercial Application,boolean,58,Already supported by GovOrg,developmentSource,convert
+Application,Application,automationLevel,Automation Level,single_select,0,Consolidate duplicate,relationship Automates / Supports with the process,rebuild from links; keep the old value as a note
+Application,Application,accessChannel,Access Channel,text,0,Already supported by GovOrg,"accessMethod, channelScope",convert options
+Application,Application,sharedService,National Shared Service,boolean,0,Already supported by GovOrg,ownershipScope = shared,yes to shared; no stays open
+Application,Application,hasAiFeatures,Has AI Features,boolean,3,Already supported by GovOrg,aiAdoption,"yes to implemented, no to notImplemented"
+Application,Application,appUrl,Application URL,url,0,Already supported by GovOrg,appUrl,unchanged
+Application,Application,launchDate,Launch Date,date,0,Already supported by GovOrg,lifecycle dates of the card,move (GD-02)
+Application,Application,hierarchyLevel,Hierarchy Level,number,59,Already supported by GovOrg,"hierarchy, calculated",recalculate
+Application,Application,businessCriticality,Business Criticality,single_select,59,Already supported by GovOrg,criticality,option table to confirm
+Application,Application,functionalSuitability,Functional Suitability,single_select,58,Already supported by GovOrg,businessFit,"4 steps to 5, table to confirm"
+Application,Application,technicalSuitability,Technical Suitability,single_select,58,Already supported by GovOrg,technicalFit,"4 steps to 5, table to confirm"
+Application,Application,timeModel,TIME Model,single_select,59,Already supported by GovOrg,timeDecision,same options
+Application,Application,rto,Recovery Time Objective (RTO),text,0,Integrate from NORA,new optional field,copy
+Application,Application,rpo,Recovery Point Objective (RPO),text,0,Integrate from NORA,new optional field,copy
+Application,Application,recoveryTier,Recovery Tier,single_select,0,Integrate from NORA,new optional field,copy
+Application,Application,costTotalAnnual,Total Annual Cost,cost,58,Already supported by GovOrg,annualOperatingCost,rename; the owner confirms that the total is the operating cost
+Application,Application,costCapex,Capital Cost,cost,0,Already supported by GovOrg,costCapex,unchanged
+Application,Application,numberOfUsers,Number of Users,number,58,Integrate from NORA,new optional field,copy
+Application,Application,productName,Product Name,text,53,Already supported by GovOrg,relationship Uses Technology Product,"text to a link, by hand"
+Application,Application,contractor,Contractor,text,0,Already supported by GovOrg,relationship Service Provider Develops / Maintains Application,"text to a link, by hand"
+Application,Application,architecturePattern,Architecture Pattern,single_select,0,Already supported by GovOrg,architecturePattern,same field; value converts (type single_select to multiple_select)
+Application,Application,developmentTechnology,Development Technology,text,0,Already supported by GovOrg,relationship Developed Using Technology Product,"text to a link, by hand"
+Application,Application,authenticationMethod,Authentication Method,text,0,Already supported by GovOrg,authenticationMethod,same field; value converts (type text to multiple_select)
+Application,Application,armCode,Application Reference Code (ARM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+Application,Application,armCategory,ARM Category,single_select,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+BeneficiaryJourney,Beneficiary Journey,journeyCode,Code,text,0,Already supported by GovOrg,officialCode,rename
+BeneficiaryJourney,Beneficiary Journey,journeyObjective,Objective,text,0,Already supported by GovOrg,journeyObjective,same field; value converts (type text to multiline_text)
+BeneficiaryJourney,Beneficiary Journey,hierarchyLevel,Hierarchy Level,number,0,Already supported by GovOrg,"hierarchy, calculated",recalculate
+BeneficiaryJourney,Beneficiary Journey,associatedGaps,Associated Gaps,text,0,Already supported by GovOrg,Step.associatedGaps,"move to a step, by hand"
+BeneficiaryJourney,Beneficiary Journey,improvementOpportunity,Improvement Opportunity,text,0,Already supported by GovOrg,Step.improvementOpportunities,"move to a step, by hand"
+BeneficiaryJourney,Beneficiary Journey,expectedImpact,Expected Impact,text,0,Already supported by GovOrg,Step.expectedImpact,"move to a step, by hand"
+BeneficiaryJourney,Beneficiary Journey,improvementPriority,Improvement Priority,single_select,0,Already supported by GovOrg,Step.priority,"move to a step, by hand"
+BusinessCapability,Business Capability,capabilityLevel,Capability Level,single_select,90,Already supported by GovOrg,"hierarchy level, calculated",recalculate
+BusinessCapability,Business Capability,capabilityType,Capability Type,single_select,1,Already supported by GovOrg,capabilityType,unchanged
+BusinessCapability,Business Capability,isCoreCapability,Core Capability,boolean,24,Already supported by GovOrg,capabilityType,option table to confirm
+BusinessCapability,Business Capability,hierarchyLevel,Hierarchy Level,number,90,Already supported by GovOrg,"hierarchy, calculated",recalculate
+BusinessCapability,Business Capability,strategicImportance,Strategic Importance,single_select,9,Already supported by GovOrg,strategicImportance,unchanged
+BusinessCapability,Business Capability,maturity,Capability Maturity,single_select,10,Already supported by GovOrg,maturity,same field; value converts (options)
+BusinessCapability,Business Capability,brmCode,Business Reference Code (BRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+BusinessCapability,Business Capability,brmLevel,BRM Level,single_select,0,Consolidate duplicate,reference model mapping,from the mapped item
+BusinessCapability,Business Capability,neaAlignment,NEA Alignment,text,0,Consolidate duplicate,reference model mapping,check by hand
+BusinessProcess,Business Process,processType,Process Type,single_select,43,Already supported by GovOrg,processType,same field; value converts (options)
+BusinessProcess,Business Process,processClassification,Process Level,single_select,0,Requires owner decision,processType or Processes Group,look at the values first
+BusinessProcess,Business Process,maturity,Maturity (CMMI),single_select,40,Already supported by GovOrg,processMaturity,initial..optimized to 1..5
+BusinessProcess,Business Process,automationLevel,Automation Level,single_select,40,Already supported by GovOrg,automationLevel,same field; value converts (options)
+BusinessProcess,Business Process,riskLevel,Risk Level,single_select,40,Preserve as optional,Risk Register,keep as a workspace field where filled
+BusinessProcess,Business Process,hierarchyLevel,Hierarchy Level,number,0,Already supported by GovOrg,"hierarchy, calculated",recalculate
+BusinessProcess,Business Process,frequency,Execution Frequency,single_select,40,Preserve as optional,deferred attribute BA-04-A016,keep as a workspace field where filled
+BusinessProcess,Business Process,triggerEvent,Trigger Event,text,0,Already supported by GovOrg,triggerEvent,same field; value converts (type text to multiline_text)
+BusinessProcess,Business Process,processInputs,Process Inputs,text,0,Already supported by GovOrg,processInputs,same field; value converts (type text to multiline_text)
+BusinessProcess,Business Process,processOutputs,Process Outputs,text,0,Already supported by GovOrg,processOutputs,same field; value converts (type text to multiline_text)
+BusinessProcess,Business Process,durationDays,Duration (days),number,0,Already supported by GovOrg,durationDays,unchanged
+BusinessProcess,Business Process,documentationUrl,Process Documentation URL,url,0,Already supported by GovOrg,documentationURL,rename
+BusinessProcess,Business Process,beneficiaryType,Beneficiary Type,multiple_select,0,Already supported by GovOrg,beneficiaryType,same field; value converts (options)
+BusinessProcess,Business Process,participatingEntities,Participating Entities,text,0,Already supported by GovOrg,relationships with Organizational Unit,"text to links, by hand"
+BusinessProcess,Business Process,businessRules,Business Rules,text,0,Already supported by GovOrg,businessRules,same field; value converts (type text to multiline_text)
+BusinessProcess,Business Process,regulatoryRelevance,Regulatory Relevance,boolean,38,Preserve as optional,relationship Policy Governs Business Process; deferred attribute BA-04-A019,keep as a workspace field where filled
+Channel,Channel,channelType,Channel Type,single_select,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+Channel,Channel,channelMaturity,Maturity,single_select,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+ContainerizationEngine,Containerization Engine,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+ContainerizationEngine,Containerization Engine,model,Model,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+ContainerizationEngine,Containerization Engine,environment,Environment,single_select,0,Already supported by GovOrg,environment,same field; value converts (type single_select to multiple_select)
+ContainerizationEngine,Containerization Engine,networkSegment,Network Segment,single_select,0,Already supported by GovOrg,networkSegment,same field; value converts (type single_select to multiple_select)
+ContainerizationEngine,Containerization Engine,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+ContainerizationEngine,Containerization Engine,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+ContainerizationEngine,Containerization Engine,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+ContainerizationEngine,Containerization Engine,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+ContainerizationEngine,Containerization Engine,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+ContainerizationEngine,Containerization Engine,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+DataAttribute,Data Attribute,code,Attribute ID,text,0,Consolidate duplicate,reference of the card (GD-04),keep as a workspace field where filled
+DataAttribute,Data Attribute,dataType,Data Type,text,0,Already supported by GovOrg,attributeType,check by hand
+DataAttribute,Data Attribute,dataLength,Data Length,number,0,Consolidate duplicate,Data Model Designer,keep as a workspace field where filled
+DataAttribute,Data Attribute,dataFormat,Data Format,text,0,Consolidate duplicate,Data Model Designer,keep as a workspace field where filled
+DataAttribute,Data Attribute,primaryKey,Primary Key,boolean,0,Consolidate duplicate,Data Model Designer,keep as a workspace field where filled
+DataAttribute,Data Attribute,nullable,Accepts Empty Values,boolean,0,Consolidate duplicate,Data Model Designer,keep as a workspace field where filled
+DataAttribute,Data Attribute,sampleValues,Sample Values,text,0,Preserve as optional,none,keep as a workspace field where filled
+DataAttribute,Data Attribute,lookupSource,Approved Value List,text,0,Consolidate duplicate,Data Model Designer,keep as a workspace field where filled
+DataAttribute,Data Attribute,hierarchyLevel,Hierarchy Level,number,0,Already supported by GovOrg,"hierarchy, calculated",recalculate
+DataAttribute,Data Attribute,dataOwner,Data Owner,text,0,Already supported by GovOrg,relationship with Organizational Unit (REL-806),"text to a link, by hand"
+DataAttribute,Data Attribute,dataSteward,Data Steward,text,0,Already supported by GovOrg,stakeholder role or relationship,by hand
+DataAttribute,Data Attribute,dataClassification,Data Classification,single_select,0,Already supported by GovOrg,informationClassification,option table to confirm
+DataAttribute,Data Attribute,businessScope,Business Scope,text,0,Already supported by GovOrg,card description,by hand
+DataAttribute,Data Attribute,qualityRules,Quality / Business Rules,text,0,Already supported by GovOrg,qualityRules,same field; value converts (type text to multiline_text)
+DataAttribute,Data Attribute,dataSource,Data Source,text,0,Already supported by GovOrg,relationship Has Authoritative Source of the data entity,by hand
+DataAttribute,Data Attribute,schemaName,Database Schema,text,0,Consolidate duplicate,Data Model Designer,keep as a workspace field where filled
+DataAttribute,Data Attribute,tableName,Database Table,text,0,Consolidate duplicate,Data Model Designer,keep as a workspace field where filled
+DataExchange,Data Exchange,exchangeMethod,Exchange Method,single_select,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+DataExchange,Data Exchange,frequency,Frequency,single_select,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+DataExchange,Data Exchange,externalParty,External Party,text,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+DataExchange,Data Exchange,viaGsb,Via Government Service Bus (GSB),boolean,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+DataExchange,Data Exchange,dataClassificationCarried,Classification Carried,single_select,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+DataObject,Data Object,dataOwner,Data Owner,text,15,Already supported by GovOrg,relationship Organizational Unit Owns Data Entity,"text to a link, by hand"
+DataObject,Data Object,dataDomain,Data Domain,text,0,Already supported by GovOrg,relationship Data Domain Contains Data Entity,"text to a link, by hand"
+DataObject,Data Object,dataType,Data Type,text,0,Requires owner decision,structureClassification or none,look at the values first
+DataObject,Data Object,authoritativeSource,Authoritative Source,boolean,0,Already supported by GovOrg,relationship Has Authoritative Source,"text to a link, by hand"
+DataObject,Data Object,drmCode,Data Reference Code (DRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+DataObject,Data Object,hierarchyLevel,Hierarchy Level,number,15,Already supported by GovOrg,"hierarchy, calculated",recalculate
+DataObject,Data Object,dataSensitivity,Data Sensitivity,single_select,15,Requires owner decision,never copied into informationClassification,keep as a workspace field where filled
+DataObject,Data Object,dataClassification,Data Classification,single_select,0,Already supported by GovOrg,informationClassification,option table to confirm
+DataObject,Data Object,isPersonalData,Contains Personal Data,boolean,15,Integrate from NORA,"new optional field Personal Data (yes, no, not assessed)",copy
+DataObject,Data Object,piiFlag,Contains Personal Data (PII),boolean,0,Consolidate duplicate,the same new field Personal Data,merge; report where the two differ
+DataObject,Data Object,structureClassification,Structure Classification,single_select,0,Already supported by GovOrg,structureClassification,unchanged
+DataObject,Data Object,storageClassification,Storage Classification,single_select,0,Already supported by GovOrg,storageClassification,same field; value converts (options)
+DataObject,Data Object,retentionPeriod,Retention Period,text,0,Integrate from NORA,new optional field,copy
+DataObject,Data Object,internalConsumers,Main Internal Consumers,multiline_text,0,Already supported by GovOrg,relationship Organizational Unit Consumes Data Entity,"text to links, by hand"
+DataObject,Data Object,externalConsumers,Main External Consumers,multiline_text,0,Already supported by GovOrg,relationship with Interface or Service Provider,"text to links, by hand"
+DataObject,Data Object,dataBusinessRules,Data Business Rules,text,0,Already supported by GovOrg,dataBusinessRules,same field; value converts (type text to multiline_text)
+DataObject,Data Object,securityControls,Security Controls,text,0,Already supported by GovOrg,relationships Secures,"text to links, by hand"
+DataVault,Data Vault,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+DataVault,Data Vault,dataStructure,Structure,text,0,Already supported by GovOrg,dataStructure,same field; value converts (type text to multiline_text)
+DataVault,Data Vault,hierarchyLevel,Hierarchy Level,number,0,Already supported by GovOrg,"hierarchy, calculated",recalculate
+Datacenter,Datacenter,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+Datacenter,Datacenter,role,Role,single_select,0,Already supported by GovOrg,dataCenterRole,convert
+Datacenter,Datacenter,environment,Environment,single_select,0,Already supported by GovOrg,environment,same field; value converts (type single_select to multiple_select)
+Datacenter,Datacenter,classificationLevel,Classification Level,text,0,Already supported by GovOrg,tier,option table to confirm
+Datacenter,Datacenter,location,Location,text,0,Already supported by GovOrg,facilityLocation,rename
+Datacenter,Datacenter,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+Datacenter,Datacenter,hierarchyLevel,Hierarchy Level,number,0,Already supported by GovOrg,"hierarchy, calculated",recalculate
+Datacenter,Datacenter,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+Datacenter,Datacenter,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+GovService,Government Service,serviceCode,Service Code,text,0,Already supported by GovOrg,officialCode,rename
+GovService,Government Service,serviceStatus,Service Status,single_select,0,Already supported by GovOrg,serviceStatus,unchanged
+GovService,Government Service,serviceType,Service Type,single_select,0,Already supported by GovOrg,serviceType,unchanged
+GovService,Government Service,serviceClassification,Service Classification,single_select,0,Requires owner decision,serviceType or none,look at the values first
+GovService,Government Service,sharedServiceConsumer,Uses National Shared Services,boolean,0,Preserve as optional,deferred attribute BA-05-A025,keep as a workspace field where filled
+GovService,Government Service,serviceNotes,Notes,multiline_text,0,Preserve as optional,card description,keep as a workspace field where filled
+GovService,Government Service,bxrmCode,Beneficiary Experience Reference Code (BXRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+GovService,Government Service,hierarchyLevel,Hierarchy Level,number,0,Already supported by GovOrg,"hierarchy, calculated",recalculate
+GovService,Government Service,beneficiaryType,Beneficiary Type,multiple_select,0,Already supported by GovOrg,beneficiaryType,same field; value converts (options)
+GovService,Government Service,deliveryChannel,Delivery Channels,multiple_select,0,Already supported by GovOrg,deliveryChannel,same field; value converts (options)
+GovService,Government Service,geoCoverage,Geographic Coverage,text,0,Already supported by GovOrg,geoCoverage,unchanged
+GovService,Government Service,participatingEntities,Participating Entities,text,0,Already supported by GovOrg,relationships with Organizational Unit,"text to links, by hand"
+GovService,Government Service,serviceRequirements,Service Requirements,text,0,Already supported by GovOrg,serviceRequirements,same field; value converts (type text to multiline_text)
+GovService,Government Service,serviceInputs,Service Inputs,text,0,Already supported by GovOrg,serviceInputs,same field; value converts (type text to multiline_text)
+GovService,Government Service,serviceOutputs,Service Outputs,text,0,Already supported by GovOrg,serviceOutputs,same field; value converts (type text to multiline_text)
+GovService,Government Service,executionSteps,Execution Steps,text,0,Already supported by GovOrg,serviceExecutionSteps,rename
+GovService,Government Service,automationLevel,Automation Level,single_select,0,Already supported by GovOrg,automationLevel,same field; value converts (options)
+GovService,Government Service,serviceMaturity,Service Maturity,single_select,0,Already supported by GovOrg,serviceMaturity,unchanged
+GovService,Government Service,feeModel,Fee Model,single_select,0,Preserve as optional,deferred attribute BA-05-A024,keep as a workspace field where filled
+GovService,Government Service,serviceFee,Service Fee,cost,0,Already supported by GovOrg,serviceFees,rename
+GovService,Government Service,slaDays,SLA (days),number,0,Already supported by GovOrg,slaDays,unchanged
+GovService,Government Service,monthlyTransactions,Monthly Transactions,number,0,Already supported by GovOrg,applicationRate,number to text with its period
+InfrastructureManagementTool,Infrastructure Management Tool,function,Function,text,0,Already supported by GovOrg,managementFunction,convert
+InfrastructureManagementTool,Infrastructure Management Tool,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+InfrastructureManagementTool,Infrastructure Management Tool,version,Version,text,0,Already supported by GovOrg,version,unchanged
+InfrastructureManagementTool,Infrastructure Management Tool,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+InfrastructureManagementTool,Infrastructure Management Tool,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+InfrastructureManagementTool,Infrastructure Management Tool,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+InfrastructureManagementTool,Infrastructure Management Tool,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+InfrastructureManagementTool,Infrastructure Management Tool,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+InfrastructureManagementTool,Infrastructure Management Tool,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+InfrastructureService,Infrastructure Service,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+InfrastructureService,Infrastructure Service,function,Function,text,0,Already supported by GovOrg,serviceFunction,convert
+InfrastructureService,Infrastructure Service,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+InfrastructureService,Infrastructure Service,version,Version,text,0,Already supported by GovOrg,version,unchanged
+InfrastructureService,Infrastructure Service,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+InfrastructureService,Infrastructure Service,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+InfrastructureService,Infrastructure Service,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+InfrastructureService,Infrastructure Service,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+InfrastructureService,Infrastructure Service,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+InfrastructureService,Infrastructure Service,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+Initiative,Initiative,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+Initiative,Initiative,initiativeType,Initiative Type,single_select,0,Already supported by GovOrg,initiativeType,unchanged
+Initiative,Initiative,initiativeStatus,Status,single_select,20,Already supported by GovOrg,"projectStatus, and the health of the PPM status report","two meanings, table to confirm"
+Initiative,Initiative,priorityLevel,Priority,single_select,0,Already supported by GovOrg,Project.priority,convert when the card becomes a project
+Initiative,Initiative,businessValue,Business Value,single_select,20,Preserve as optional,none,keep as a workspace field where filled
+Initiative,Initiative,effort,Effort,single_select,20,Preserve as optional,none,keep as a workspace field where filled
+Initiative,Initiative,hierarchyLevel,Hierarchy Level,number,22,Already supported by GovOrg,"hierarchy, calculated",recalculate
+Initiative,Initiative,costBudget,Budget,cost,20,Already supported by GovOrg,costBudget,unchanged
+Initiative,Initiative,costActual,Actual Cost,cost,20,Already supported by GovOrg,cost lines of the project (PPM),"one opening cost line, owner confirms"
+Initiative,Initiative,startDate,Start Date,date,20,Already supported by GovOrg,startDate,unchanged
+Initiative,Initiative,endDate,End Date,date,20,Already supported by GovOrg,completionEndDate,rename
+Initiative,Initiative,projectSponsor,Sponsor,text,0,Already supported by GovOrg,relationship Position Sponsors Project (REL-805),"text to a link, by hand"
+Initiative,Initiative,initiativeOwner,Initiative Owner,text,0,Already supported by GovOrg,relationship Owns,"text to a link, by hand"
+Initiative,Initiative,projectManager,Project Manager,text,0,Already supported by GovOrg,Project.manager,copy
+Initiative,Initiative,executionEntity,Execution Entity,single_select,0,Already supported by GovOrg,relationship Executes,"text to a link, by hand"
+Initiative,Initiative,scopeOfWork,Scope of Work,text,0,Already supported by GovOrg,Project.scopeOfWork,copy
+Initiative,Initiative,projectDeliverables,Deliverables,text,0,Already supported by GovOrg,PPM work breakdown or Project.scopeOfWork,by hand
+Interface,Interface,integrationType,Integration Type,single_select,0,Already supported by GovOrg,integrationType,same field; value converts (type single_select to multiple_select)
+Interface,Interface,integrationScope,Integration Scope,single_select,0,Already supported by GovOrg,connectionScope,convert
+Interface,Interface,linkType,Link Type,single_select,0,Already supported by GovOrg,"connectionPattern, exchangeMode",table to confirm
+Interface,Interface,frequency,Frequency,single_select,33,Already supported by GovOrg,frequency,same field; value converts (options)
+Interface,Interface,interfaceInputs,Interface Inputs,text,0,Already supported by GovOrg,relationship Receives Data Entity,"text to links, by hand"
+Interface,Interface,interfaceOutputs,Interface Outputs,text,0,Already supported by GovOrg,relationship Delivers Data Entity,"text to links, by hand"
+Interface,Interface,protocol,Protocol,text,33,Already supported by GovOrg,integrationType,convert
+Interface,Interface,dataFormat,Data Format,text,33,Already supported by GovOrg,dataFormat,same field; value converts (type text to multiple_select)
+Interface,Interface,authenticationMethod,Authentication Method,text,0,Already supported by GovOrg,authentication,convert
+Interface,Interface,integrationPlatform,Integration Platform,text,0,Already supported by GovOrg,relationship Routed Through,"text to a link, by hand"
+Interface,Interface,viaGsb,Via Government Service Bus (GSB),boolean,0,Already supported by GovOrg,relationship Routed Through the government service bus,link to one Application card for the bus
+Interface,Interface,integrationPointCode,Integration Point Number,text,0,Already supported by GovOrg,officialCode,rename
+KPI,KPI,currentValue,Current Value,number,0,Already supported by GovOrg,actualValue,rename
+KPI,KPI,lastMeasuredDate,Last Measurement Date,date,0,Already supported by GovOrg,lastMeasuredDate,unchanged
+KPI,KPI,targetValue,Target Value,number,11,Already supported by GovOrg,targetValue,unchanged
+KPI,KPI,targetValueDate,Target Value Date,date,0,Already supported by GovOrg,targetValueDate,unchanged
+KPI,KPI,baselineValue,Baseline Value,number,11,Already supported by GovOrg,baselineValue,unchanged
+KPI,KPI,baselineDate,Baseline Date,date,0,Already supported by GovOrg,baselineDate,unchanged
+KPI,KPI,unit,Unit,text,11,Already supported by GovOrg,measurementUnit,rename
+KPI,KPI,direction,Direction,single_select,11,Already supported by GovOrg,polarity,convert
+KPI,KPI,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+KPI,KPI,indicatorLevel,Indicator Level,single_select,0,Already supported by GovOrg,indicatorLevel,unchanged
+KPI,KPI,measurementFrequency,Measurement Frequency,single_select,0,Already supported by GovOrg,measurementFrequency,same field; value converts (options)
+KPI,KPI,calculationFormula,Calculation Formula,text,0,Already supported by GovOrg,calculationFormula,same field; value converts (type text to multiline_text)
+KPI,KPI,dataSource,Data Source,text,0,Already supported by GovOrg,officialSourceReference,rename
+KPI,KPI,metricKey,Executive Metric,single_select,5,Integrate from NORA,new optional field for the link to an executive indicator,copy
+License,License,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+License,License,licenseType,Type,text,0,Already supported by GovOrg,licenseType,same field; value converts (type text to single_select)
+License,License,quantity,Quantity,number,0,Already supported by GovOrg,quantity,unchanged
+License,License,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+License,License,dateOfObtaining,Date of Obtaining,date,0,Already supported by GovOrg,obtainedDate,rename
+License,License,expiryDate,Expiry Date,date,0,Already supported by GovOrg,expiryDate,unchanged
+License,License,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+License,License,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+License,License,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+Mission,Mission,missionStatement,Mission Statement,text,0,Already supported by GovOrg,missionStatement,same field; value converts (type text to multiline_text)
+Mission,Mission,scopeOfMission,Scope of the Mission,text,0,Already supported by GovOrg,missionScope,rename
+ModelTemplate,Model/Template,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+ModelTemplate,Model/Template,modelType,Model / Template Type,single_select,0,Already supported by GovOrg,templateType,convert
+ModelTemplate,Model/Template,modelLink,Link,url,0,Already supported by GovOrg,templateLink,rename
+NetworkCircuit,Network Circuit,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+NetworkCircuit,Network Circuit,role,Role,single_select,0,Already supported by GovOrg,linkRole,convert
+NetworkCircuit,Network Circuit,service,Service,text,0,Already supported by GovOrg,networkServiceType,convert
+NetworkCircuit,Network Circuit,technology,Technology,single_select,0,Already supported by GovOrg,linkTechnology,convert
+NetworkCircuit,Network Circuit,bandwidth,Bandwidth,text,0,Already supported by GovOrg,bandwidthMbps,text to a number
+NetworkCircuit,Network Circuit,location,Location,text,0,Already supported by GovOrg,relationship with Data Center,"text to a link, by hand"
+NetworkCircuit,Network Circuit,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+NetworkCircuit,Network Circuit,subscriptionFees,Subscription Fees,cost,0,Already supported by GovOrg,subscriptionFees,unchanged
+NetworkCircuit,Network Circuit,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+NetworkCircuit,Network Circuit,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+NetworkDevice,Network Device,deviceType,Type,text,0,Already supported by GovOrg,deviceType,same field; value converts (type text to single_select)
+NetworkDevice,Network Device,function,Function,text,0,Already supported by GovOrg,networkFunction,convert
+NetworkDevice,Network Device,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+NetworkDevice,Network Device,model,Model,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+NetworkDevice,Network Device,firmwareVersion,Firmware Version,text,0,Already supported by GovOrg,firmwareVersion,unchanged
+NetworkDevice,Network Device,location,Location,text,0,Already supported by GovOrg,relationship Data Center Hosts,"text to a link, by hand"
+NetworkDevice,Network Device,networkSegment,Network Segment,single_select,0,Already supported by GovOrg,networkSegment,same field; value converts (type single_select to multiple_select)
+NetworkDevice,Network Device,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+NetworkDevice,Network Device,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+NetworkDevice,Network Device,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+NetworkDevice,Network Device,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+NetworkDevice,Network Device,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+NetworkDevice,Network Device,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+Objective,Objective,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+Objective,Objective,objectiveType,Objective Type,single_select,9,Already supported by GovOrg,objectiveType,same field; value converts (options)
+Objective,Objective,targetDate,Target Date,date,9,Already supported by GovOrg,targetAchievementDate,rename
+Objective,Objective,progress,Progress (%),number,9,Consolidate duplicate,calculated from KPI values,keep as a workspace field where filled
+Objective,Objective,kpi,Key Result / KPI,text,0,Already supported by GovOrg,relationship Measured By,"text to a link, by hand"
+Objective,Objective,nationalAlignment,National Strategy Alignment,text,0,Requires owner decision,"relationship with Mandate, or officialSourceReference",look at the values first
+OrganizationalUnit,Organizational Unit,unitType,Type,single_select,0,Already supported by GovOrg,unitType,same field; value converts (options)
+OrganizationalUnit,Organizational Unit,organizationalDependency,Organizational Dependency,text,0,Already supported by GovOrg,hierarchy,by hand
+OrganizationalUnit,Organizational Unit,mandates,Mandates,text,0,Already supported by GovOrg,relationship Has Mandate,"text to links, by hand"
+OrganizationalUnit,Organizational Unit,geographicLocation,Geographic Location,text,0,Already supported by GovOrg,geographicLocation,unchanged
+OrganizationalUnit,Organizational Unit,hierarchyLevel,Hierarchy Level,number,7,Already supported by GovOrg,"hierarchy, calculated",recalculate
+PeripheralDevice,Peripheral Device,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+PeripheralDevice,Peripheral Device,function,Function,text,0,Already supported by GovOrg,peripheralFunction,convert
+PeripheralDevice,Peripheral Device,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+PeripheralDevice,Peripheral Device,model,Model,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+PeripheralDevice,Peripheral Device,operatingSystemOrFirmware,Operating System or Firmware,text,0,Already supported by GovOrg,operatingSystemFirmware,rename
+PeripheralDevice,Peripheral Device,location,Location,text,0,Already supported by GovOrg,relationship Data Center Hosts,"text to a link, by hand"
+PeripheralDevice,Peripheral Device,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+PeripheralDevice,Peripheral Device,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+PeripheralDevice,Peripheral Device,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+PeripheralDevice,Peripheral Device,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+PeripheralDevice,Peripheral Device,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+PeripheralDevice,Peripheral Device,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+Persona,Persona,personaCode,Code,text,0,Already supported by GovOrg,officialCode,rename
+Persona,Persona,demographics,Demographics,text,5,Already supported by GovOrg,demographicInformation,rename
+Persona,Persona,goals,Primary Goals,text,5,Already supported by GovOrg,personaObjectives,rename
+Persona,Persona,painPoints,Pain Points,text,5,Preserve as optional,Step.associatedGaps,keep as a workspace field where filled
+Persona,Persona,preferredChannels,Preferred Channels,text,5,Preserve as optional,Step.communicationChannel,keep as a workspace field where filled
+Phase,Phase,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+PhysicalHost,Physical Host,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+PhysicalHost,Physical Host,model,Model,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+PhysicalHost,Physical Host,technology,Technology,text,0,Already supported by GovOrg,hostTechnology,convert
+PhysicalHost,Physical Host,hypervisorType,Hypervisor Type,text,0,Already supported by GovOrg,hypervisorType,same field; value converts (type text to single_select)
+PhysicalHost,Physical Host,hypervisorVersion,Hypervisor Version,text,0,Already supported by GovOrg,hypervisorVersion,unchanged
+PhysicalHost,Physical Host,clusterId,Cluster ID,text,0,Already supported by GovOrg,Infrastructure Cluster card,"text to a link, by hand"
+PhysicalHost,Physical Host,rack,Rack,text,0,Already supported by GovOrg,rackCabinetID,rename
+PhysicalHost,Physical Host,networkSegment,Network Segment,single_select,0,Already supported by GovOrg,networkSegment,same field; value converts (type single_select to multiple_select)
+PhysicalHost,Physical Host,centralProcessingUnit,Central Processing Unit,text,0,Already supported by GovOrg,cpuSpecification,rename
+PhysicalHost,Physical Host,physicalCpuCores,Total Physical CPU Cores,number,0,Already supported by GovOrg,physicalCPUCores,rename
+PhysicalHost,Physical Host,physicalRam,Physical RAM (GB),number,0,Already supported by GovOrg,physicalRam,unchanged
+PhysicalHost,Physical Host,localStorageCapacity,Local Storage Capacity (GB),number,0,Already supported by GovOrg,localStorageGB,text to a number
+PhysicalHost,Physical Host,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+PhysicalHost,Physical Host,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+PhysicalHost,Physical Host,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+PhysicalHost,Physical Host,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+PhysicalHost,Physical Host,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+PhysicalHost,Physical Host,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+Pillar,Pillar,pillarCode,Code,text,0,Already supported by GovOrg,officialCode,rename
+Pillar,Pillar,pillarOrder,Display Order,number,0,Retire after approval,none,keep as a workspace field where filled
+Pillar,Pillar,hierarchyLevel,Hierarchy Level,number,0,Already supported by GovOrg,"hierarchy, calculated",recalculate
+Policy,Policy,policyCode,Code,text,0,Already supported by GovOrg,officialCode,rename
+Policy,Policy,policyType,Policy Type,single_select,0,Already supported by GovOrg,policyType,unchanged
+Policy,Policy,policyStatus,Status,single_select,0,Already supported by GovOrg,policyStatus,unchanged
+Policy,Policy,activationDate,Effective Date,date,0,Already supported by GovOrg,policyActivationDate,rename
+Policy,Policy,policyOwner,Owner,text,0,Already supported by GovOrg,relationship Owns,"text to a link, by hand"
+Policy,Policy,policyScope,Policy Scope,text,0,Already supported by GovOrg,policyScope,same field; value converts (type text to multiline_text)
+Policy,Policy,policyClauses,Policy Clauses,text,0,Preserve as optional,deferred attribute BA-06-A010,keep as a workspace field where filled
+Policy,Policy,policyLink,Policy Link,url,0,Already supported by GovOrg,policyLink,unchanged
+Position,Position,jobGrade,Job Grade,text,0,Already supported by GovOrg,grade,rename
+Position,Position,positionTasks,Tasks,text,0,Already supported by GovOrg,positionMandates,rename
+Position,Position,positionQualifications,Qualifications,text,0,Already supported by GovOrg,positionQualifications,same field; value converts (type text to multiline_text)
+ProcessesGroup,Processes Group,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+ProcessesGroup,Processes Group,groupType,Type,single_select,0,Already supported by GovOrg,groupType,unchanged
+Product,Product,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+Product,Product,productType,Product Type,single_select,0,Already supported by GovOrg,productType,unchanged
+Product,Product,productOwner,Product Owner,text,0,Already supported by GovOrg,relationship Owns,"text to a link, by hand"
+Product,Product,beneficiary,Beneficiary,text,0,Already supported by GovOrg,relationship Provided To,"text to a link, by hand"
+Project,Project,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+Project,Project,status,Status of the Project,single_select,0,Already supported by GovOrg,projectStatus,convert
+Project,Project,priority,Priority,single_select,0,Already supported by GovOrg,priority,unchanged
+Project,Project,scopeOfWork,Project Scope of Work,text,0,Already supported by GovOrg,scopeOfWork,same field; value converts (type text to multiline_text)
+Project,Project,deliverables,Project Deliverables,text,0,Already supported by GovOrg,PPM work breakdown or scopeOfWork,by hand
+Project,Project,startDate,Start Date,date,0,Already supported by GovOrg,startDate,unchanged
+Project,Project,completionDate,Completion Date,date,0,Already supported by GovOrg,completionEndDate,rename
+Project,Project,budget,Budget,cost,0,Already supported by GovOrg,budget,unchanged
+Project,Project,currency,Currency,single_select,0,Already supported by GovOrg,currency of the platform,"drop when equal, report otherwise"
+Project,Project,sponsor,Project Sponsor,text,0,Already supported by GovOrg,relationship Position Sponsors Project (REL-805),"text to a link, by hand"
+Project,Project,owner,Project Owner,text,0,Already supported by GovOrg,relationship Owns,"text to a link, by hand"
+Project,Project,manager,Project Manager,text,0,Already supported by GovOrg,manager,unchanged
+Project,Project,executionEntity,Entity in Charge of Execution,single_select,0,Already supported by GovOrg,relationship Executes,"text to a link, by hand"
+Role,Role,roleType,Role Type,single_select,0,Already supported by GovOrg,roleType,unchanged
+SecurityControl,Security Control,controlDomain,Control Domain,single_select,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+SecurityControl,Security Control,implementationStatus,Implementation Status,single_select,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+SecurityControl,Security Control,controlFramework,Framework Reference,text,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+SecurityControl,Security Control,srmCode,Security Reference Code (SRM),text,0,Requires owner decision,"card type is not in GovOrg, see type-matrix.csv",follows the card type
+SecurityHardware,Security Hardware,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+SecurityHardware,Security Hardware,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+SecurityHardware,Security Hardware,model,Model,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+SecurityHardware,Security Hardware,firmwareVersion,Firmware Version,text,0,Already supported by GovOrg,firmwareVersion,unchanged
+SecurityHardware,Security Hardware,function,Function,text,0,Already supported by GovOrg,securityFunction,convert
+SecurityHardware,Security Hardware,networkSegment,Network Segment,single_select,0,Already supported by GovOrg,networkSegment,same field; value converts (type single_select to multiple_select)
+SecurityHardware,Security Hardware,srmCode,Security Reference Code (SRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+SecurityHardware,Security Hardware,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+SecurityHardware,Security Hardware,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+SecurityHardware,Security Hardware,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+SecurityHardware,Security Hardware,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+SecurityHardware,Security Hardware,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+SecurityService,Security Service,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+SecurityService,Security Service,function,Function,text,0,Already supported by GovOrg,securityServiceFunction,convert
+SecurityService,Security Service,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+SecurityService,Security Service,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,contractStatus,convert
+SecurityService,Security Service,srmCode,Security Reference Code (SRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+SecurityService,Security Service,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+SecurityService,Security Service,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+SecuritySoftware,Security Software,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+SecuritySoftware,Security Software,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+SecuritySoftware,Security Software,version,Version,text,0,Already supported by GovOrg,version,unchanged
+SecuritySoftware,Security Software,function,Function,text,0,Already supported by GovOrg,securityFunction,convert
+SecuritySoftware,Security Software,srmCode,Security Reference Code (SRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+SecuritySoftware,Security Software,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+SecuritySoftware,Security Software,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+SecuritySoftware,Security Software,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+SecuritySoftware,Security Software,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+SecuritySoftware,Security Software,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+Server,Server,role,Role,text,0,Already supported by GovOrg,serverRole,convert
+Server,Server,environment,Environment,single_select,0,Already supported by GovOrg,environment,same field; value converts (type single_select to multiple_select)
+Server,Server,serverStatus,Operating Status,single_select,0,Already supported by GovOrg,lastKnownOperatingStatus,convert
+Server,Server,operatingSystemType,Operating System Type,text,0,Already supported by GovOrg,operatingSystemType,same field; value converts (type text to single_select)
+Server,Server,operatingSystemVersion,Operating System Version,text,0,Already supported by GovOrg,operatingSystemVersion,unchanged
+Server,Server,clusterId,Cluster ID,text,0,Already supported by GovOrg,Infrastructure Cluster card,"text to a link, by hand"
+Server,Server,networkSegment,Network Segment,single_select,0,Already supported by GovOrg,networkSegment,same field; value converts (type single_select to multiple_select)
+Server,Server,centralProcessingUnits,Central Processing Units,number,0,Already supported by GovOrg,cpuCount,text to a number
+Server,Server,ram,Random Access Memory (GB),number,0,Already supported by GovOrg,ramGB,text to a number
+Server,Server,disk,Disk Capacity (GB),number,0,Already supported by GovOrg,disk,unchanged
+Server,Server,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+Server,Server,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+Server,Server,supportEndDate,Support End Date,date,0,Already supported by GovOrg,support facts of the Technology Product,by hand
+Server,Server,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,support facts of the Technology Product,by hand
+Server,Server,inBackupPolicy,In Backup Policy,boolean,0,Already supported by GovOrg,backup,convert
+Server,Server,inDrPolicy,In Disaster Recovery Policy,boolean,0,Already supported by GovOrg,disasterRecovery,convert
+Server,Server,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+Server,Server,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+ServiceProvider,Service Provider,contractualRelationship,Type of Contractual Relationship,single_select,0,Already supported by GovOrg,attributes of the contract relationship (GD-10),by hand
+ServiceProvider,Service Provider,servicesProvided,Services Provided,text,0,Already supported by GovOrg,"relationships Provides, Develops, Maintains","text to links, by hand"
+ServiceProvider,Service Provider,providerStatus,Service Provider Status,single_select,0,Already supported by GovOrg,lifecycle of the card,by hand
+ServiceProvider,Service Provider,complianceCertifications,Compliance and Certifications,text,0,Already supported by GovOrg,complianceCertifications,same field; value converts (type text to multiline_text)
+ServiceProvider,Service Provider,fieldOfActivity,Field of Activity,text,0,Already supported by GovOrg,fieldOfActivity,same field; value converts (type text to multiple_select)
+ServiceProvider,Service Provider,relationshipStatus,Relationship Status,text,0,Already supported by GovOrg,attributes of the contract relationship (GD-10),by hand
+ServiceProvider,Service Provider,geographicLocation,Geographic Location,text,0,Already supported by GovOrg,geographicLocation,unchanged
+Step,Step,code,Official Code,text,0,Already supported by GovOrg,officialCode,rename
+Step,Step,communicationChannel,Communication Channel,single_select,0,Already supported by GovOrg,communicationChannel,same field; value converts (type single_select to multiple_select)
+Step,Step,associatedGaps,Associated Gaps,text,0,Already supported by GovOrg,associatedGaps,same field; value converts (type text to multiline_text)
+Step,Step,opportunitiesForImprovement,Opportunities for Improvement,text,0,Already supported by GovOrg,improvementOpportunities,rename
+Step,Step,expectedImpact,Expected Impact,text,0,Already supported by GovOrg,expectedImpact,same field; value converts (type text to multiline_text)
+Step,Step,priority,Priority,text,0,Already supported by GovOrg,priority,same field; value converts (type text to single_select)
+Step,Step,implementationFeasibility,Implementation Feasibility,text,0,Preserve as optional,none,keep as a workspace field where filled
+Storage,Storage,manufacturer,Manufacturer,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+Storage,Storage,model,Model,text,0,Already supported by GovOrg,relationship with Technology Product (GD-11),"text to a link, by hand"
+Storage,Storage,firmwareVersion,Firmware Version,text,0,Already supported by GovOrg,firmwareVersion,unchanged
+Storage,Storage,networkSegment,Network Segment,single_select,0,Already supported by GovOrg,networkSegment,same field; value converts (type single_select to multiple_select)
+Storage,Storage,storageCapacity,Storage Capacity (GB),number,0,Already supported by GovOrg,usableCapacityGB or allocatedCapacityGB,"text to a number, owner says which"
+Storage,Storage,trmCode,Technology Reference Code (TRM),text,0,Consolidate duplicate,reference model mapping,to a mapping when the code is in a published model; otherwise keep as a workspace field
+Storage,Storage,typeOfOperation,Type of Operation,single_select,0,Already supported by GovOrg,typeOfOperation,same field; value converts (options)
+Storage,Storage,supportEndDate,Support End Date,date,0,Already supported by GovOrg,supportEndDate,unchanged
+Storage,Storage,supportContractStatus,Support Contract Status,single_select,0,Already supported by GovOrg,supportContractStatus,unchanged
+Storage,Storage,capitalCost,Capital Cost,cost,0,Already supported by GovOrg,capitalCost,unchanged
+Storage,Storage,operatingCost,Operating Cost,cost,0,Already supported by GovOrg,annualOperatingCost with costBasis,rename; basis stays open
+Vision,Vision,visionStatement,Vision Statement,text,0,Already supported by GovOrg,visionStatement,same field; value converts (type text to multiline_text)
+Vision,Vision,scopeOfVision,Scope of the Vision,text,0,Already supported by GovOrg,visionScope,rename

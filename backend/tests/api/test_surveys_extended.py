@@ -549,6 +549,39 @@ class TestGetResponseForm:
         assert field["help"] == "Score 1 (worst) to 5 (best)."
         assert field["helpTranslations"] == {"de": "Bewerten Sie 1 bis 5."}
 
+    async def test_a_section_renamed_since_the_send_reads_as_renamed(self, client, db, survey_env):
+        """The snapshot holds the section's name; its translations are found by it."""
+        from sqlalchemy.orm.attributes import flag_modified
+
+        from app.models.card_type import CardType
+
+        ct = (await db.execute(select(CardType).where(CardType.key == "Application"))).scalar_one()
+        current = ct.fields_schema[0]["section"]
+        key = "riskLevel"
+        ct.fields_schema[0]["translations"] = {"ar": "الاسم الجديد"}
+        flag_modified(ct, "fields_schema")
+        await db.flush()
+        base = {"label": "F", "type": "text", "action": "maintain"}
+        fields = [
+            {**base, "key": key, "section": "Earlier name"},
+            {**base, "key": "gone", "section": "Dropped section"},
+        ]
+        survey = await _create_draft_survey(client, survey_env["admin"], fields=fields)
+        sent = await client.post(
+            f"/api/v1/surveys/{survey['id']}/send", headers=auth_headers(survey_env["admin"])
+        )
+        assert sent.status_code == 200
+        resp = await client.get(
+            f"/api/v1/surveys/{survey['id']}/respond/{survey_env['card'].id}",
+            headers=auth_headers(survey_env["member"]),
+        )
+        assert resp.status_code == 200
+        shown = {f["key"]: f for f in resp.json()["fields"]}
+        assert shown[key]["section"] == current
+        assert shown[key]["section_translations"] == {"ar": "الاسم الجديد"}
+        # A field the type no longer has keeps what the survey recorded.
+        assert shown["gone"]["section"] == "Dropped section"
+
     async def test_get_response_form_not_found_for_wrong_user(self, client, db, survey_env):
         """A user who is not targeted cannot access the response form."""
         admin = survey_env["admin"]

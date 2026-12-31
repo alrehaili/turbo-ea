@@ -30,7 +30,7 @@ from app.models.turbolens import (
     TurboLensComplianceFinding,
 )
 from app.services import notification_service, semantics
-from app.services.criticality import CRITICALITY_FIELD, is_critical
+from app.services.criticality import CRITICAL_TIERS, criticality_tier, criticality_value
 from app.services.turbolens_ai import (
     call_ai,
     get_ai_config,
@@ -133,7 +133,11 @@ def _extract_lifecycle_phase(raw: Any) -> str | None:
 async def load_scan_targets(db: AsyncSession, include_itc: bool = True) -> list[ScanCard]:
     # "ITComponent" here means the technology layer generally — under the NORA
     # profile that is the split NORA-native tech types, so scan them all.
-    types = ["Application", *(semantics.type_keys("infrastructure") if include_itc else ())]
+    types = [
+        "Application",
+        *(semantics.type_keys("infrastructure") if include_itc else ()),
+        *semantics.type_keys("ai"),
+    ]
     result = await db.execute(select(Card).where(Card.type.in_(types), Card.status != "ARCHIVED"))
     out: list[ScanCard] = []
     for card in result.scalars().all():
@@ -151,7 +155,7 @@ async def load_scan_targets(db: AsyncSession, include_itc: bool = True) -> list[
                 vendor=vendor,
                 product=product,
                 version=version,
-                business_criticality=attrs.get("businessCriticality"),
+                business_criticality=criticality_value(attrs),
                 lifecycle_phase=_extract_lifecycle_phase(card.lifecycle),
                 attributes=attrs,
             )
@@ -162,6 +166,29 @@ async def load_scan_targets(db: AsyncSession, include_itc: bool = True) -> list[
 # ---------------------------------------------------------------------------
 # EU AI Act — semantic AI detection
 # ---------------------------------------------------------------------------
+
+
+def _user_says_no_ai(c: ScanCard) -> bool:
+    return isinstance(c.attributes, dict) and c.attributes.get("hasAiFeatures") is False
+
+
+def ai_building_blocks(cards: list[ScanCard]) -> dict[str, dict[str, Any]]:
+    """The cards whose type is AI by definition (GovOrg), as detector entries.
+
+    Needs no model and no detector pass, so every regulation sees them. A
+    person's recorded "no" still wins, as for every other card.
+    """
+    types = semantics.type_keys("ai")
+    return {
+        c.id: {
+            "role": "unspecified",
+            "confidence": 1.0,
+            "subtype_match": True,
+            "signal": "recorded as an AI building block",
+        }
+        for c in cards
+        if c.type in types and not _user_says_no_ai(c)
+    }
 
 
 async def detect_ai_bearing_cards(
@@ -187,19 +214,17 @@ async def detect_ai_bearing_cards(
     #             overrides everything; otherwise the verdict UI is
     #             pointless and we'd just toggle it back on every scan.
     #   - missing → unknown; let subtype + LLM decide as before.
-    def _user_says_no_ai(c: ScanCard) -> bool:
-        return isinstance(c.attributes, dict) and c.attributes.get("hasAiFeatures") is False
-
     def _user_says_yes_ai(c: ScanCard) -> bool:
         return isinstance(c.attributes, dict) and c.attributes.get("hasAiFeatures") is True
 
     # Start with cards that are AI by subtype — in scope by default,
     # unless the user has explicitly overruled with a "no".
+    by_type = ai_building_blocks(cards)
     scoped: dict[str, dict[str, Any]] = {
         c.id: {"role": "provider", "confidence": 1.0, "subtype_match": True}
         for c in cards
         if c.subtype in AI_SUBTYPES and not _user_says_no_ai(c)
-    }
+    } | by_type
     # Pre-include cards the user has explicitly confirmed as AI-bearing.
     # The LLM pass is non-deterministic and may miss subtle / embedded
     # cases on a re-scan; this keeps user verdicts sticky.
@@ -220,7 +245,8 @@ async def detect_ai_bearing_cards(
     # Don't ask the LLM about cards the user has explicitly flagged as
     # NOT AI-bearing — their answer is fixed regardless of what the
     # model would say. Saves tokens and prevents the UI from flapping.
-    candidates = [c for c in cards if not _user_says_no_ai(c)]
+    # The same goes for a card whose type already says it is AI.
+    candidates = [c for c in cards if c.id not in by_type and not _user_says_no_ai(c)]
     total_batches = max(
         1, (len(candidates) + AI_DETECTION_BATCH_SIZE - 1) // AI_DETECTION_BATCH_SIZE
     )
@@ -386,7 +412,7 @@ def _landscape_summary(cards: list[ScanCard]) -> dict[str, Any]:
             subtype_counts[c.subtype] = subtype_counts.get(c.subtype, 0) + 1
         if c.vendor:
             top_vendors[c.vendor] = top_vendors.get(c.vendor, 0) + 1
-        if is_critical({CRITICALITY_FIELD: c.business_criticality}) and len(high_crit) < 20:
+        if criticality_tier(c.business_criticality) in CRITICAL_TIERS and len(high_crit) < 20:
             high_crit.append(c.name)
     vendors_sorted = sorted(top_vendors.items(), key=lambda kv: kv[1], reverse=True)
     return {
@@ -797,7 +823,7 @@ async def run_compliance_scan(
     await progress_cb("loading_cards", 0, 0, "")
     cards = await load_scan_targets(db, include_itc=True)
 
-    ai_scope: dict[str, dict[str, Any]] = {}
+    ai_scope = ai_building_blocks(cards)
     if EU_AI_ACT_KEY in reg_keys:
         ai_scope = await detect_ai_bearing_cards(db, cards, progress_cb=progress_cb)
 

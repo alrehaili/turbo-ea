@@ -632,20 +632,72 @@ An import skips a refused link, reports the reason and continues with the rest. 
 
 **Import.** A GovOrg workspace accepts a [workspace bundle](workspace-transfer.md) only from another GovOrg workspace on the same version. A platform migration cannot be applied, because it brings its own card types. Cards and relationships can be edited in Excel with the [GovOrg workbook](../guide/inventory.md#govorg-workbook).
 
+### Activating and deactivating building blocks { #building-block-activation }
+
+All 55 building blocks are active at first. If your organization does not use one, turn off its switch under **Administration > Metamodel > Card Types** and confirm.
+
+An inactive building block leaves the menus, the **Create** form, the inventory filters, the relationship lists, surveys, portals and data collection templates. A report about nothing but inactive building blocks leaves the menu too. Nobody can create a card of it, not even through an import, an integration or the API.
+
+A building block must stay active while:
+
+- it has cards, archived ones included;
+- an active building block needs a relationship to it;
+- a module, an active extension, an open survey, a published portal, an open data collection or a ServiceNow mapping works with it.
+
+The dialog then lists the reasons, so you know what to change first.
+
+To bring a building block back, turn its switch on again. Its fields, sections, colours and relationships are as you left them. The choice is kept after a restart and a metamodel update.
+
+**Requirements still count.** Deactivating a building block does not make a framework requirement *not applicable*. The [DGA Evidence Pack](../guide/reports.md) still counts all 734 requirements and marks the inactive building blocks. Record a requirement that does not apply in the evidence pack itself.
+
 ### Release 1.8.0: clearer card sections
 
 Release 1.8.0 groups the fields of every building block by subject and replaces the sections *Additional Details*, *Sources and References* and *Key Dates*. Fields only move, and 24 of them get a clearer help text. No field, option, relationship, card or value changes. An application also opens with its assessment, and a government service with its fees and service level.
 
 A new installation starts with it. An existing workspace shows it under **Admin > Metamodel**: review the changes, then apply. Apply it before you edit a card type, because the editor compares a type with the release this version ships. Your own fields stay in their own sections, and a section you hid or opened keeps that setting under its new position.
 
+### Release 1.9.0: clearer section names
+
+Release 1.9.0 renames five sections, so the name says what the section holds. Nothing else changes: no field, value, score, relationship or card.
+
+| Building block | Before | Now |
+|---|---|---|
+| Application | Assessment | Portfolio Assessment |
+| Application | Lifecycle & Support | Lifecycle, Support & Licensing |
+| Business Capability | Assessment | Maturity Assessment |
+| Technology Product | Assessment | Product Assessment |
+| Technical Integration Interface | Technical Information | Connection & Exchange |
+
+The preview names each section before and after. A renamed section stays hidden, open or in its place as you set it, and keeps the fields you added to it. Sections you added keep their names. If you already have a section with one of the new names, its fields join the renamed section.
+
+### Release 1.10.0: recovery, users, personal data and executive indicators
+
+This version adds seven optional fields. They are never required and have no weight, so no completeness score changes. While a field is empty, the card folds it away.
+
+| Building block | Field | What you can enter |
+|----------------|-------|--------------------|
+| Application | Recovery Time Objective (RTO) | Hours, 0 or more |
+| Application | Recovery Point Objective (RPO) | Hours, 0 or more |
+| Application | Recovery Tier | Tier 1 (recover first) to Tier 4 (recover last), or *Not Assessed* |
+| Application | Number of Users | A whole number, 0 or more |
+| Data Entity | Personal Data | *Yes*, *No* or *Not Assessed* |
+| Data Entity | Retention Period | Years, 0 or more |
+| KPI | Executive Indicator | One of the figures the executive dashboard calculates |
+
+0 is a recorded value. Leave a field empty when nobody knows the answer. Personal data is separate from the information classification: public data can also contain personal data.
+
+If you already added a field with the same key, the update takes it over with its values when both have the same type and options. Otherwise the panel names the field and waits until you remove or replace it.
+
 ## Updates of the NORA metamodel
 
-A workspace that still uses the older NORA metamodel gets two updates under **Admin > Metamodel**, each with a **Review** button. Nothing changes until an administrator applies one, and an applied update disappears.
+A workspace that still uses the older NORA metamodel gets three updates under **Admin > Metamodel**, each with a **Review** button. Nothing changes until an administrator applies one, and an applied update disappears.
 
 - **Clearer card sections** moves the fields out of *NORA Alignment* to the subject they belong to, and corrects some labels. No card, value or score changes. A label you changed and a field you added stay as they are; the preview names your fields. The older *PII* flag is hidden because it repeats *Contains Personal Data*, unless a card holds a value only there. You can show it again in the field editor.
 - **Fairer completeness of infrastructure cards** gives the fields of 12 infrastructure types equal weight. Before, a weight was the position of the field in the list, so a cost counted twenty times as much as the first field. The preview shows the average score before and after, and how many cards go up or down. Scores change at once, which can matter where approval needs a minimum score.
 
-Take a [backup](operations.md) before you apply either one.
+- **Clearer section names** is offered once *Clearer card sections* is applied. It renames *Assessment* to *Portfolio Assessment* and *Cost & Ownership* to *Costs, Usage & Supplier* on an application, and *Technical Information* to *Connection & Exchange* on an interface. The recovery targets of an application move to a section of their own, *Resilience & Recovery*, and the license details get a correct Arabic name. A section whose English or Arabic name you changed keeps it, and the preview lists it. Display settings and fields you added stay with their section. A name in a language you added yourself has to be translated again.
+
+Take a [backup](operations.md) before you apply any of them.
 
 ## Lifecycle phases
 
@@ -663,5 +715,5 @@ For each card type, the **Layout** section in the type drawer controls how the c
 - **Visibility** — Hide sections that are not relevant for a type. The **End of Life** section is the exception to "shown unless hidden": it is shown by default on Applications and IT Components only, and hidden on every other type, custom ones included, until you turn it on. Its switch also decides whether the type takes part in End of Life reporting — see [End of Life on other card types](eol.md#end-of-life-on-other-card-types)
 - **Default expansion** — Choose whether each section starts expanded or collapsed
 - **Hidden from filters** — On a custom section, and on the Description section once it holds fields of its own, this switch keeps the section's fields out of the filter blocks of the reports, the PPM board and the web portal filter dialog. They are not shown by default, but anyone can still add them with **Add filter** (see [Filtering a report's cards](../guide/reports.md#add-filter)). Use it for sections with many fields that are rarely filtered on, such as those an extension contributes. It changes which filter rows are shown, nothing else: the fields can still colour and group a report
-- **Column layout** — Set 1 or 2 columns per custom section
+- **Column layout** — Set 1 or 2 columns per custom section. On the government metamodel this and **Hidden from filters** can be set on the approved sections too; the settings survive an update of the metamodel
 - **Move fields between sections** — Use a field's **move** action (next to its edit and delete buttons) to relocate it to another section, keeping its configuration

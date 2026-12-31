@@ -24,6 +24,7 @@ export type FieldRole =
   | "deliveryEnd"
   | "deliveryStatus"
   | "annualCost"
+  | "criticality"
   | "kpiActual"
   | "kpiUnit"
   | "kpiDirection"
@@ -50,6 +51,7 @@ const FIELDS: Record<FieldRole, readonly [string, string]> = {
   deliveryEnd: ["endDate", "completionEndDate"],
   deliveryStatus: ["initiativeStatus", "projectStatus"],
   annualCost: ["costTotalAnnual", "annualOperatingCost"],
+  criticality: ["businessCriticality", "criticality"],
   kpiActual: ["currentValue", "actualValue"],
   kpiUnit: ["unit", "measurementUnit"],
   kpiDirection: ["direction", "polarity"],

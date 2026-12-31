@@ -263,10 +263,18 @@ The **Transformation Roadmap** plots each card of one type as a bar across its l
 - **Analysis date.** Only relations in effect on that date are followed: a relation that starts later or has reached its End of Life is skipped and counted in the notice. Leave the date empty for today; pick a future date to see a planned landscape, a past one to see how it was.
 - **Change type.** Retire, Replace and Modify label your analysis. They do not change which cards are listed. In *Connected context* mode every relation is followed; *Dependency impact* mode (below) follows relations by how their type carries a change.
 - **Paths.** Each row shows the path from the chosen card, so you can see why a card is listed.
-- **Criticality.** The **Mission- or business-critical** tile counts listed cards whose Business Criticality is Mission Critical or Business Critical. A card with a criticality option the report cannot classify (an option an administrator added) is not counted as critical, and a note says how many there are.
+- **Criticality.** The **Mission- or business-critical** tile counts listed cards whose Business Criticality is Mission Critical or Business Critical, or, on the government metamodel, whose Criticality is Critical or High. A card with a criticality option the report cannot classify (an option an administrator added) is not counted as critical, and a note says how many there are.
 - **What is left out.** Cards you may not read are never listed, and no path goes through them. Cards of hidden card types are not listed either; the notice says how many are connected. Linked risks are shown only to readers who may view risks; others see the tile marked *Not shown*.
 
 **Dependency impact mode.** Switch **Analysis mode** from *Connected context* to *Dependency impact* to follow only the relations whose type carries a change, in the direction it carries it. An administrator sets this per relation type (**Impact propagation** in the metamodel). Context-only relations — ownership, strategic alignment, categorisation — and relations of a type nobody has assessed are not followed; the notice counts both. For **Replace**, the notice says the successor is not assessed: what continues to work is not analysed.
+
+## Resilience & Critical Services {: #resilience }
+
+**Reports → Resilience** starts from the critical applications and follows what they depend on.
+
+- **Critical services** on the government metamodel are applications whose **Criticality** is *Critical* or *High*. *Not assessed* is not counted.
+- **Single points of failure** are cards that two or more critical services depend on, such as a shared server, product or supplier. On the government metamodel only relationships that carry a change are followed: an owning unit or a goal is not a point of failure.
+- **RTO/RPO gaps** list critical services without a recovery target; **Create risk** adds one to the risk register, with an impact that follows the criticality. On the government metamodel you record the targets in hours in the *Resilience & Recovery* section of the application. A target of 0 hours counts as recorded. The risk repeats what is on the card and proposes no target. If applications have no field for these targets, the page says that they are not available instead of missing.
 
 ## Cost Report
 
@@ -527,11 +535,11 @@ These reports are available when the workspace uses the GovOrg metamodel. The TI
 | **Architecture Changes & Roadmap** | What projects change, by quarter, and what is still without a project or a date. The totals by architecture domain add up to all changes. **No target recorded** means that nothing is planned there, not that there is no gap |
 | **Technology Lifecycle Exposure** | Which products in use are past or near the end of support, by deployment and environment. Opens from **End of Life**, **Technology Product List** and **Technology by Category** |
 | **Cloud Reuse & Demand** | Who uses each cloud environment, what projects plan, and what is still open. It does not approve capacity or funding. Opens from **Cloud Adoption** |
-| **Data Ownership & Sources** | Owner, producers, users, custodian and authoritative source of each data object, with conflicts and gaps |
+| **Data Ownership & Sources** | Owner, producers, users, custodian and authoritative source of each data object, with conflicts and gaps. Personal data and retention are shown as recorded and never follow from the classification |
 | **Data Model Trace** | Which concepts are traced to an approved logical and physical model bound to the catalog |
 | **Integration Landscape** | Every interface with its producer, consumers, data and external reach. Opens from **Interoperability** |
 | **Inventory Readiness** | What the approved rules still ask of cards that are no longer drafts, by card, owner and type |
-| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it, its owner and its evidence. A mapped requirement is not a met one. Filter by result to see what is missing or covered by an approved exception. Exports to Word and Excel |
+| **DGA Evidence Pack** | Each DGA source requirement, the approved card that answers it, its owner and its evidence. All 734 requirements count, also those of [inactive building blocks](../admin/metamodel.md#building-block-activation). A mapped requirement is not a met one. Filter by result to see what is missing or covered by an approved exception. Exports to Word and Excel |
 | **EA Value** | Architecture reviews, decisions carried out, KPI results and benefits, compared with the previous period. The **mandatory review** puts every project in exactly one state. A project counts as a **confirmed bypass** only when its own status says that it started without a review or despite a rejection. A review that is still open, or a planned date alone, never counts as one. A project that started before the governance effective date is shown apart and never counts as one. **Approval today** says whether an approval is still in force; replacing it later does not change what happened at the gate. The conditions of approvals in force show how many of those due are closed; waived ones are counted apart. A condition known only as text is shown as written, without a claim that it was met |
 | **Service Digitization** | Automation and maturity of services and processes, channels and platforms. A level nobody recorded is not counted. **Digitalization candidates** are the services and processes at the lowest automation levels, with the projects that change them directly or change what they use |
 | **Application Overlap** | Applications that share work, as candidates. Open **Assessment** on a row to record whether to reuse, integrate, consolidate or keep both |

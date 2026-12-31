@@ -91,11 +91,11 @@ Sources: the product owner's review and the independent UX/UI review of v2.92.0.
 | 1 | QA-01, UX-02 | Verified 2026-12-30; corrections in 2.92.1, accepted and merged (PR 50) |
 | 1b | CI baseline: repair the automated tests that already failed before Phase 1 | Accepted and merged in 2.92.2 (PR 51) |
 | 2 | UX-01, UX-07, INF-01 | Conditionally accepted 2026-12-30; merged in 2.93.0 (PR 52), all checks of that PR passed. One defect found afterwards, corrected in 2.94.0. Open: see *Outstanding verification* |
-| 3 | UX-03, UX-06 and the Phase 2 defect | Implemented in 2.94.0 and manually verified; CI verification pending |
-| 4 | UX-04, UX-05 | Pending: proposal with examples first, no change without approval |
+| 3 | UX-03, UX-06 and the Phase 2 defect | Implemented in 2.94.0 and manually verified (PR 55, open); CI verification pending |
+| 4 | UX-04, UX-05 | UX-04 implemented in 2.95.0 and manually verified; CI verification pending. Its pull request is based on the branch of PR 55 (Phase 3), which was still open: merge PR 55 first. UX-05: implemented in 2.96.0 in a pull request of its own, based on the branch of PR 56. **Merge order: PR 55, PR 56, then UX-05** |
 
 Out of scope: metamodel configuration, database records and infrastructure scoring.
-Consolidating the metamodel profiles is a separate, deferred initiative.
+Consolidating the metamodel profiles is Phase 5, a separate initiative: see section 8.
 
 **CI baseline before Phase 2.** Every job that ran passed, on the last commit of PR 51 (`746abdc03`, run 52740894910) and on main after the merge (`5f79d0636`, run 52742223428). Not run, because nothing they cover had changed: Docs Build, Helm, Terraform, MCP and Devcontainer. Before PR 51, 354 tests failed (172 backend, 182 frontend).
 
@@ -106,8 +106,8 @@ Consolidating the metamodel profiles is a separate, deferred initiative.
 | UX-01 | Consistent Saudi Riyal formatting | P1 | Implemented in 2.93.0, the two maps in 2.94.0; manually verified in Chromium, other browsers pending |
 | UX-02 | Reference model mapping experience | P1 | Verified; guidance implemented in 2.92.1 |
 | UX-03 | Meaningful empty states | P2 | Implemented in 2.94.0; manually verified; CI verification pending |
-| UX-04 | Reduce empty field clutter | P2 | Deferred; evaluate first |
-| UX-05 | Assessment terminology | P2 | Deferred; evaluate first |
+| UX-04 | Reduce empty field clutter | P2 | Implemented in 2.95.0; manually verified; CI verification pending |
+| UX-05 | Assessment terminology | P2 | Implemented in 2.96.0; manually verified; CI verification pending |
 | UX-06 | Relation heading spacing | P2 | Implemented in 2.94.0; manually verified; CI verification pending |
 | UX-07 | Accessible financial indicator labels | P2 | Implemented in 2.93.0; a check with a real screen reader is pending |
 | QA-01 | Outstanding release verification | – | Verified 2026-12-30; two defects corrected in 2.92.1, image reproducibility open |
@@ -235,7 +235,7 @@ Coverage
 
 **Implemented in 2.94.0.** The line says that nothing is recorded under the section, names the missing required fields, and gives an editor up to three examples. The empty states of the description, relations, tags, risks and compliance follow the same rule. The completeness score and the warning above the card are unchanged. Which fields and sections are shown is unchanged too: that is UX-04.
 
-### UX-04 — Reduce empty field clutter (P2, evaluate first)
+### UX-04 — Reduce empty field clutter (P2)
 
 **Finding.** Optional empty fields lengthen the card while reading it.
 
@@ -245,11 +245,28 @@ Coverage
 
 **Acceptance criteria**
 
-- [ ] The decision and its reason are recorded, with the scrolling compared on at least three card types
-- [ ] If built: populated and required fields always show, and the number of hidden fields is stated without sounding like a defect
-- [ ] Hidden fields open with one action, by keyboard too
-- [ ] Editing still offers every field
-- [ ] Completeness scores do not change
+- [x] The decision and its reason are recorded, with the scrolling compared on at least three card types
+- [x] Populated and required fields always show, and the number of hidden fields is stated without sounding like a defect
+- [x] Hidden fields open with one action, by keyboard too
+- [x] Editing still offers every field
+- [x] Completeness scores do not change
+
+**Decision of the owner (2026-12-30): Option C.** Populated and required fields always show, empty optional ones fold away behind *Show optional fields (n)*. An explicit *No* and a 0 are values. No user preference, no metamodel setting, no migration.
+
+**Implemented in 2.95.0.** One rule (`features/cards/fieldVisibility.ts`) and one control, used by the field sections and by the fields under Description. A section with nothing recorded and nothing required keeps its line from UX-03. A section with a required field shows that field, so the line that named missing required fields is gone. A cost the reader may not see keeps its lock and is never counted. A reader who follows a completeness link sees the folded field; an editor gets the form, as before.
+
+Page height at 1440 pixels, every section open, sample cards with some fields filled:
+
+| Card type | GovOrg before | GovOrg after | NORA before | NORA after |
+|---|---|---|---|---|
+| Application | 2051 | 1807 | 2045 | 1889 |
+| Business Capability | 1395 | 1395 | 1327 | 1343 |
+| Business Process | 1391 | 1359 | 1481 | 1421 |
+| Technology Product / Server | 1545 | 1473 | 1550 | 1395 |
+| Data Object | 1309 | 1305 | 1550 | 1419 |
+| Project | 1114 | 1142 | 1159 | 1123 |
+
+The gain is up to 12% and depends on how much is empty. Two cards grew by 16 and 28 pixels: the control takes a line of its own, and a missing required field now has a row.
 
 ### UX-05 — Assessment terminology (P2, evaluate first)
 
@@ -261,10 +278,17 @@ Coverage
 
 **Acceptance criteria**
 
-- [ ] One list for both profiles: card type, fields, current name, proposed name in English and Arabic
-- [ ] The owner's decision is in the decision register
-- [ ] No new section or tab, and no field moves only because of a name
-- [ ] If built: field keys, values, scores and the Excel workbook are unchanged
+- [x] One list for both profiles: card type, fields, current name, proposed name in English and Arabic ([proposal](dev/card-ux/UX-05-section-names-proposal.md): 13 renames, 1 regrouping, 9 of the 14 recommended)
+- [x] The owner's decision is recorded: GD-53 in the decision register for GovOrg, the proposal document for both profiles. Rows 1, 2, 3, 4, 6, 8, 9, 11 and 14 are approved, 5, 7, 10, 12 and 13 deferred
+- [x] No new section or tab, and no field moves only because of a name. *One approved exception: recovery targets of the NORA application in a section of their own*
+- [x] Field keys, values, scores and relationships are unchanged. The Excel workbook was not exported again; it finds its columns by key
+
+**Implemented in 2.96.0; CI verification pending.** GovOrg metamodel 1.9.0 and the NORA update *Clearer section names*. An administrator previews and applies either one; a new GovOrg installation starts with 1.9.0. There is no new installation of NORA. Display settings and local fields follow a renamed section (`services/section_layout.py`, `continues`). NORA sections with a name of their own are kept and listed.
+
+Deferred:
+
+- [ ] Rows 5, 7, 10, 12 and 13 of the proposal
+- [x] *(Corrected in 2.96.1)* GovOrg: the column count and *Hidden from filters* of an approved section are not stored, because saving a type restores the section from the definition. Confirmed in a test workspace while building UX-05; the cause is older
 
 ### UX-06 — Relation heading spacing (P2)
 
@@ -319,7 +343,7 @@ Verified on 2026-12-30 against 2.92.0, on empty or copied databases. No operatio
 - [ ] **Backend dependency and base image reproducibility** (deferred, a separate infrastructure item; not part of any phase above). Python packages have version ranges but no lock file, and base images use moving tags, so the same commit can build a different image later. `scripts/lock-deps.sh` exists; its output is not in the repository.
 - [ ] **Release tagging and version traceability** (deferred, a separate infrastructure item). The latest tag of this fork is v2.84.1, so 2.92.0 can only be named by its commit.
 
-### Outstanding verification of Phases 2 and 3
+### Outstanding verification of Phases 2 to 4
 
 None of these blocks the next phase.
 
@@ -329,7 +353,7 @@ None of these blocks the next phase.
 | A real screen reader | Pending. Labels were read from the page only |
 | Guidance where a feature needs the internet (INF-01) | Pending; not reviewed feature by feature |
 | CI on main after PR 52 (`7063aa5be`, run 52797262877) | Pending; still queued when this was written |
-| CI of the Phase 3 pull request | Pending. The new tests were written but not run on a developer machine |
+| CI of the Phase 3, Phase 4 and UX-05 pull requests | Pending. The new tests were written but not run on a developer machine. GitHub Actions had queue problems on 2026-12-30 |
 
 ### Mutation results of Phase 2 (PR 52)
 
@@ -405,3 +429,26 @@ None of these blocks the next phase.
 - [x] Licences are met and recorded
 - [ ] *(Not reviewed feature by feature)* Features that need the internet by nature say so instead of failing silently
 - [x] *(Size measured: the icon font fell from about 4 MB to 1.07 MB. The time of the first load was not measured)* The effect on download size and first load is measured
+
+---
+
+## 8. Phase 5: one government metamodel (recorded 2026-12-30)
+
+**Status: decided on 2026-12-30. Stage 5.1 is accepted, stage 5.2 is built and waits for approval; no later stage starts before that.** [Plan, decisions and analysis](dev/metamodel-consolidation/ASSESSMENT-AND-PLAN.md).
+
+Direction: a fresh installation with one government metamodel, GovOrg as the foundation. **No legacy NORA or TOGAF data is migrated**, and no migration check, converter or conversion is built. Existing databases stay until the owner authorizes their removal.
+
+- [ ] Merge PR 55, PR 56 and PR 57, in this order, then the pull requests of stages 5.1 (PR 58) and 5.2
+- [x] Decisions D-1 to D-11
+- [x] Stage 5.1 (2.96.1): GovOrg criticality in *Resilience*, *Change Impact* and risk proposals; AI building blocks in the compliance scan; column count and *Hidden from filters* are kept
+- [x] Stage 5.2 (2.97.0, GovOrg 1.10.0): seven optional fields, used by *Resilience*, risk proposals, rationalization, data ownership and the executive dashboard; activation and deactivation of unused building blocks
+- [ ] Stage 5.3: one production installation without a profile; TOGAF for internal tests only
+- [ ] Stage 5.4: retirement of the legacy NORA parts, with a clear message for a legacy database
+- [ ] Stage 5.5: acceptance on an isolated fresh installation
+- [ ] *(Found in 5.1)* Subheadings an administrator adds inside an approved section are not stored, for the same reason as the column count was not
+
+### NORA EA Program: redesign deferred
+
+The owner deferred this on 2026-12-30; its future is studied separately. During Phase 5 its functions, data, routes, permissions and integrations stay as they are. It is not redesigned, extended, removed or turned into an extension.
+
+- [ ] Study the future of the NORA EA Program (deferred, no date)

@@ -9,6 +9,13 @@ import MetamodelAdmin from "./MetamodelAdmin";
 
 vi.mock("@/api/client", () => ({
   api: { get: vi.fn(), post: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+  // The GovOrg release panel reads through `useApiQuery`, which asks this of a rejected GET.
+  isAbortError: () => false,
+}));
+
+const framework = vi.hoisted(() => ({ profile: "togaf" }));
+vi.mock("@/hooks/useFrameworkProfile", () => ({
+  useFrameworkProfile: () => ({ profile: framework.profile, profileLoaded: true, invalidateProfile: () => {} }),
 }));
 
 vi.mock("@/hooks/useMetamodel", () => ({
@@ -185,6 +192,7 @@ const MOCK_RELATION_TYPES = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  framework.profile = "togaf";
 
   vi.mocked(useMetamodel).mockReturnValue({
     types: MOCK_TYPES,
@@ -352,6 +360,37 @@ describe("MetamodelAdmin", () => {
   it("shows Show hidden types toggle", async () => {
     renderMetamodel();
     expect(screen.getByText("Show hidden types")).toBeInTheDocument();
+  });
+
+  it("keeps inactive building blocks in sight on GovOrg and opens the switch, not the editor", async () => {
+    const user = userEvent.setup();
+    framework.profile = "govorg";
+    const [app, objective] = MOCK_TYPES;
+    const types = [
+      { ...app, source_profile: "govorg", source_ref: "AA-01" },
+      { ...objective, source_profile: "govorg", source_ref: "ST-03", is_hidden: true },
+    ];
+    vi.mocked(api.get).mockImplementation((path: string) => {
+      if (path === "/metamodel/types/Objective/activation") return Promise.resolve({ active: false, blockers: [] });
+      if (path.includes("/metamodel/types")) return Promise.resolve(types);
+      if (path.includes("/metamodel/relation-types")) return Promise.resolve([]);
+      return Promise.reject(new Error("not served"));
+    });
+    renderMetamodel();
+    expect(await screen.findByText("Show inactive building blocks")).toBeInTheDocument();
+    const off = await screen.findByLabelText("Objective is active");
+    expect(off).not.toBeChecked();
+    expect(screen.getByLabelText("Application is active")).toBeChecked();
+    expect(screen.getByText("Inactive")).toBeInTheDocument();
+    await user.click(off);
+    expect(await screen.findByText("Activate Objective?")).toBeInTheDocument();
+    expect(screen.queryByTestId("type-detail-drawer")).not.toBeInTheDocument();
+  });
+
+  it("offers no switch for a type of another metamodel", async () => {
+    renderMetamodel();
+    expect(await screen.findByText("Objective")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Objective is active")).not.toBeInTheDocument();
   });
 
   it("switches to Relation Types tab", async () => {

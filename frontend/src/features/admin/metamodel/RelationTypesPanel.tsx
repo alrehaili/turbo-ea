@@ -861,7 +861,7 @@ export default function RelationTypesPanel({
                 {rt.is_hidden && (
                   <Chip
                     size="small"
-                    label={t("metamodel.hidden")}
+                    label={t(isDefinitionRow(rt) ? "metamodel.activation.inactive" : "metamodel.hidden")}
                     color="warning"
                     sx={{ height: 22, fontSize: 11 }}
                   />
@@ -879,7 +879,8 @@ export default function RelationTypesPanel({
                   </Tooltip>
                 )}
 
-                {rt.is_hidden ? (
+                {/* A relation type of the definition follows its building blocks. */}
+                {rt.is_hidden && isDefinitionRow(rt) ? null : rt.is_hidden ? (
                   <Tooltip title={t("common:actions.restore")}>
                     <IconButton size="small" onClick={() => handleRestoreRelation(rt.key)}>
                       <MaterialSymbol icon="restore" size={18} />

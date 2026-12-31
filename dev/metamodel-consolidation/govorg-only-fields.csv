@@ -1,0 +1,294 @@
+﻿Card type key,Card type,Field key,Field,Data type,Recommendation
+AIAgent,AI Agent,officialCode,Official Code,text,Retain from GovOrg
+AIAgent,AI Agent,agentType,Agent Type,single_select,Retain from GovOrg
+AIAgent,AI Agent,agentPurpose,Agent Purpose,multiline_text,Retain from GovOrg
+AIAgent,AI Agent,criticality,Criticality,single_select,Retain from GovOrg
+AIAgent,AI Agent,interactionMode,Interaction Mode,multiple_select,Retain from GovOrg
+AIAgent,AI Agent,autonomyLevel,Autonomy Level,single_select,Retain from GovOrg
+AIAgent,AI Agent,humanOversight,Human Oversight,single_select,Retain from GovOrg
+AIAgent,AI Agent,permittedActionScope,Permitted Action Scope,multiple_select,Retain from GovOrg
+AIAgent,AI Agent,executionBoundaries,Execution Boundaries,multiline_text,Retain from GovOrg
+AIKnowledgeBase,AI Knowledge Base,officialCode,Official Code,text,Retain from GovOrg
+AIKnowledgeBase,AI Knowledge Base,knowledgeScope,Knowledge Scope,multiline_text,Retain from GovOrg
+AIKnowledgeBase,AI Knowledge Base,knowledgeSourceType,Knowledge Source Type,multiple_select,Retain from GovOrg
+AIKnowledgeBase,AI Knowledge Base,retrievalApproach,Retrieval Approach,multiple_select,Retain from GovOrg
+AIKnowledgeBase,AI Knowledge Base,refreshApproach,Refresh Approach,single_select,Retain from GovOrg
+AIKnowledgeBase,AI Knowledge Base,informationClassification,Information Classification,single_select,Retain from GovOrg
+AIKnowledgeBase,AI Knowledge Base,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+AIModel,AI Model,officialCode,Official Code,text,Retain from GovOrg
+AIModel,AI Model,aiModelType,AI Model Type,single_select,Retain from GovOrg
+AIModel,AI Model,modelFamily,Model Family,text,Retain from GovOrg
+AIModel,AI Model,modelVersion,Model Version,text,Retain from GovOrg
+AIModel,AI Model,aiDeployment,AI Deployment,single_select,Retain from GovOrg
+AIModel,AI Model,criticality,Criticality,single_select,Retain from GovOrg
+AIModel,AI Model,acquisitionType,Acquisition Type,single_select,Retain from GovOrg
+AIModel,AI Model,inputModalities,Input Modalities,multiple_select,Retain from GovOrg
+AIModel,AI Model,outputModalities,Output Modalities,multiple_select,Retain from GovOrg
+AIModel,AI Model,softwareLicensingModel,Software Licensing Model,single_select,Retain from GovOrg
+AIModel,AI Model,licenseIdentifierExpression,License Identifier / Expression,text,Retain from GovOrg
+AIModel,AI Model,supportEndDate,Support End Date,date,Retain from GovOrg
+AIUseCase,AI Use Case,officialCode,Official Code,text,Retain from GovOrg
+AIUseCase,AI Use Case,aiUseCaseLifecycle,AI Use Case Lifecycle,single_select,Retain from GovOrg
+AIUseCase,AI Use Case,priority,Priority,single_select,Retain from GovOrg
+AIUseCase,AI Use Case,aiCapability,AI Capability,multiple_select,Retain from GovOrg
+AIUseCase,AI Use Case,humanOversight,Human Oversight,single_select,Retain from GovOrg
+AIUseCase,AI Use Case,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+AIUseCase,AI Use Case,businessProblem,Business Problem,multiline_text,Retain from GovOrg
+AIUseCase,AI Use Case,expectedBusinessOutcome,Expected Business Outcome,multiline_text,Retain from GovOrg
+AIUseCase,AI Use Case,expectedBusinessValue,Expected Business Value,single_select,Retain from GovOrg
+Activity,Activity,officialCode,Official Code,text,Retain from GovOrg
+Application,Application,officialCode,Official Code,text,Retain from GovOrg
+Application,Application,criticality,Criticality,single_select,Retain from GovOrg
+Application,Application,targetAudience,Target Audience,single_select,Retain from GovOrg
+Application,Application,ownershipScope,Ownership Scope,single_select,Retain from GovOrg
+Application,Application,currentMajorVersion,Current Major Version,text,Retain from GovOrg
+Application,Application,exceptionalStatus,Exceptional Status,single_select,Retain from GovOrg
+Application,Application,businessFit,Business Fit,single_select,Retain from GovOrg
+Application,Application,technicalFit,Technical Fit,single_select,Retain from GovOrg
+Application,Application,timeDecision,TIME Decision,single_select,Retain from GovOrg
+Application,Application,cloudReadiness,Cloud Readiness,single_select,Retain from GovOrg
+Application,Application,cloudMigrationStrategy,Cloud Migration Strategy,single_select,Retain from GovOrg
+Application,Application,assessmentDate,Assessment Date,date,Retain from GovOrg
+Application,Application,assessmentJustification,Assessment Justification,multiline_text,Retain from GovOrg
+Application,Application,channelScope,Channel Scope,multiple_select,Retain from GovOrg
+Application,Application,accessMethod,Access Method,multiple_select,Retain from GovOrg
+Application,Application,mfa,MFA,single_select,Retain from GovOrg
+Application,Application,deploymentModel,Deployment Model,single_select,Retain from GovOrg
+Application,Application,developmentSource,Development Source,single_select,Retain from GovOrg
+Application,Application,sourceRepositoryURL,Source Repository URL,url,Retain from GovOrg
+Application,Application,aiAdoption,AI Adoption,single_select,Retain from GovOrg
+Application,Application,aiIntegration,AI Integration,multiple_select,Retain from GovOrg
+Application,Application,plannedLaunchDate,Planned Launch Date,date,Retain from GovOrg
+Application,Application,plannedRetirementDate,Planned Retirement Date,date,Retain from GovOrg
+Application,Application,supportEndDate,Support End Date,date,Retain from GovOrg
+Application,Application,extendedSupportEndDate,Extended Support End Date,date,Retain from GovOrg
+Application,Application,softwareLicensingModel,Software Licensing Model,single_select,Retain from GovOrg
+Application,Application,licenseIdentifierExpression,License Identifier / Expression,text,Retain from GovOrg
+Application,Application,licenseReference,License Reference,text,Retain from GovOrg
+Application,Application,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+Application,Application,costBasis,Cost Basis,single_select,Retain from GovOrg
+ApplicationFunction,Application Function,officialCode,Official Code,text,Retain from GovOrg
+ApplicationModule,Application Module,officialCode,Official Code,text,Retain from GovOrg
+Beneficiary,Beneficiary,beneficiaryType,Beneficiary Type,single_select,Retain from GovOrg
+BeneficiaryJourney,Beneficiary Journey,officialCode,Official Code,text,Retain from GovOrg
+BusinessCapability,Business Capability,maturityAssessmentDate,Maturity Assessment Date,date,Retain from GovOrg
+BusinessCapability,Business Capability,maturityJustification,Maturity Justification,multiline_text,Retain from GovOrg
+BusinessProcess,Business Process,officialCode,Official Code,text,Retain from GovOrg
+BusinessProcess,Business Process,processMaturity,Process Maturity,single_select,Retain from GovOrg
+BusinessProcess,Business Process,maturityAssessmentDate,Maturity Assessment Date,date,Retain from GovOrg
+BusinessProcess,Business Process,processExecutionSteps,Process Execution Steps,multiline_text,Retain from GovOrg
+BusinessProcess,Business Process,durationCalendar,Duration Calendar,single_select,Retain from GovOrg
+BusinessProcess,Business Process,documentationURL,Documentation URL,url,Retain from GovOrg
+CloudEnvironment,Cloud Environment,officialCode,Official Code,text,Retain from GovOrg
+CloudEnvironment,Cloud Environment,cloudDeploymentModel,Cloud Deployment Model,single_select,Retain from GovOrg
+CloudEnvironment,Cloud Environment,cloudServiceModel,Cloud Service Model,multiple_select,Retain from GovOrg
+CloudEnvironment,Cloud Environment,country,Country,single_select,Retain from GovOrg
+CloudEnvironment,Cloud Environment,cloudRegion,Cloud Region,single_select,Retain from GovOrg
+CloudEnvironment,Cloud Environment,environment,Environment,multiple_select,Retain from GovOrg
+CloudEnvironment,Cloud Environment,criticality,Criticality,single_select,Retain from GovOrg
+CloudEnvironment,Cloud Environment,accountSubscriptionReference,Account / Subscription Reference,text,Retain from GovOrg
+CloudEnvironment,Cloud Environment,typeOfOperation,Type of Operation,single_select,Retain from GovOrg
+CloudEnvironment,Cloud Environment,capitalCost,Capital Cost,cost,Retain from GovOrg
+CloudEnvironment,Cloud Environment,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+CloudEnvironment,Cloud Environment,costBasis,Cost Basis,single_select,Retain from GovOrg
+ContainerizationEngine,Containerization Engine,containerEngineType,Container Engine Type,single_select,Retain from GovOrg
+ContainerizationEngine,Containerization Engine,version,Version,text,Retain from GovOrg
+ContainerizationEngine,Containerization Engine,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+ContainerizationEngine,Containerization Engine,costBasis,Cost Basis,single_select,Retain from GovOrg
+DataAttribute,Data Attribute,attributeType,Attribute Type,single_select,Retain from GovOrg
+DataAttribute,Data Attribute,informationClassification,Information Classification,single_select,Retain from GovOrg
+DataAttribute,Data Attribute,glossaryTermReference,Glossary Term Reference,text,Retain from GovOrg
+DataDomain,Data Domain,officialCode,Official Code,text,Retain from GovOrg
+DataModel,Data Model,officialCode,Official Code,text,Retain from GovOrg
+DataModel,Data Model,lastReviewedDate,Last Reviewed Date,date,Retain from GovOrg
+DataObject,Data Entity,officialCode,Official Code,text,Retain from GovOrg
+DataObject,Data Entity,dataSteward,Data Steward,text,Retain from GovOrg
+DataObject,Data Entity,glossaryReference,Glossary Reference,text,Retain from GovOrg
+DataObject,Data Entity,informationClassification,Information Classification,single_select,Retain from GovOrg
+DataObject,Data Entity,dataStorageRules,Data Storage Rules,multiline_text,Retain from GovOrg
+DataVault,Data Vault,officialCode,Official Code,text,Retain from GovOrg
+DataVault,Data Vault,vaultType,Vault Type,single_select,Retain from GovOrg
+Datacenter,Data Center,officialCode,Official Code,text,Retain from GovOrg
+Datacenter,Data Center,dataCenterRole,Data Center Role,multiple_select,Retain from GovOrg
+Datacenter,Data Center,country,Country,single_select,Retain from GovOrg
+Datacenter,Data Center,facilityLocation,Facility Location,text,Retain from GovOrg
+Datacenter,Data Center,tier,Tier,single_select,Retain from GovOrg
+Datacenter,Data Center,hostingType,Hosting Type,single_select,Retain from GovOrg
+Datacenter,Data Center,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+Datacenter,Data Center,costBasis,Cost Basis,single_select,Retain from GovOrg
+GovService,Service,officialCode,Official Code,text,Retain from GovOrg
+GovService,Service,serviceAudience,Service Audience,single_select,Retain from GovOrg
+GovService,Service,applicationRate,Application Rate,text,Retain from GovOrg
+GovService,Service,feedback,Feedback,multiline_text,Retain from GovOrg
+GovService,Service,serviceExecutionSteps,Service Execution Steps,multiline_text,Retain from GovOrg
+GovService,Service,serviceFees,Service Fees,cost,Retain from GovOrg
+GovService,Service,slaCalendar,SLA Calendar,single_select,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,officialCode,Official Code,text,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,clusterType,Cluster Type,single_select,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,environment,Environment,multiple_select,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,deploymentModel,Deployment Model,single_select,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,criticality,Criticality,single_select,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,typeOfOperation,Type of Operation,single_select,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,capitalCost,Capital Cost,cost,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+InfrastructureCluster,Infrastructure Cluster,costBasis,Cost Basis,single_select,Retain from GovOrg
+InfrastructureManagementTool,Infrastructure Management Tool,managementFunction,Management Function,multiple_select,Retain from GovOrg
+InfrastructureManagementTool,Infrastructure Management Tool,deploymentModel,Deployment Model,single_select,Retain from GovOrg
+InfrastructureManagementTool,Infrastructure Management Tool,environment,Environment,multiple_select,Retain from GovOrg
+InfrastructureManagementTool,Infrastructure Management Tool,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+InfrastructureManagementTool,Infrastructure Management Tool,costBasis,Cost Basis,single_select,Retain from GovOrg
+InfrastructureService,Infrastructure Service,officialCode,Official Code,text,Retain from GovOrg
+InfrastructureService,Infrastructure Service,serviceFunction,Service Function,multiple_select,Retain from GovOrg
+InfrastructureService,Infrastructure Service,criticality,Criticality,single_select,Retain from GovOrg
+InfrastructureService,Infrastructure Service,deploymentModel,Deployment Model,single_select,Retain from GovOrg
+InfrastructureService,Infrastructure Service,environment,Environment,multiple_select,Retain from GovOrg
+InfrastructureService,Infrastructure Service,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+InfrastructureService,Infrastructure Service,costBasis,Cost Basis,single_select,Retain from GovOrg
+Initiative,Initiative,officialCode,Official Code,text,Retain from GovOrg
+Initiative,Initiative,initiativeLifecycle,Initiative Lifecycle,single_select,Retain from GovOrg
+Initiative,Initiative,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+Initiative,Initiative,completionEndDate,Completion / End Date,date,Retain from GovOrg
+Interface,Technical Integration Interface,officialCode,Official Code,text,Retain from GovOrg
+Interface,Technical Integration Interface,connectionScope,Connection Scope,multiple_select,Retain from GovOrg
+Interface,Technical Integration Interface,connectionPattern,Connection Pattern,single_select,Retain from GovOrg
+Interface,Technical Integration Interface,documentationURL,Documentation URL,url,Retain from GovOrg
+Interface,Technical Integration Interface,exchangeMode,Exchange Mode,single_select,Retain from GovOrg
+Interface,Technical Integration Interface,authentication,Authentication,multiple_select,Retain from GovOrg
+KPI,KPI,actualValue,Actual Value,number,Retain from GovOrg
+KPI,KPI,measurementUnit,Measurement Unit,single_select,Retain from GovOrg
+KPI,KPI,polarity,Polarity,single_select,Retain from GovOrg
+KPI,KPI,officialCode,Official Code,text,Retain from GovOrg
+KPI,KPI,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+License,License,officialCode,Official Code,text,Retain from GovOrg
+License,License,licensingMetric,Licensing Metric,single_select,Retain from GovOrg
+License,License,obtainedDate,Obtained Date,date,Retain from GovOrg
+License,License,contractReference,Contract Reference,text,Retain from GovOrg
+License,License,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+License,License,costBasis,Cost Basis,single_select,Retain from GovOrg
+Mandate,Mandate,officialCode,Official Code,text,Retain from GovOrg
+Mandate,Mandate,mandateKind,Mandate Kind,single_select,Retain from GovOrg
+Mandate,Mandate,authorityReference,Authority Reference,text,Retain from GovOrg
+Mandate,Mandate,authorityURL,Authority URL,url,Retain from GovOrg
+Mandate,Mandate,exceptionalStatus,Exceptional Status,single_select,Retain from GovOrg
+Mandate,Mandate,effectiveFrom,Effective From,date,Retain from GovOrg
+Mandate,Mandate,effectiveTo,Effective To,date,Retain from GovOrg
+Mandate,Mandate,delegationLimits,Delegation Limits,multiline_text,Retain from GovOrg
+Mission,Mission,missionScope,Mission Scope,multiline_text,Retain from GovOrg
+Mission,Mission,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+ModelTemplate,Model/Template,officialCode,Official Code,text,Retain from GovOrg
+ModelTemplate,Model/Template,templateType,Template Type,single_select,Retain from GovOrg
+ModelTemplate,Model/Template,documentVersion,Document Version,text,Retain from GovOrg
+ModelTemplate,Model/Template,effectiveDate,Effective Date,date,Retain from GovOrg
+ModelTemplate,Model/Template,templateLink,Template Link,url,Retain from GovOrg
+NetworkCircuit,Network Link,officialCode,Official Code,text,Retain from GovOrg
+NetworkCircuit,Network Link,linkRole,Link Role,single_select,Retain from GovOrg
+NetworkCircuit,Network Link,linkScope,Link Scope,single_select,Retain from GovOrg
+NetworkCircuit,Network Link,linkTechnology,Link Technology,single_select,Retain from GovOrg
+NetworkCircuit,Network Link,networkServiceType,Network Service Type,single_select,Retain from GovOrg
+NetworkCircuit,Network Link,bandwidthMbps,Bandwidth (Mbps),number,Retain from GovOrg
+NetworkCircuit,Network Link,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+NetworkCircuit,Network Link,costBasis,Cost Basis,single_select,Retain from GovOrg
+NetworkDevice,Network Device,assetID,Asset ID,text,Retain from GovOrg
+NetworkDevice,Network Device,networkFunction,Network Function,multiple_select,Retain from GovOrg
+NetworkDevice,Network Device,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+NetworkDevice,Network Device,costBasis,Cost Basis,single_select,Retain from GovOrg
+Objective,Objective,officialCode,Official Code,text,Retain from GovOrg
+Objective,Objective,targetAchievementDate,Target Achievement Date,date,Retain from GovOrg
+Objective,Objective,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+OrganizationalUnit,Organizational Unit,effectiveDate,Effective Date,date,Retain from GovOrg
+OrganizationalUnit,Organizational Unit,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+PeripheralDevice,Peripheral Device,officialCode,Official Code,text,Retain from GovOrg
+PeripheralDevice,Peripheral Device,assetID,Asset ID,text,Retain from GovOrg
+PeripheralDevice,Peripheral Device,inventoryReference,Inventory Reference,text,Retain from GovOrg
+PeripheralDevice,Peripheral Device,peripheralFunction,Peripheral Function,multiple_select,Retain from GovOrg
+PeripheralDevice,Peripheral Device,operatingSystemFirmware,Operating System / Firmware,text,Retain from GovOrg
+PeripheralDevice,Peripheral Device,osFirmwareVersion,OS / Firmware Version,text,Retain from GovOrg
+PeripheralDevice,Peripheral Device,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+PeripheralDevice,Peripheral Device,costBasis,Cost Basis,single_select,Retain from GovOrg
+Persona,Persona,officialCode,Official Code,text,Retain from GovOrg
+Persona,Persona,personaObjectives,Persona Objectives,multiline_text,Retain from GovOrg
+Persona,Persona,demographicInformation,Demographic Information,multiline_text,Retain from GovOrg
+Phase,Journey Phase,officialCode,Official Code,text,Retain from GovOrg
+Phase,Journey Phase,sequence,Sequence,number,Retain from GovOrg
+PhysicalHost,Physical Host,assetID,Asset ID,text,Retain from GovOrg
+PhysicalHost,Physical Host,hostTechnology,Host Technology,single_select,Retain from GovOrg
+PhysicalHost,Physical Host,rackCabinetID,Rack/Cabinet ID,text,Retain from GovOrg
+PhysicalHost,Physical Host,cpuSpecification,CPU Specification,text,Retain from GovOrg
+PhysicalHost,Physical Host,physicalCPUCores,Physical CPU Cores,number,Retain from GovOrg
+PhysicalHost,Physical Host,localStorageGB,Local Storage (GB),number,Retain from GovOrg
+PhysicalHost,Physical Host,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+PhysicalHost,Physical Host,costBasis,Cost Basis,single_select,Retain from GovOrg
+Pillar,Pillar,officialCode,Official Code,text,Retain from GovOrg
+Pillar,Pillar,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+Policy,Policy,officialCode,Official Code,text,Retain from GovOrg
+Policy,Policy,policyActivationDate,Policy Activation Date,date,Retain from GovOrg
+Policy,Policy,documentVersion,Document Version,text,Retain from GovOrg
+Position,Position,grade,Grade,text,Retain from GovOrg
+Position,Position,positionMandates,Position Mandates,multiline_text,Retain from GovOrg
+ProcessesGroup,Processes Group,officialCode,Official Code,text,Retain from GovOrg
+Product,Product,officialCode,Official Code,text,Retain from GovOrg
+Project,Project,officialCode,Official Code,text,Retain from GovOrg
+Project,Project,projectStatus,Project Status,single_select,Retain from GovOrg
+Project,Project,projectCategory,Project Category,single_select,Retain from GovOrg
+Project,Project,executionType,Execution Type,single_select,Retain from GovOrg
+Project,Project,officialSourceReference,Official Source Reference,text,Retain from GovOrg
+Project,Project,completionEndDate,Completion / End Date,date,Retain from GovOrg
+SecurityHardware,Security Hardware,officialCode,Official Code,text,Retain from GovOrg
+SecurityHardware,Security Hardware,assetID,Asset ID,text,Retain from GovOrg
+SecurityHardware,Security Hardware,securityFunction,Security Function,multiple_select,Retain from GovOrg
+SecurityHardware,Security Hardware,criticality,Criticality,single_select,Retain from GovOrg
+SecurityHardware,Security Hardware,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+SecurityHardware,Security Hardware,costBasis,Cost Basis,single_select,Retain from GovOrg
+SecurityService,Security Service,officialCode,Official Code,text,Retain from GovOrg
+SecurityService,Security Service,securityServiceFunction,Security Service Function,multiple_select,Retain from GovOrg
+SecurityService,Security Service,criticality,Criticality,single_select,Retain from GovOrg
+SecurityService,Security Service,contractStatus,Contract Status,single_select,Retain from GovOrg
+SecurityService,Security Service,contractReference,Contract Reference,text,Retain from GovOrg
+SecurityService,Security Service,slaReference,SLA Reference,text,Retain from GovOrg
+SecurityService,Security Service,startDate,Start Date,date,Retain from GovOrg
+SecurityService,Security Service,completionEndDate,Completion / End Date,date,Retain from GovOrg
+SecurityService,Security Service,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+SecurityService,Security Service,costBasis,Cost Basis,single_select,Retain from GovOrg
+SecuritySoftware,Security Software,officialCode,Official Code,text,Retain from GovOrg
+SecuritySoftware,Security Software,securityFunction,Security Function,multiple_select,Retain from GovOrg
+SecuritySoftware,Security Software,criticality,Criticality,single_select,Retain from GovOrg
+SecuritySoftware,Security Software,deploymentModel,Deployment Model,single_select,Retain from GovOrg
+SecuritySoftware,Security Software,environment,Environment,multiple_select,Retain from GovOrg
+SecuritySoftware,Security Software,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+SecuritySoftware,Security Software,costBasis,Cost Basis,single_select,Retain from GovOrg
+Server,Server,assetID,Asset ID,text,Retain from GovOrg
+Server,Server,serverType,Server Type,single_select,Retain from GovOrg
+Server,Server,serverRole,Server Role,multiple_select,Retain from GovOrg
+Server,Server,cpuCount,CPU Count,number,Retain from GovOrg
+Server,Server,ramGB,RAM (GB),number,Retain from GovOrg
+Server,Server,lastKnownOperatingStatus,Last Known Operating Status,single_select,Retain from GovOrg
+Server,Server,backup,Backup,single_select,Retain from GovOrg
+Server,Server,disasterRecovery,Disaster Recovery,single_select,Retain from GovOrg
+Server,Server,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+Server,Server,costBasis,Cost Basis,single_select,Retain from GovOrg
+Step,Journey Step,officialCode,Official Code,text,Retain from GovOrg
+Step,Journey Step,sequence,Sequence,number,Retain from GovOrg
+Step,Journey Step,improvementOpportunities,Improvement Opportunities,multiline_text,Retain from GovOrg
+Storage,Storage,assetID,Asset ID,text,Retain from GovOrg
+Storage,Storage,storageType,Storage Type,multiple_select,Retain from GovOrg
+Storage,Storage,usableCapacityGB,Usable Capacity (GB),number,Retain from GovOrg
+Storage,Storage,allocatedCapacityGB,Allocated Capacity (GB),number,Retain from GovOrg
+Storage,Storage,capacityAssessmentDate,Capacity Assessment Date,date,Retain from GovOrg
+Storage,Storage,annualOperatingCost,Annual Operating Cost,cost,Retain from GovOrg
+Storage,Storage,costBasis,Cost Basis,single_select,Retain from GovOrg
+TechnologyProduct,Technology Product,officialCode,Official Code,text,Retain from GovOrg
+TechnologyProduct,Technology Product,productCategory,Product Category,single_select,Retain from GovOrg
+TechnologyProduct,Technology Product,manufacturerPublisher,Manufacturer / Publisher,single_select,Retain from GovOrg
+TechnologyProduct,Technology Product,productFamilyIdentifier,Product Family Identifier,text,Retain from GovOrg
+TechnologyProduct,Technology Product,productVersionModel,Product Version / Model,text,Retain from GovOrg
+TechnologyProduct,Technology Product,supportEndDate,Support End Date,date,Retain from GovOrg
+TechnologyProduct,Technology Product,extendedSupportEndDate,Extended Support End Date,date,Retain from GovOrg
+TechnologyProduct,Technology Product,supportInformationReference,Support Information Reference,text,Retain from GovOrg
+TechnologyProduct,Technology Product,softwareLicensingModel,Software Licensing Model,single_select,Retain from GovOrg
+TechnologyProduct,Technology Product,licenseIdentifierExpression,License Identifier / Expression,text,Retain from GovOrg
+TechnologyProduct,Technology Product,licenseReference,License Reference,text,Retain from GovOrg
+TechnologyProduct,Technology Product,sourceRepositoryURL,Source Repository URL,url,Retain from GovOrg
+TechnologyProduct,Technology Product,lastAssessmentDate,Last Assessment Date,date,Retain from GovOrg
+TechnologyProduct,Technology Product,assessmentJustification,Assessment Justification,multiline_text,Retain from GovOrg
+Vision,Vision,visionScope,Vision Scope,multiline_text,Retain from GovOrg
+Vision,Vision,officialSourceReference,Official Source Reference,text,Retain from GovOrg

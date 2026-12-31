@@ -24,5 +24,6 @@
   "relationRule.relation_exclusive": "لدى «{{card}}» بالفعل علاقة «{{relation}}» مع نوع آخر من البطاقات. احذفها أو حدد لها تاريخ انتهاء أولًا.",
   "relationRule.relation_cycle": "هذه العلاقة «{{relation}}» ستعود في حلقة إلى «{{card}}».",
   "relationRule.parent_cycle": "«{{card}}» تعود في حلقة إلى هذه البطاقة، فلا يمكن أن تكون البطاقة الأصل لها.",
-  "relationRule.successor_cycle": "«{{card}}» تعود في حلقة إلى هذه البطاقة، فلا يمكن أن تكون بديلًا عنها."
+  "relationRule.successor_cycle": "«{{card}}» تعود في حلقة إلى هذه البطاقة، فلا يمكن أن تكون بديلًا عنها.",
+  "relationRule.card_type_inactive": "«{{type}}» غير مفعّلة. يمكن للمسؤول تفعيلها من الإدارة > النموذج الوصفي."
 }

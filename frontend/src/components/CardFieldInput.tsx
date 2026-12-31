@@ -18,6 +18,7 @@ import { DateField } from "@/components/DateField";
 import { PercentageInput } from "@/components/PercentageInput";
 import { useFieldLabel, useOptionLabel } from "@/hooks/useResolveLabel";
 import { readableTextColor } from "@/lib/color";
+import { numberProblem } from "@/lib/fieldRules";
 import type { FieldDef } from "@/types";
 
 const sx = { mb: 2 };
@@ -166,9 +167,12 @@ export default function CardFieldInput({
       );
 
     case "cost":
-    case "number":
+    case "number": {
+      const limit = numberProblem(field, value);
       return (
         <TextField
+          error={limit !== null}
+          helperText={limit ? t(`cards:attributes.number.${limit}`, { min: field.min }) : undefined}
           fullWidth
           required={field.required}
           label={fieldLabel(field)}
@@ -180,6 +184,7 @@ export default function CardFieldInput({
           sx={sx}
         />
       );
+    }
 
     case "boolean":
       return (

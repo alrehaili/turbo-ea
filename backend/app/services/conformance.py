@@ -35,6 +35,7 @@ from app.models.conformance_policy import ConformancePolicy
 from app.models.relation import Relation
 from app.models.relation_type import RelationType
 from app.models.stakeholder import Stakeholder
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 from app.services.lifecycle import lifecycle_in_effect_sql
 
@@ -136,7 +137,9 @@ async def evaluate_policy(
             "failing_card_ids": [],
         }
         results.append(row)
-        if ctype is None or ctype.is_hidden:
+        # An inactive GovOrg building block has no cards, which is not an exemption:
+        # its rules stay in the policy, evaluated without a card.
+        if ctype is None or (ctype.is_hidden and ctype.source_profile != semantics.GOVORG):
             row["status"], row["reason"] = "not_applicable", "card_type_absent"
             continue
         kind = rule.get("kind")

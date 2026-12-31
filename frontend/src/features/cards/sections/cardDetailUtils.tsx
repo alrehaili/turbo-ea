@@ -45,6 +45,7 @@ import {
   isValidUrl,
   isWriteLockedField,
   missingRequiredFields,
+  numberProblem,
   requiredFieldState,
 } from "@/lib/fieldRules";
 import { STATUS_COLORS } from "@/theme/tokens";
@@ -183,6 +184,7 @@ export {
   isValidUrl,
   isWriteLockedField,
   missingRequiredFields,
+  numberProblem,
   requiredFieldState,
 };
 

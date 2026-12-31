@@ -100,7 +100,7 @@ def test_every_relation_type_has_a_known_purpose():
 def test_counts():
     assert len(RELEASE.types) == 55
     assert len(RELEASE.relations) == 472
-    assert RELEASE.counts["attributes"] == 714
+    assert RELEASE.counts["attributes"] == 721
     assert RELEASE.counts["relationships"] == 502
     assert RELEASE.counts["dga_rows"] == 734
 
@@ -224,6 +224,28 @@ def test_merge_keeps_local_fields_sections_options_and_languages():
     assert WANTED[0]["fields"][0]["translations"] == {"ar": "أ"}
 
 
+def test_merge_keeps_how_the_workspace_shows_a_section():
+    current = copy.deepcopy(WANTED)
+    current[0] |= {"columns": 2, "hideInFilters": True, "other": "dropped"}
+    current[0]["fields"][1] |= {"column": 1, "weight": 9}
+    (section,) = govorg.merge_fields(current, WANTED)
+    assert (section["columns"], section["hideInFilters"]) == (2, True)
+    assert "other" not in section
+    assert "column" not in section["fields"][0]
+    assert section["fields"][1]["column"] == 1
+    assert "weight" not in section["fields"][1]
+    assert govorg.merge_fields([section], WANTED) == [section]
+    # The settings follow a section to its new name.
+    renamed = [{**WANTED[0], "section": "Basics"}]
+    (moved,) = govorg.merge_fields([section], renamed, {"Core": "Basics"})
+    assert (moved["section"], moved["columns"], moved["hideInFilters"]) == ("Basics", 2, True)
+
+
+@pytest.mark.parametrize("bad", [{"columns": 3}, {"columns": "2"}, {"hideInFilters": "yes"}])
+def test_merge_drops_a_display_setting_nobody_can_choose(bad):
+    assert govorg.merge_fields([{**copy.deepcopy(WANTED[0]), **bad}], WANTED) == WANTED
+
+
 def test_merge_of_nothing_is_the_definition():
     assert govorg.merge_fields(None, WANTED) == WANTED
 
@@ -256,6 +278,91 @@ def test_a_local_field_passes_and_lands_after_the_definition():
     assert out["fields_schema"][0]["fields"][-1]["key"] == "mine"
 
 
+def test_a_field_that_waits_for_the_next_release_is_not_missing_from_an_edit():
+    """Before 1.10.0 is applied the row has no recovery targets, and nobody removed them."""
+    stored = copy.deepcopy(APPLICATION["fields_schema"])
+    for section in stored:
+        section["fields"] = [f for f in section["fields"] if f["key"] not in ("rto", "rpo")]
+    body = {"fields_schema": copy.deepcopy(stored)}
+    out = govorg.check_type_edit("Application", body, stored)
+    assert out["fields_schema"] == stored
+    # Without the row's own fields to compare with, and for one that is there, it is refused.
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_type_edit("Application", body)
+    body["fields_schema"][0]["fields"].pop(0)
+    with pytest.raises(govorg.MetamodelLockedError):
+        govorg.check_type_edit("Application", body, stored)
+
+
+RECOVERY = [
+    ("Application", "rto", "number", {"min": 0}),
+    ("Application", "rpo", "number", {"min": 0}),
+    ("Application", "recoveryTier", "single_select", {}),
+    ("Application", "numberOfUsers", "number", {"min": 0, "integer": True}),
+    ("DataObject", "personalData", "single_select", {}),
+    ("DataObject", "retentionPeriod", "number", {"min": 0}),
+    ("KPI", "metricKey", "single_select", {}),
+]
+
+
+@pytest.mark.parametrize(("type_key", "key", "kind", "limits"), RECOVERY)
+def test_the_fields_of_1_10_0_are_optional_and_explained(type_key, key, kind, limits):
+    """GD-56: no completeness weight, so no card's score moves when they arrive."""
+    field = _fields(RELEASE.types[type_key])[key]
+    assert (field["type"], field["required"], field["weight"]) == (kind, False, 0)
+    assert {k: field[k] for k in ("min", "integer") if k in field} == limits
+    assert field["help"] and field["helpTranslations"]["ar"] and field["translations"]["ar"]
+
+
+def test_not_assessed_is_an_answer_of_its_own():
+    options = {
+        key: [o["key"] for o in _fields(RELEASE.types[t])[key]["options"]]
+        for t, key in (("Application", "recoveryTier"), ("DataObject", "personalData"))
+    }
+    assert options == {
+        "recoveryTier": ["tier1", "tier2", "tier3", "tier4", "notAssessed"],
+        "personalData": ["yes", "no", "notAssessed"],
+    }
+
+
+def test_the_executive_indicators_are_registered_calculations():
+    from app.services.executive.registry import METRICS
+
+    offered = {o["key"] for o in _fields(RELEASE.types["KPI"])["metricKey"]["options"]}
+    assert offered and offered <= set(METRICS)
+
+
+def _row(*fields: dict) -> SimpleNamespace:
+    return SimpleNamespace(fields_schema=[{"section": "Local", "fields": list(fields)}])
+
+
+@pytest.mark.parametrize(
+    ("field", "conflict"),
+    [
+        ({"key": "rto", "type": "text", "label": "Our RTO"}, True),
+        ({"key": "rto", "type": "number"}, False),
+        ({"key": "rto", "type": "text", "ref": "AA-01-A049"}, False),
+        ({"key": "ours", "type": "text"}, False),
+        (
+            {"key": "recoveryTier", "type": "single_select", "options": [{"key": "tier1"}]},
+            False,
+        ),
+        (
+            {"key": "recoveryTier", "type": "single_select", "options": [{"key": "gold"}]},
+            True,
+        ),
+    ],
+)
+def test_a_local_field_is_taken_over_only_when_it_agrees(field, conflict):
+    found = govorg.field_conflicts({"Application": _row(field)}, RELEASE)
+    assert [(c["type"], c["key"]) for c in found] == (
+        [("Application", field["key"])] if conflict else []
+    )
+    if field.get("label"):
+        assert found[0]["label"] == "Our RTO"
+        assert found[0]["type_label"] == "Application"
+
+
 def _first(body: dict) -> dict:
     return body["fields_schema"][0]["fields"][0]
 
@@ -264,7 +371,6 @@ def _first(body: dict) -> dict:
     "edit",
     [
         lambda b: b.update(label="App"),
-        lambda b: b.update(is_hidden=True),
         lambda b: b.update(approval_rules=[]),
         lambda b: b.update(approval_requires_fields=False),
         lambda b: b.update(has_hierarchy=not APPLICATION["has_hierarchy"]),
@@ -391,7 +497,7 @@ def test_the_first_section_opens_and_every_section_has_an_arabic_name(key):
 @pytest.mark.parametrize(
     ("key", "opened"),
     [
-        ("Application", ["Core Information", "Assessment"]),
+        ("Application", ["Core Information", "Portfolio Assessment"]),
         ("GovService", ["Core Information", "Fees & Service Level"]),
         ("BusinessCapability", ["Core Information"]),
     ],
@@ -416,3 +522,77 @@ def test_an_upgrade_keeps_a_setting_with_its_section():
     # The setting of the section that went did not land on the new one.
     assert config["custom:0"] == {"defaultExpanded": True}
     assert govorg._release_section_config(None, new, wanted) == wanted
+
+
+# ── Section names (GD-53) ──────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("key", "old", "new", "arabic"),
+    [
+        ("Application", "Assessment", "Portfolio Assessment", "تقييم محفظة التطبيقات"),
+        (
+            "Application",
+            "Lifecycle & Support",
+            "Lifecycle, Support & Licensing",
+            "دورة الحياة والدعم والترخيص",
+        ),
+        ("BusinessCapability", "Assessment", "Maturity Assessment", "تقييم النضج"),
+        ("TechnologyProduct", "Assessment", "Product Assessment", "تقييم المنتج"),
+        ("Interface", "Technical Information", "Connection & Exchange", "الاتصال والتبادل"),
+    ],
+)
+def test_the_approved_names_and_where_they_come_from(key, old, new, arabic):
+    definition = RELEASE.types[key]
+    names = {s["section"]: s["translations"]["ar"] for s in definition["fields_schema"]}
+    assert names[new] == arabic
+    assert old not in names
+    assert definition["renamed_sections"][old] == new
+    assert new in definition["section_config"]
+
+
+def test_nothing_else_is_renamed():
+    renamed = {
+        k: d["renamed_sections"] for k, d in RELEASE.types.items() if "renamed_sections" in d
+    }
+    assert {k: len(v) for k, v in renamed.items()} == {
+        "Application": 2,
+        "BusinessCapability": 1,
+        "Interface": 1,
+        "TechnologyProduct": 1,
+    }
+
+
+def test_only_a_section_of_the_definition_is_renamed():
+    definition = {"renamed_sections": {"Old": "New"}}
+    ours = {"section": "Old", "fields": [{"key": "a", "ref": "X-1"}, {"key": "mine"}]}
+    local = {"section": "Old", "fields": [{"key": "mine"}]}
+    assert govorg.renamed_sections([ours], definition) == {"Old": "New"}
+    assert govorg.renamed_sections([local], definition) == {}
+    assert govorg.renamed_sections([{**ours, "ext": "demo"}], definition) == {}
+    assert govorg.renamed_sections([ours], {}) == {}
+    assert govorg.renamed_sections(None, definition) == {}
+
+
+def test_a_rename_takes_local_fields_and_every_setting_along():
+    wanted = [{**WANTED[0], "section": "New"}]
+    old = [
+        {"section": "Old", "fields": [*WANTED[0]["fields"], {"key": "mine"}]},
+        {"section": "Local", "fields": [{"key": "other"}]},
+    ]
+    renamed = {"Old": "New"}
+    schema = govorg.merge_fields(old, wanted, renamed)
+    assert [(s["section"], [f["key"] for f in s["fields"]]) for s in schema] == [
+        ("New", ["a", "c", "mine"]),
+        ("Local", ["other"]),
+    ]
+    row = SimpleNamespace(
+        fields_schema=old,
+        section_config={"custom:0": {"hidden": True}, "Old": {"defaultExpanded": False}},
+    )
+    shipped = {"New": {"defaultExpanded": True}}
+    # What the workspace set wins: only the name changed, not the sections.
+    assert govorg._release_section_config(row, schema, shipped, renamed) == {
+        "custom:0": {"hidden": True},
+        "New": {"defaultExpanded": False},
+    }

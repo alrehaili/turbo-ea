@@ -825,4 +825,15 @@ describe("RelationTypesPanel — relation types of the GovOrg metamodel", () => 
     expect(locked).not.toContain("delete");
     expect(icons(rowFor("has site"))).toEqual(expect.arrayContaining(["edit", "delete"]));
   });
+
+  it("calls one of an inactive building block inactive, with nothing to restore", async () => {
+    renderPanel({
+      relationTypes: [
+        { ...(ORG_TO_APP as object), source_profile: "govorg", source_ref: "REL-050", is_hidden: true },
+      ],
+    });
+    await userEvent.click(screen.getByLabelText("Show hidden relations"));
+    expect(screen.getByText("Inactive")).toBeInTheDocument();
+    expect(icons(rowFor("uses"))).not.toContain("restore");
+  });
 });

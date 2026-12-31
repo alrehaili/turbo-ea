@@ -4,6 +4,8 @@
 # Group by what a person looks for, never by how the
 # specification classifies a field. Every stored field appears exactly once: the build stops
 # otherwise. Section names are translated in arabic_blocks.txt.
+# "New name (was Old name)" renames a section (GD-53): on an existing workspace its display
+# settings and local fields go along. Keep the note as long as an older release may be upgraded.
 
 [Vision]
 Core Information = visionStatement visionScope officialSourceReference
@@ -27,7 +29,7 @@ Cost & Timeline = startDate completionEndDate budget
 
 [KPI]
 Measurement = actualValue lastMeasuredDate targetValue targetValueDate baselineValue baselineDate measurementUnit polarity
-Indicator Definition = officialCode indicatorLevel measurementFrequency calculationFormula officialSourceReference
+Indicator Definition = officialCode indicatorLevel measurementFrequency calculationFormula metricKey officialSourceReference
 
 [OrganizationalUnit]
 Core Information = unitType effectiveDate geographicLocation officialSourceReference
@@ -38,7 +40,7 @@ Validity & Delegation = effectiveFrom effectiveTo delegationLimits
 
 [BusinessCapability]
 Core Information = capabilityType strategicImportance
-Assessment = maturity maturityAssessmentDate maturityJustification
+Maturity Assessment (was Assessment) = maturity maturityAssessmentDate maturityJustification
 
 [BusinessProcess]
 Process Classification = officialCode processType automationLevel processMaturity maturityAssessmentDate
@@ -93,10 +95,11 @@ Improvement Opportunities = associatedGaps improvementOpportunities expectedImpa
 
 [Application]
 Core Information = officialCode appLayer criticality targetAudience ownershipScope currentMajorVersion appUrl exceptionalStatus
-* Assessment = businessFit technicalFit timeDecision cloudReadiness cloudMigrationStrategy assessmentDate assessmentJustification
-Access & Channels = channelScope accessMethod authenticationMethod mfa
+* Portfolio Assessment (was Assessment) = businessFit technicalFit timeDecision cloudReadiness cloudMigrationStrategy assessmentDate assessmentJustification
+Access & Channels = channelScope accessMethod authenticationMethod mfa numberOfUsers
 Technical Information = deploymentModel developmentType developmentSource architecturePattern sourceRepositoryURL aiAdoption aiIntegration
-Lifecycle & Support = plannedLaunchDate plannedRetirementDate supportEndDate extendedSupportEndDate softwareLicensingModel licenseIdentifierExpression licenseReference
+Resilience & Recovery = rto rpo recoveryTier
+Lifecycle, Support & Licensing (was Lifecycle & Support) = plannedLaunchDate plannedRetirementDate supportEndDate extendedSupportEndDate softwareLicensingModel licenseIdentifierExpression licenseReference
 Cost = costCapex annualOperatingCost costBasis
 
 [ApplicationModule]
@@ -107,11 +110,11 @@ Core Information = officialCode
 
 [Interface]
 Core Information = officialCode connectionScope connectionPattern integrationType documentationURL
-Technical Information = exchangeMode frequency dataFormat authentication
+Connection & Exchange (was Technical Information) = exchangeMode frequency dataFormat authentication
 
 [DataObject]
 Core Information = officialCode dataSteward glossaryReference
-Classification & Handling = informationClassification storageClassification structureClassification dataStorageRules dataBusinessRules
+Classification & Handling = informationClassification personalData storageClassification structureClassification retentionPeriod dataStorageRules dataBusinessRules
 
 [DataVault]
 Core Information = officialCode vaultType dataStructure
@@ -195,7 +198,7 @@ Cost = capitalCost annualOperatingCost costBasis
 [TechnologyProduct]
 Core Information = officialCode productCategory manufacturerPublisher productFamilyIdentifier productVersionModel
 Support and Licensing = supportEndDate extendedSupportEndDate supportInformationReference softwareLicensingModel licenseIdentifierExpression licenseReference sourceRepositoryURL
-Assessment = lastAssessmentDate assessmentJustification
+Product Assessment (was Assessment) = lastAssessmentDate assessmentJustification
 
 [InfrastructureCluster]
 Core Information = officialCode clusterType environment deploymentModel criticality typeOfOperation

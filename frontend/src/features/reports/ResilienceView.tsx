@@ -14,6 +14,8 @@ import TableRow from "@mui/material/TableRow";
 import ReportShell from "./ReportShell";
 import MetricCard from "./MetricCard";
 import { api } from "@/api/client";
+import { useMetamodel } from "@/hooks/useMetamodel";
+import { useOptionLabel } from "@/hooks/useResolveLabel";
 import { FORK_PALETTE } from "@/theme/tokens";
 
 interface CriticalService {
@@ -21,8 +23,9 @@ interface CriticalService {
   name: string;
   type: string;
   criticality: string | null;
-  rto: string | null;
-  rpo: string | null;
+  /** Hours as a number (GovOrg), or the text a standard card holds. 0 is a target. */
+  rto: string | number | null;
+  rpo: string | number | null;
   recovery_tier: string | null;
   chain_size: number;
 }
@@ -49,6 +52,8 @@ interface ResilienceData {
     supplier_spofs: number;
     rto_rpo_gaps: number;
   };
+  /** Whether an application has a field for RTO or RPO at all. */
+  recovery_targets_available: boolean;
   critical_services: CriticalService[];
   spofs: Spof[];
   rto_rpo_gaps: Gap[];
@@ -56,6 +61,8 @@ interface ResilienceData {
 
 export default function ResilienceView() {
   const { t } = useTranslation(["reports", "common"]);
+  const { types } = useMetamodel();
+  const optionLabel = useOptionLabel();
   const chartRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<ResilienceData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,6 +93,27 @@ export default function ResilienceView() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const tierLabel = (row: CriticalService) => {
+    if (!row.recovery_tier) return "—";
+    const option = types
+      .find((type) => type.key === row.type)
+      ?.fields_schema.flatMap((s) => s.fields)
+      .find((f) => f.key === "recoveryTier")
+      ?.options?.find((o) => o.key === row.recovery_tier);
+    return option ? optionLabel(option) : row.recovery_tier;
+  };
+
+  // Without a field to record it in, a target is not available, not missing.
+  const target = (value: string | number | null) => {
+    if (typeof value === "number") return t("resilience.hours", { count: value });
+    if (value) return value;
+    return data?.recovery_targets_available ? (
+      <Chip size="small" color="warning" label={t("resilience.missing")} />
+    ) : (
+      "—"
+    );
+  };
 
   return (
     <ReportShell
@@ -121,14 +149,14 @@ export default function ResilienceView() {
             />
             <MetricCard
               label={t("resilience.rtoRpoGaps")}
-              value={data.summary.rto_rpo_gaps}
+              value={data.recovery_targets_available ? data.summary.rto_rpo_gaps : "—"}
               icon="timer_off"
               color={data.summary.rto_rpo_gaps > 0 ? FORK_PALETTE.red700 : undefined}
             />
           </Box>
 
           {/* SPOFs */}
-          <Paper variant="outlined" sx={{ mb: 3 }}>
+          <Paper variant="outlined" sx={{ mb: 3, overflowX: "auto" }}>
             <Box sx={{ px: 2, py: 1, bgcolor: "action.hover" }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 {t("resilience.spofHeader")}
@@ -182,7 +210,7 @@ export default function ResilienceView() {
           </Paper>
 
           {/* Critical services */}
-          <Paper variant="outlined">
+          <Paper variant="outlined" sx={{ overflowX: "auto" }}>
             <Box sx={{ px: 2, py: 1, bgcolor: "action.hover" }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 {t("resilience.criticalHeader")}
@@ -210,13 +238,9 @@ export default function ResilienceView() {
                         {c.name}
                       </Box>
                     </TableCell>
-                    <TableCell>
-                      {c.rto || <Chip size="small" color="warning" label={t("resilience.missing")} />}
-                    </TableCell>
-                    <TableCell>
-                      {c.rpo || <Chip size="small" color="warning" label={t("resilience.missing")} />}
-                    </TableCell>
-                    <TableCell>{c.recovery_tier || "—"}</TableCell>
+                    <TableCell>{target(c.rto)}</TableCell>
+                    <TableCell>{target(c.rpo)}</TableCell>
+                    <TableCell>{tierLabel(c)}</TableCell>
                     <TableCell align="center">{c.chain_size}</TableCell>
                   </TableRow>
                 ))}
@@ -225,7 +249,7 @@ export default function ResilienceView() {
           </Paper>
 
           {/* RTO/RPO coverage gaps */}
-          <Paper variant="outlined" sx={{ mb: 3 }}>
+          <Paper variant="outlined" sx={{ mb: 3, overflowX: "auto" }}>
             <Box sx={{ px: 2, py: 1, bgcolor: "action.hover" }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                 {t("resilience.gapsHeader")}
@@ -243,7 +267,11 @@ export default function ResilienceView() {
                 {data.rto_rpo_gaps.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={3} align="center" sx={{ py: 4, color: "text.secondary" }}>
-                      {t("resilience.noGaps")}
+                      {t(
+                        data.recovery_targets_available
+                          ? "resilience.noGaps"
+                          : "resilience.targetsNotAvailable",
+                      )}
                     </TableCell>
                   </TableRow>
                 ) : (

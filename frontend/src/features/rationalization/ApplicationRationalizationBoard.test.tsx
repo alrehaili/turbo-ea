@@ -122,6 +122,15 @@ describe("the page", () => {
     expect(address()).toBe("/rationalization?tab=assessments");
   });
 
+  it("lists the number of users: 0 is a count, none is not recorded", async () => {
+    show("/rationalization");
+    await screen.findByText("Archive add", { selector: "td *" });
+    const [head, ...rows] = tables()[0];
+    const users = (name: string) => rows.find((r) => r[0].startsWith(name))?.[head.indexOf("Users")];
+    expect(users("Archive add")).toBe("0");
+    expect(users("Archive both")).toBe("Not recorded");
+  });
+
   it("shows only the assessments where no fit is scored", async () => {
     setSemanticProfile("default");
     show("/rationalization");

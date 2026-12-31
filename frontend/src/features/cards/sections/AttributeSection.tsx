@@ -22,11 +22,14 @@ import {
   isEnforcedRequiredField,
   requiredFieldState,
   isWriteLockedField,
+  numberProblem,
   useFieldHelp,
   CARD_DETAIL_INTERNAL_FIELD_KEYS,
 } from "@/features/cards/sections/cardDetailUtils";
 import HelpTip from "@/components/HelpTip";
 import SectionEditButton, { SECTION_ACTIONS_SX } from "./SectionEditButton";
+import OptionalFieldsToggle from "./OptionalFieldsToggle";
+import { isRestrictedField, useOptionalFields } from "@/features/cards/fieldVisibility";
 import Tooltip from "@mui/material/Tooltip";
 import { useCurrency } from "@/hooks/useCurrency";
 import { useResolveLabel, useFieldLabel } from "@/hooks/useResolveLabel";
@@ -187,6 +190,14 @@ function AttributeSection({
   const filteredFields = badgeFilter
     ? visibleFields.filter((f) => f.badge === badgeFilter)
     : visibleFields;
+  // Reading shows what is recorded or required; the rest unfolds on request.
+  // Editing always offers `filteredFields`.
+  const optional = useOptionalFields(
+    filteredFields,
+    card.attributes,
+    canViewCosts,
+    canEdit ? undefined : expandOn,
+  );
 
   // Compute per-field validation errors for this section's draft: URL format
   // plus the mandatory-field rule, the API's own (`requiredFieldState`):
@@ -215,6 +226,8 @@ function AttributeSection({
         }
       }
     }
+    const limit = numberProblem(f, attrs[f.key], (card.attributes || {})[f.key]);
+    if (limit) fieldErrors[f.key] = t(`cards:attributes.number.${limit}`, { min: f.min });
     if (!calculatedFieldKeys.includes(f.key)) {
       const required = requiredFieldState(f, (card.attributes || {})[f.key], attrs[f.key]);
       if (required === "cleared") fieldErrors[f.key] = t("validation:requiredCleared");
@@ -315,13 +328,17 @@ function AttributeSection({
   }).length;
 
   // Required fields among the visible ones that are still empty.
-  const missingFields = visibleFields.filter(
+  const requiredEmpty = visibleFields.filter(
     (f) =>
       isEnforcedRequiredField(f) &&
+      !isRestrictedField(f, canViewCosts) &&
       !calculatedFieldKeys.includes(f.key) &&
       isEmptyAttrValue((card.attributes || {})[f.key]),
-  );
-  const requiredEmpty = missingFields.length;
+  ).length;
+  // Only empty optional fields: one line stands for all of them (UX-03).
+  const nothingToShow =
+    filled === 0 &&
+    !visibleFields.some((f) => f.required || isRestrictedField(f, canViewCosts));
 
   // What a person could put here, and whether the platform fills all of it.
   const fillableFields = visibleFields.filter(
@@ -333,10 +350,10 @@ function AttributeSection({
   const namesOf = (fields: FieldDef[]) =>
     formatList(fields.map((f) => fieldLabel(f)), i18n.language);
   // The second sentence of an empty section: what may be added, for somebody
-  // who may add it. A missing required field is named by its own chip instead.
+  // who may add it.
   const emptyHint = allAutomatic
     ? t("attributes.emptyAutomatic")
-    : canEdit && requiredEmpty === 0 && fillableFields.length > 0
+    : canEdit && fillableFields.length > 0
       ? t(
           fillableFields.length > EMPTY_HINT_FIELDS
             ? "attributes.emptyHintExamples"
@@ -353,17 +370,17 @@ function AttributeSection({
     | { kind: "group"; name: string; fields: FieldDef[] }
     | { kind: "run"; fields: FieldDef[] };
 
-  const buildColumnItems = (colNum: 0 | 1): ColumnItem[] => {
+  const buildColumnItems = (fields: FieldDef[], colNum: 0 | 1): ColumnItem[] => {
     const items: ColumnItem[] = [];
     const seenGroups = new Set<string>();
-    for (const field of filteredFields) {
+    for (const field of fields) {
       const fieldCol = is2Col ? (field.column ?? 0) : 0;
       if (fieldCol !== colNum) continue;
       if (field.group) {
         if (seenGroups.has(field.group)) continue;
         seenGroups.add(field.group);
         // Collect all fields in this group that belong to this column
-        const gFields = filteredFields.filter((f) => f.group === field.group && (is2Col ? (f.column ?? 0) : 0) === colNum);
+        const gFields = fields.filter((f) => f.group === field.group && (is2Col ? (f.column ?? 0) : 0) === colNum);
         items.push({ kind: "group", name: field.group, fields: gFields });
       } else {
         items.push({ kind: "field", field });
@@ -371,9 +388,6 @@ function AttributeSection({
     }
     return items;
   };
-
-  const col0Items = buildColumnItems(0);
-  const col1Items = is2Col ? buildColumnItems(1) : [];
 
   const [expanded, setExpanded] = useSyncedExpanded(
     initialExpanded ?? section.defaultExpanded !== false,
@@ -460,6 +474,7 @@ function AttributeSection({
             ) : null}
           </Typography>
           {isEnforcedRequiredField(field) &&
+          !isRestrictedField(field, canViewCosts) &&
           isEmptyAttrValue((card.attributes || {})[field.key]) ? (
             <Box>
               <Chip
@@ -613,21 +628,29 @@ function AttributeSection({
     );
 
   // Render the full section body with column layout
-  const renderSectionBody = (isEdit: boolean) => (
-    <>
-      {renderBadgeFilter()}
-      {!is2Col ? (
-        renderColumnItems(col0Items, isEdit)
-      ) : (
-        <Box sx={{ display: "flex", gap: 3, flexDirection: "column", "@container (min-width: 780px)": { flexDirection: "row" } }}>
-          <Box sx={{ flex: 1 }}>{renderColumnItems(col0Items, isEdit)}</Box>
-          {col1Items.length > 0 && (
-            <Box sx={{ flex: 1 }}>{renderColumnItems(col1Items, isEdit)}</Box>
-          )}
-        </Box>
-      )}
-    </>
-  );
+  const renderSectionBody = (isEdit: boolean) => {
+    const fields = isEdit ? filteredFields : optional.shown;
+    const col0Items = buildColumnItems(fields, 0);
+    const col1Items = is2Col ? buildColumnItems(fields, 1) : [];
+    return (
+      <>
+        {renderBadgeFilter()}
+        {!is2Col ? (
+          renderColumnItems(col0Items, isEdit)
+        ) : (
+          <Box sx={{ display: "flex", gap: 3, flexDirection: "column", "@container (min-width: 780px)": { flexDirection: "row" } }}>
+            {/* A column with nothing to show leaves its room to the other. */}
+            {[col0Items, col1Items].map(
+              (items, i) =>
+                items.length > 0 && (
+                  <Box key={i} sx={{ flex: 1 }}>{renderColumnItems(items, isEdit)}</Box>
+                ),
+            )}
+          </Box>
+        )}
+      </>
+    );
+  };
 
   // The pencil and "Fill in": the form is no use folded away, and the keyboard
   // continues at its first field.
@@ -638,6 +661,15 @@ function AttributeSection({
     setFocusKey(fillableFields[0]?.key ?? null);
   };
   const sectionTitle = rl(section.section, section.translations);
+  const fillInButton = canEdit && fillableFields.length > 0 && (
+    <Button
+      size="small"
+      startIcon={<MaterialSymbol icon="edit" size={16} />}
+      onClick={startEditing}
+    >
+      {t("attributes.fillIn")}
+    </Button>
+  );
 
   // Nothing this card could show or fill in here: say so in one line, with no
   // count, no pencil and nothing to unfold.
@@ -694,7 +726,7 @@ function AttributeSection({
               sx={{ height: 20, fontSize: "0.65rem" }}
             />
           )}
-          {!expanded && filled === 0 && requiredEmpty === 0 && (
+          {!expanded && nothingToShow && (
             <Typography variant="body2" color="text.secondary">
               {t("attributes.sectionEmpty")}
             </Typography>
@@ -732,10 +764,9 @@ function AttributeSection({
             </Box>
             )}
           </Box>
-        ) : filled === 0 && visibleFields.length > 0 ? (
+        ) : nothingToShow ? (
           // Nothing recorded yet: one line instead of a column of dashes. It
-          // counts nothing, since an empty optional field is not a defect; only
-          // a missing required one is named and marked (UX-03).
+          // counts nothing, since an empty optional field is not a defect.
           <Box
             data-testid="empty-section"
             sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}
@@ -744,35 +775,15 @@ function AttributeSection({
               {t("attributes.emptySection", { section: sectionTitle })}
               {emptyHint && ` ${emptyHint}`}
             </Typography>
-            {requiredEmpty > 0 && (
-              <Chip
-                size="small"
-                color="warning"
-                variant="outlined"
-                label={t("attributes.emptyRequired", { fields: namesOf(missingFields) })}
-                sx={{
-                  height: "auto",
-                  minHeight: 20,
-                  // It names fields: ink that can be read, the border warns.
-                  color: "text.primary",
-                  fontSize: "0.65rem",
-                  "& .MuiChip-label": { whiteSpace: "normal" },
-                }}
-              />
-            )}
-            {canEdit && fillableFields.length > 0 && (
-              <Button
-                size="small"
-                startIcon={<MaterialSymbol icon="edit" size={16} />}
-                onClick={startEditing}
-              >
-                {t("attributes.fillIn")}
-              </Button>
-            )}
+            {fillInButton}
           </Box>
         ) : (
           <Box sx={{ containerType: "inline-size" }}>
             {renderSectionBody(false)}
+            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {filled === 0 && requiredEmpty > 0 && fillInButton}
+              <OptionalFieldsToggle section={sectionTitle} optional={optional} />
+            </Box>
           </Box>
         )}
         {footer}

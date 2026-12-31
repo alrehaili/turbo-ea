@@ -117,6 +117,44 @@
       }
      },
      {
+      "key": "personalData",
+      "ref": "DA-01-A017",
+      "label": "Personal Data",
+      "type": "single_select",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "بيانات شخصية"
+      },
+      "options": [
+       {
+        "key": "yes",
+        "label": "Yes",
+        "translations": {
+         "ar": "نعم"
+        }
+       },
+       {
+        "key": "no",
+        "label": "No",
+        "translations": {
+         "ar": "لا"
+        }
+       },
+       {
+        "key": "notAssessed",
+        "label": "Not Assessed",
+        "translations": {
+         "ar": "لم يُقيَّم"
+        }
+       }
+      ],
+      "help": "Whether the data can identify a person. This is separate from Information Classification: public data may be personal too.",
+      "helpTranslations": {
+       "ar": "هل يمكن للبيانات تحديد هوية شخص. وهذا مستقل عن تصنيف المعلومات، فقد تكون البيانات العامة شخصية أيضًا."
+      }
+     },
+     {
       "key": "storageClassification",
       "ref": "DA-01-A007",
       "label": "Storage Classification",
@@ -197,6 +235,22 @@
       "help": "Structured: tables. Semi-structured: files with tags, such as JSON. Unstructured: documents, images, audio.",
       "helpTranslations": {
        "ar": "مهيكلة: جداول. شبه مهيكلة: ملفات بوسوم مثل JSON. غير مهيكلة: مستندات وصور وصوت."
+      }
+     },
+     {
+      "key": "retentionPeriod",
+      "ref": "DA-01-A018",
+      "label": "Retention Period (years)",
+      "type": "number",
+      "required": false,
+      "weight": 0,
+      "translations": {
+       "ar": "مدة الاحتفاظ (بالسنوات)"
+      },
+      "min": 0,
+      "help": "How long the data is kept, in years: 0.5 is six months. 0 means it is not kept after use. Leave empty when not known, and describe permanent retention in Data Storage Rules.",
+      "helpTranslations": {
+       "ar": "مدة الاحتفاظ بالبيانات بالسنوات: 0.5 تعني ستة أشهر. وتعني 0 عدم الاحتفاظ بها بعد الاستخدام. اتركه فارغًا إذا كانت غير معروفة، وصف الاحتفاظ الدائم في قواعد تخزين البيانات."
       }
      },
      {

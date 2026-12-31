@@ -5,14 +5,17 @@ Maps critical business services down through their dependency chains
 
 * **Critical services** — cards flagged business-critical, with RTO/RPO and
   recovery tier read from the first-class ``rto`` / ``rpo`` / ``recoveryTier``
-  Application fields (migration 158).
+  Application fields (migration 158). GovOrg records both targets in hours, as
+  numbers: 0 is the strictest target, never a missing one.
 * **Single points of failure (SPOFs) / concentration risk** — nodes that two or
   more distinct critical services depend on (the more critical services reach a
   node, the higher its blast radius if it fails).
 * **RTO/RPO coverage gaps** — critical services missing recovery objectives.
 
-Reuses the same undirected dependency walk as ``impact_service`` so the three
-change-governance views stay consistent. DORA / NIS2-aligned.
+The standard metamodel is walked in both directions, as in ``impact_service``'s
+connected mode. GovOrg says for every relationship which way a change travels, so
+there the chain holds only what the service depends on: an owning unit or a
+strategic goal is no point of failure. DORA / NIS2-aligned.
 """
 
 from __future__ import annotations
@@ -25,29 +28,54 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.relation import Relation
+from app.models.relation_type import RelationType
 from app.models.risk import Risk
 from app.services import semantics
 from app.services.card_read_scope import CardReadScope
-from app.services.criticality import is_critical
+from app.services.criticality import criticality_value, is_critical
+from app.services.impact_semantics import propagates
 from app.services.lifecycle import lifecycle_in_effect_sql
 
+TARGETS = ("rto", "rpo")
 
-def _attr(card: Card, key: str) -> str | None:
-    val = (card.attributes or {}).get(key)
-    return str(val) if val else None
+
+def recorded(attributes: dict | None, key: str) -> str | int | float | None:
+    """The recorded recovery value; ``None`` when nothing is. 0 is a value."""
+    val = (attributes or {}).get(key)
+    if val is None or isinstance(val, (bool, dict, list)):
+        return None
+    if isinstance(val, (int, float)):
+        return val if semantics.is_govorg() else str(val)
+    return str(val).strip() or None
 
 
 def _is_critical(card: Card) -> bool:
+    """A critical service. GovOrg records criticality on infrastructure and AI
+    components as well: those are what a service depends on, not services."""
+    if semantics.is_govorg() and card.type != "Application":
+        return False
     return is_critical(card.attributes)
+
+
+def _recordable_targets(fields_schema: list | None) -> set[str]:
+    """The recovery targets a card of this type has a field for."""
+    if not semantics.is_govorg():
+        return set(TARGETS)
+    fields = {f.get("key") for s in fields_schema or [] for f in s.get("fields") or []}
+    return fields & set(TARGETS)
 
 
 async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: CardReadScope) -> dict:
     """Compute critical-service chains, SPOFs, and RTO/RPO gaps."""
-    ct_res = await db.execute(select(CardType.key, CardType.category, CardType.is_hidden))
+    ct_res = await db.execute(
+        select(CardType.key, CardType.category, CardType.is_hidden, CardType.fields_schema)
+    )
     layer_by_type: dict[str, str | None] = {}
     hidden: set[str] = set()
-    for key, category, is_hidden in ct_res.all():
+    targets: dict[str, set[str]] = {}
+    for key, category, is_hidden, fields_schema in ct_res.all():
         layer_by_type[key] = category
+        targets[key] = _recordable_targets(fields_schema)
         if is_hidden:
             hidden.add(key)
 
@@ -61,11 +89,18 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
     # Current-state reader: only relations in effect today count as a
     # dependency (services/graph_scope.py, services/lifecycle.py).
     rels_res = await db.execute(select(Relation).where(lifecycle_in_effect_sql(Relation)))
+    propagation: dict[str, str | None] = {}
+    if semantics.is_govorg():
+        rt_res = await db.execute(select(RelationType.key, RelationType.impact_propagation))
+        propagation = {key: value for key, value in rt_res.all()}
+    # card -> the cards whose failure reaches it.
     adj: dict[uuid.UUID, set[uuid.UUID]] = {}
     for r in rels_res.scalars().all():
         if r.source_id in card_map and r.target_id in card_map:
-            adj.setdefault(r.source_id, set()).add(r.target_id)
-            adj.setdefault(r.target_id, set()).add(r.source_id)
+            if not semantics.is_govorg() or propagates(propagation.get(r.type), from_source=False):
+                adj.setdefault(r.source_id, set()).add(r.target_id)
+            if not semantics.is_govorg() or propagates(propagation.get(r.type), from_source=True):
+                adj.setdefault(r.target_id, set()).add(r.source_id)
 
     critical_roots = [c for c in card_map.values() if _is_critical(c)]
 
@@ -87,17 +122,17 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
             if nid != root.id:
                 concentration.setdefault(nid, set()).add(root.id)
 
-        rto = _attr(root, "rto")
-        rpo = _attr(root, "rpo")
+        rto = recorded(root.attributes, "rto")
+        rpo = recorded(root.attributes, "rpo")
         critical_rows.append(
             {
                 "id": str(root.id),
                 "name": root.name,
                 "type": root.type,
-                "criticality": _attr(root, "businessCriticality"),
+                "criticality": criticality_value(root.attributes),
                 "rto": rto,
                 "rpo": rpo,
-                "recovery_tier": _attr(root, "recoveryTier"),
+                "recovery_tier": recorded(root.attributes, "recoveryTier"),
                 "chain_size": len(visited) - 1,
             }
         )
@@ -132,10 +167,11 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
         if source_ref
     }
 
-    # RTO/RPO coverage gaps among critical services.
+    # RTO/RPO coverage gaps among critical services. A target the metamodel has
+    # no field for is not available, never missing.
     gaps: list[dict] = []
     for row in critical_rows:
-        missing = [k for k in ("rto", "rpo") if not row[k]]
+        missing = [k for k in TARGETS if k in targets[row["type"]] and row[k] is None]
         if missing:
             promoted = risk_by_card.get(row["id"])
             gaps.append(
@@ -155,6 +191,7 @@ async def gather_resilience(db: AsyncSession, *, depth: int = 4, read_scope: Car
             "supplier_spofs": sum(1 for s in spofs if s["is_supplier"]),
             "rto_rpo_gaps": len(gaps),
         },
+        "recovery_targets_available": bool(targets.get("Application", set(TARGETS))),
         "critical_services": critical_rows,
         "spofs": spofs,
         "rto_rpo_gaps": gaps,

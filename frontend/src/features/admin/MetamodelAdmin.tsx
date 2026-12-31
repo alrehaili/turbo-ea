@@ -39,6 +39,7 @@ import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { api } from "@/api/client";
 import type { CardType as FSType, RelationType as RType } from "@/types";
 import { TypeDetailDrawer, MetamodelGraph } from "./metamodel";
+import TypeActivationDialog from "./metamodel/TypeActivationDialog";
 import RelationsTabContent from "./metamodel/RelationsTabContent";
 import LifecyclePhaseHelpPanel from "./metamodel/LifecyclePhaseHelpPanel";
 import MetamodelReleasePanel from "./metamodel/MetamodelReleasePanel";
@@ -102,7 +103,10 @@ export default function MetamodelAdmin() {
   const [types, setTypes] = useState<FSType[]>([]);
   const [relationTypes, setRelationTypes] = useState<RType[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showHidden, setShowHidden] = useState(false);
+  // Inactive building blocks stay in sight here: this is where they come back.
+  const [hiddenShown, setShowHidden] = useState<boolean | null>(null);
+  const showHidden = hiddenShown ?? frameworkProfile === "govorg";
+  const [switching, setSwitching] = useState<FSType | null>(null);
 
   /* --- Drawer state --- */
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -235,7 +239,7 @@ export default function MetamodelAdmin() {
                   onChange={(e) => setShowHidden(e.target.checked)}
                 />
               }
-              label={t("metamodel.showHiddenTypes")}
+              label={t(frameworkProfile === "govorg" ? "metamodel.activation.showInactive" : "metamodel.showHiddenTypes")}
             />
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
               <Button
@@ -371,6 +375,17 @@ export default function MetamodelAdmin() {
                             t("metamodel.uncategorized")}
                         </Typography>
                       </Box>
+                      {isDefinitionRow(ct) && (
+                        <Tooltip title={t(ct.is_hidden ? "metamodel.activation.activate" : "metamodel.activation.deactivate")}>
+                          <Switch
+                            size="small"
+                            checked={!ct.is_hidden}
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={() => setSwitching(ct)}
+                            slotProps={{ input: { "aria-label": t("metamodel.activation.switch", { label: typeLabel(ct) }) } }}
+                          />
+                        </Tooltip>
+                      )}
                       {!isDefinitionRow(ct) && (
                       <Tooltip title={ct.is_hidden ? t("common:actions.restore") : t("metamodel.hidden")}>
                         <IconButton
@@ -444,7 +459,7 @@ export default function MetamodelAdmin() {
                       {ct.is_hidden && (
                         <Chip
                           size="small"
-                          label={t("metamodel.hidden")}
+                          label={t(isDefinitionRow(ct) ? "metamodel.activation.inactive" : "metamodel.hidden")}
                           sx={{ height: 22, fontSize: 11 }}
                         />
                       )}
@@ -542,6 +557,12 @@ export default function MetamodelAdmin() {
       {/* ============================================================ */}
       {/*  Type Detail Dialog                                          */}
       {/* ============================================================ */}
+      <TypeActivationDialog
+        cardType={switching}
+        types={types}
+        onClose={() => setSwitching(null)}
+        onChanged={refresh}
+      />
       <TypeDetailDrawer
         open={drawerOpen}
         typeKey={selectedTypeKey}

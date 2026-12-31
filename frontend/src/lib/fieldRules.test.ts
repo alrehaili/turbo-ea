@@ -9,8 +9,43 @@ import {
   isValidUrl,
   isWriteLockedField,
   missingRequiredFields,
+  numberProblem,
   requiredFieldState,
 } from "./fieldRules";
+
+describe("numberProblem", () => {
+  const hours = { type: "number", min: 0 } as const;
+  const count = { type: "number", min: 0, integer: true } as const;
+
+  it.each([
+    [hours, 0, null],
+    [hours, 0.25, null],
+    [hours, -0.5, "min"],
+    [count, 0, null],
+    [count, 12, null],
+    [count, 2.5, "integer"],
+    [count, "2.5", "integer"],
+    [count, -2.5, "min"],
+    [{ type: "number", min: 5 } as const, 4, "min"],
+    [{ type: "number" } as const, -2.5, null],
+    [{ type: "text", min: 0 } as const, -1, null],
+  ])("%o with %s is %s", (field, value, expected) => {
+    expect(numberProblem(field, value)).toBe(expected);
+  });
+
+  it("leaves an empty field alone", () => {
+    for (const empty of [undefined, null, ""]) expect(numberProblem({ ...hours, min: 1 }, empty)).toBeNull();
+  });
+
+  it("does not hold a stored value to a limit that came later", () => {
+    expect(numberProblem(hours, -1, -1)).toBeNull();
+    expect(numberProblem(hours, -2, -1)).toBe("min");
+  });
+
+  it("leaves text that is no number to the type check", () => {
+    expect(numberProblem(count, "abc")).toBeNull();
+  });
+});
 
 describe("isValidUrl", () => {
   it("accepts an empty value: an empty link is not a wrong link", () => {
@@ -78,6 +113,7 @@ describe("cardDetailUtils re-exports", () => {
     expect(viaCardDetail.isValidUrl).toBe(isValidUrl);
     expect(viaCardDetail.isWriteLockedField).toBe(isWriteLockedField);
     expect(viaCardDetail.missingRequiredFields).toBe(missingRequiredFields);
+    expect(viaCardDetail.numberProblem).toBe(numberProblem);
     expect(viaCardDetail.requiredFieldState).toBe(requiredFieldState);
   });
 });

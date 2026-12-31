@@ -3,6 +3,7 @@
 import pytest
 
 from app.services import criticality as c
+from app.services import semantics
 from app.services.seed import BUSINESS_CRITICALITY_OPTIONS
 
 
@@ -77,3 +78,31 @@ def test_risk_impact_for(value, impact):
 
 def test_risk_impact_for_uses_default_when_unclassified():
     assert c.risk_impact_for({"businessCriticality": "customTier"}, "low") == "low"
+
+
+@pytest.fixture
+def govorg():
+    semantics.use_profile(semantics.GOVORG)
+    yield
+    semantics.use_profile(None)
+
+
+@pytest.mark.parametrize(
+    ("value", "tier"),
+    [
+        ("critical", c.MISSION_CRITICAL),
+        ("high", c.BUSINESS_CRITICAL),
+        ("medium", c.OPERATIONAL),
+        ("low", c.ADMINISTRATIVE),
+        ("notAssessed", None),
+    ],
+)
+def test_govorg_reads_its_own_field(govorg, value, tier):
+    card = {"criticality": value, "businessCriticality": "administrativeService"}
+    assert c.criticality_value(card) == value
+    assert c.card_criticality_tier(card) == tier
+    assert c.is_critical(card) is (value in ("critical", "high"))
+
+
+def test_each_metamodel_ignores_the_field_of_the_other():
+    assert c.criticality_value({"criticality": "critical"}) is None

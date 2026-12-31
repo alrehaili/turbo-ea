@@ -1,4 +1,4 @@
-"""Two reviewed updates for a database on the frozen NORA metamodel (GD-37).
+"""Three reviewed updates for a database on the frozen NORA metamodel (GD-37).
 
 No seeder or migration touches that metamodel, so a better card layout reaches it
 only when an administrator previews and applies it here. What an update says is
@@ -6,11 +6,13 @@ data (``app/metamodel/nora/updates.json``); this module compares it with the car
 types as they are now:
 
 * ``layout`` — where each field stands on the card, its section and its label;
-* ``weights`` — the infrastructure fields whose weight was their list position.
+* ``weights`` — the infrastructure fields whose weight was their list position;
+* ``names`` — section names that say what the section holds (UX-05), offered once
+  ``layout`` is applied, because that update makes the sections.
 
 Nothing here adds or removes a field, an option, a card or a value. A field the
-file does not know keeps its place and is named in the preview, and a label or a
-weight an administrator changed is left alone.
+file does not know keeps its place and is named in the preview, and a label, a
+weight or a section name an administrator changed is left alone.
 """
 
 from __future__ import annotations
@@ -34,8 +36,8 @@ from app.services.hierarchy import HIERARCHY_LEVEL_KEY
 from app.services.section_layout import carry_section_config
 
 PROFILE = "nora"
-LAYOUT, WEIGHTS = "layout", "weights"
-UPDATES = (LAYOUT, WEIGHTS)
+LAYOUT, WEIGHTS, NAMES = "layout", "weights", "names"
+UPDATES = (LAYOUT, WEIGHTS, NAMES)
 #: ``general_settings`` key: ``{update: version applied}``.
 APPLIED = "noraUpdates"
 _FILE = Path(__file__).resolve().parent.parent / "metamodel" / PROFILE / "updates.json"
@@ -65,12 +67,21 @@ class TypeChange:
     local_fields: list[str] = field(default_factory=list)
     #: Duplicates left on the card because some cards hold their value only there.
     kept_visible: list[str] = field(default_factory=list)
+    #: Section renames: the names before and after, in English and in Arabic.
+    section_names: list[dict] = field(default_factory=list)
+    #: Sections that keep an administrator's name, or whose new name is taken.
+    kept_sections: list[str] = field(default_factory=list)
     scores: dict[str, Any] | None = None
 
     @property
     def changes(self) -> bool:
         return bool(
-            self.sections or self.moved or self.renamed or self.hidden_fields or self.weights
+            self.sections
+            or self.moved
+            or self.renamed
+            or self.hidden_fields
+            or self.weights
+            or self.section_names
         )
 
     def as_dict(self) -> dict[str, Any]:
@@ -87,6 +98,8 @@ class TypeChange:
                 "weights",
                 "local_fields",
                 "kept_visible",
+                "section_names",
+                "kept_sections",
                 "scores",
             )
         }
@@ -240,6 +253,92 @@ def weight_change(ct: CardType) -> TypeChange | None:
     )
 
 
+def _renamed(section: dict, name: str, ar: str) -> dict:
+    """``section`` under another name. Its translations in other languages said the
+    old name, so they go; the English one is kept in step where it is stored."""
+    held = section.get("translations") or {}
+    if name == section.get("section"):
+        translations = {**held, "ar": ar}
+    else:
+        translations = {"ar": ar} | ({"en": name} if "en" in held else {})
+    return {**section, "section": name, "translations": translations}
+
+
+def names_change(ct: CardType) -> TypeChange | None:
+    """The section names update for ``ct``.
+
+    A section is renamed only while it has the names it was shipped with, in both
+    languages. One an administrator or an extension named stays as it is."""
+    spec = definition()[NAMES]
+    rules = spec["types"].get(ct.key)
+    if rules is None:
+        return None
+    schema: list[dict] = copy.deepcopy(_sections(ct.fields_schema))
+    shipped = dict(definition()[LAYOUT]["types"][ct.key])
+    names: list[dict] = []
+    kept: list[str] = []
+    moved: list[dict] = []
+    continues: dict[str, str] = {}
+    for rule in rules:
+        old, new = rule["from"], rule["to"]
+        taken = {str(s.get("section")) for s in schema} - {old}
+        at = next(
+            (i for i, s in enumerate(schema) if s.get("section") == old and not s.get("ext")), None
+        )
+        if at is None:
+            # Where its fields stand now: under a name somebody else gave them.
+            keys = {k.lstrip("~") for k in shipped[old]}
+            home = max(
+                schema, key=lambda s: len(keys & {f.get("key") for f in _fields(s)}), default={}
+            )
+            if home.get("section") != new and keys & {f.get("key") for f in _fields(home)}:
+                kept.append(str(home.get("section")))
+            continue
+        section = schema[at]
+        held = section.get("translations") or {}
+        if held.get("ar") == rule["ar"] and old == new:
+            continue
+        if (
+            held.get("ar") not in (None, "", *rule["from_ar"])
+            or held.get("en") not in (None, "", old)
+            or new in taken
+        ):
+            kept.append(old)
+            continue
+        names.append({"old": old, "new": new, "old_ar": held.get("ar"), "new_ar": rule["ar"]})
+        schema[at] = _renamed(section, new, rule["ar"])
+        continues[new] = old
+        split = rule.get("split")
+        if not split:
+            continue
+        leaving = [f for f in _fields(section) if f.get("key") in split["fields"]]
+        if split["to"] in taken:
+            kept.append(split["to"])
+        elif leaving and len(leaving) < len(_fields(section)):
+            staying = [f for f in _fields(section) if f.get("key") not in split["fields"]]
+            schema[at]["fields"] = staying
+            apart = _renamed(section, split["to"], split["ar"])
+            schema.insert(at + 1, {**apart, "fields": leaving})
+            continues[split["to"]] = old
+            moved += [
+                {"field": f.get("label") or f["key"], "from": old, "to": split["to"]}
+                for f in leaving
+            ]
+    return TypeChange(
+        ct.key,
+        ct.label,
+        bool(ct.is_hidden),
+        schema,
+        carry_section_config(ct.section_config, ct.fields_schema, schema, continues)
+        if ct.section_config
+        else ct.section_config,
+        sections=[str(s.get("section")) for s in schema] if moved else [],
+        moved=moved,
+        section_names=names,
+        kept_sections=kept,
+    )
+
+
 async def _hideable(db: AsyncSession, type_key: str) -> dict[str, bool]:
     """Each duplicate field of the type: whether no card holds a value in it that
     the field it repeats does not."""
@@ -291,12 +390,12 @@ async def plan(
     types = (await db.execute(query.with_for_update() if lock else query)).scalars().all()
     out = []
     for ct in types:
-        change = (
-            layout_change(ct, hide=await _hideable(db, ct.key))
-            if update == LAYOUT
-            else weight_change(ct)
-        )
-        if change is not None and change.changes:
+        if update == LAYOUT:
+            change = layout_change(ct, hide=await _hideable(db, ct.key))
+        else:
+            change = weight_change(ct) if update == WEIGHTS else names_change(ct)
+        # A type where every name stays is still shown: the preview says why.
+        if change is not None and (change.changes or change.kept_sections):
             out.append((ct, change))
     if update == WEIGHTS:
         await _compare_scores(db, [c for _, c in out])
@@ -307,7 +406,14 @@ def digest(update: str, planned: list[tuple[CardType, TypeChange]]) -> str:
     """Names the exact result a preview showed. The scores are left out: a card
     edited since does not change what the update does."""
     content = [
-        [c.key, c.fields_schema, c.section_config, c.kept_visible, c.local_fields]
+        [
+            c.key,
+            c.fields_schema,
+            c.section_config,
+            c.kept_visible,
+            c.local_fields,
+            *([c.kept_sections] if update == NAMES else []),
+        ]
         for _, c in planned
     ]
     text = json.dumps([update, content], sort_keys=True, ensure_ascii=False)
@@ -327,7 +433,10 @@ async def general_settings(db: AsyncSession) -> dict[str, Any]:
 
 async def preview(db: AsyncSession, update: str) -> dict[str, Any]:
     version = definition()[update]["version"]
-    pending = applied_version(await general_settings(db), update) < version
+    general = await general_settings(db)
+    pending = applied_version(general, update) < version and (
+        update != NAMES or applied_version(general, LAYOUT) > 0
+    )
     planned = await plan(db, update) if pending else []
     return {
         "update": update,

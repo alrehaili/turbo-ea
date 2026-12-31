@@ -5876,9 +5876,9 @@
     ]
    },
    {
-    "section": "Assessment",
+    "section": "Product Assessment",
     "translations": {
-     "ar": "التقييم"
+     "ar": "تقييم المنتج"
     },
     "fields": [
      {
@@ -5906,6 +5906,9 @@
     ]
    }
   ],
+  "renamed_sections": {
+   "Assessment": "Product Assessment"
+  },
   "section_config": {
    "Core Information": {
     "defaultExpanded": true
@@ -5913,7 +5916,7 @@
    "Support and Licensing": {
     "defaultExpanded": false
    },
-   "Assessment": {
+   "Product Assessment": {
     "defaultExpanded": false
    },
    "__required": [

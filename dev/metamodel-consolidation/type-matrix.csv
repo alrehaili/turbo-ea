@@ -1,0 +1,73 @@
+﻿Card type key,Card type,Layer,In NORA,In GovOrg,NORA fields,GovOrg fields,Fields with the same key,Cards (examined workspace),Recommendation,Place in GovOrg,How cards move
+AIAgent,AI Agent,AI,-,yes,0,9,0,0,Retain from GovOrg,AI Agent,new to the workspace; nothing to move
+AIKnowledgeBase,AI Knowledge Base,AI,-,yes,0,7,0,0,Retain from GovOrg,AI Knowledge Base,new to the workspace; nothing to move
+AIModel,AI Model,AI,-,yes,0,12,0,0,Retain from GovOrg,AI Model,new to the workspace; nothing to move
+AIUseCase,AI Use Case,AI,-,yes,0,9,0,0,Retain from GovOrg,AI Use Case,new to the workspace; nothing to move
+Application,Application,Application,visible,yes,29,36,6,59,Already supported by GovOrg,Application,"same key, the card keeps its ID"
+ApplicationFunction,Application Function,Application,visible,yes,0,1,0,0,Already supported by GovOrg,Application Function,"same key, the card keeps its ID"
+ApplicationModule,Application Module,Application,visible,yes,0,1,0,0,Already supported by GovOrg,Application Module,"same key, the card keeps its ID"
+Interface,Technical Integration Interface,Application,visible,yes,12,9,3,33,Already supported by GovOrg,Technical Integration Interface,"same key, the card keeps its ID"
+Beneficiary,Beneficiary,Beneficiary Experience,visible,yes,0,1,0,0,Already supported by GovOrg,Beneficiary,"same key, the card keeps its ID"
+BeneficiaryJourney,Beneficiary Journey,Beneficiary Experience,visible,yes,7,2,1,0,Already supported by GovOrg,Beneficiary Journey,"same key, the card keeps its ID"
+Channel,Channel,Beneficiary Experience,visible,no,2,0,0,0,Consolidate duplicate,"Delivery Channel of Service, Communication Channel of Step",a list value; the card is archived
+Persona,Persona,Beneficiary Experience,visible,yes,5,3,0,5,Already supported by GovOrg,Persona,"same key, the card keeps its ID"
+Phase,Journey Phase,Beneficiary Experience,visible,yes,1,2,0,0,Already supported by GovOrg,Journey Phase,"same key, the card keeps its ID"
+Step,Journey Step,Beneficiary Experience,visible,yes,7,7,4,0,Already supported by GovOrg,Journey Step,"same key, the card keeps its ID"
+Activity,Activity,Business,visible,yes,5,5,4,0,Already supported by GovOrg,Activity,"same key, the card keeps its ID"
+BeneficiaryPersona,Beneficiary Persona,Business,hidden,no,1,0,0,0,Consolidate duplicate,Persona,convert
+BusinessCapability,Business Capability,Business,visible,yes,9,5,3,90,Already supported by GovOrg,Business Capability,"same key, the card keeps its ID"
+BusinessContext,Business Context,Business,hidden,no,5,0,0,18,Requires owner decision,"Processes Group, Beneficiary Journey, Product, or a card type of the workspace",choose per card or subtype; value streams have no building block
+BusinessProcess,Business Process,Business,visible,yes,16,14,8,43,Already supported by GovOrg,Business Process,"same key, the card keeps its ID"
+GovService,Service,Business,visible,yes,22,18,11,0,Already supported by GovOrg,Service,"same key, the card keeps its ID"
+Journey,Journey,Business,hidden,no,5,0,0,5,Consolidate duplicate,Beneficiary Journey with Phase and Step,convert; the text of stages stays on the journey until it is split
+JourneyImprovement,Journey Improvement,Business,hidden,no,1,0,0,0,Consolidate duplicate,Improvement Opportunities of Step,move the text; archive
+Mandate,Mandate,Business,hidden,yes,0,8,0,0,Already supported by GovOrg,Mandate,"same key, the card keeps its ID"
+ModelTemplate,Model/Template,Business,visible,yes,3,5,0,0,Already supported by GovOrg,Model/Template,"same key, the card keeps its ID"
+Organization,Organization,Business,hidden,no,5,0,0,28,Consolidate duplicate,Organizational Unit,convert; join with an existing unit where the owner says they are the same
+OrganizationalUnit,Organizational Unit,Business,visible,yes,5,4,2,7,Already supported by GovOrg,Organizational Unit,"same key, the card keeps its ID"
+Policy,Policy,Business,visible,yes,8,7,4,0,Already supported by GovOrg,Policy,"same key, the card keeps its ID"
+Position,Position,Business,visible,yes,3,3,1,0,Already supported by GovOrg,Position,"same key, the card keeps its ID"
+ProcessesGroup,Processes Group,Business,visible,yes,2,2,1,0,Already supported by GovOrg,Processes Group,"same key, the card keeps its ID"
+Product,Product,Business,visible,yes,4,2,1,0,Already supported by GovOrg,Product,"same key, the card keeps its ID"
+Role,Role,Business,visible,yes,1,1,1,0,Already supported by GovOrg,Role,"same key, the card keeps its ID"
+ServiceProvider,Service Provider,Business,visible,yes,7,3,3,1,Already supported by GovOrg,Service Provider,"same key, the card keeps its ID"
+DataAttribute,Data Attribute,Data,visible,yes,17,4,1,76,Already supported by GovOrg,Data Attribute,"same key, the card keeps its ID"
+DataDictionary,Data Dictionary,Data,hidden,no,1,0,0,0,Consolidate duplicate,glossary of the data catalog or Data Model Designer,archive after its text is taken over
+DataDomain,Data Domain,Data,hidden,yes,5,1,0,0,Already supported by GovOrg,Data Domain,"same key, the card keeps its ID"
+DataExchange,Data Exchange,Data,visible,no,5,0,0,0,Consolidate duplicate,"Interface, with Receives and Delivers",convert; Data Exchange was dropped by GD-22 and GD-37
+DataModel,Data Model,Data,-,yes,0,2,0,0,Retain from GovOrg,Data Model,new to the workspace; nothing to move
+DataObject,Data Entity,Data,visible,yes,17,8,3,15,Already supported by GovOrg,Data Entity,"same key, the card keeps its ID"
+DataProduct,Data Product,Data,hidden,no,4,0,0,0,Requires owner decision,"Product, or a card type of the workspace",choose per card
+DataTerm,Data Term,Data,hidden,no,2,0,0,0,Consolidate duplicate,Glossary Reference / Glossary Term Reference,archive after its text is taken over
+DataVault,Data Vault,Data,visible,yes,3,3,1,0,Already supported by GovOrg,Data Vault,"same key, the card keeps its ID"
+SecurityControl,Security Control,Security,visible,no,4,0,0,0,Requires owner decision,"Security Service / Hardware / Software, or the GRC module",choose per card
+SecurityFunction,Security Function,Security,hidden,no,1,0,0,0,Consolidate duplicate,Security Service,convert
+SecurityHardware,Security Hardware,Security,visible,yes,12,12,6,0,Already supported by GovOrg,Security Hardware,"same key, the card keeps its ID"
+SecurityService,Security Service,Security,visible,yes,7,12,2,0,Already supported by GovOrg,Security Service,"same key, the card keeps its ID"
+SecuritySoftware,Security Software,Security,visible,yes,10,12,5,0,Already supported by GovOrg,Security Software,"same key, the card keeps its ID"
+Initiative,Initiative,Strategy,visible,yes,17,7,3,24,Already supported by GovOrg,Initiative or Project,"GovOrg puts delivery, budget and PPM on Project (GD-15): each initiative is classified"
+KPI,KPI,Strategy,visible,yes,14,13,8,11,Already supported by GovOrg,KPI,"same key, the card keeps its ID"
+Mission,Mission,Strategy,visible,yes,2,3,1,0,Already supported by GovOrg,Mission,"same key, the card keeps its ID"
+Objective,Objective,Strategy,visible,yes,6,4,1,9,Already supported by GovOrg,Objective,"same key, the card keeps its ID"
+Pillar,Pillar,Strategy,visible,yes,3,2,0,0,Already supported by GovOrg,Pillar,"same key, the card keeps its ID"
+Platform,Platform,Strategy,hidden,no,1,0,0,4,Requires owner decision,"Infrastructure Cluster, Cloud Environment, Technology Product or Application",choose per card
+Project,Project,Strategy,visible,yes,13,11,5,0,Already supported by GovOrg,Project,"same key, the card keeps its ID"
+Vision,Vision,Strategy,visible,yes,2,3,1,0,Already supported by GovOrg,Vision,"same key, the card keeps its ID"
+CloudEnvironment,Cloud Environment,Technology,-,yes,0,12,0,0,Retain from GovOrg,Cloud Environment,new to the workspace; nothing to move
+ContainerizationEngine,Containerization Engine,Technology,visible,yes,10,10,6,0,Already supported by GovOrg,Containerization Engine,"same key, the card keeps its ID"
+Datacenter,Data Center,Technology,visible,yes,9,11,3,0,Already supported by GovOrg,Data Center,"same key, the card keeps its ID"
+ITComponent,IT Component,Technology,hidden,no,37,0,0,32,Consolidate duplicate,"Technology Product, or an installed asset (Server, Storage, ...)",hardware may be an asset: choose per card; AI models become AI Model
+InfrastructureCluster,Infrastructure Cluster,Technology,-,yes,0,9,0,0,Retain from GovOrg,Infrastructure Cluster,new to the workspace; nothing to move
+InfrastructureManagementTool,Infrastructure Management Tool,Technology,visible,yes,9,10,5,0,Already supported by GovOrg,Infrastructure Management Tool,"same key, the card keeps its ID"
+InfrastructureService,Infrastructure Service,Technology,visible,yes,10,12,5,0,Already supported by GovOrg,Infrastructure Service,"same key, the card keeps its ID"
+License,License,Technology,visible,yes,9,10,4,0,Already supported by GovOrg,License,"same key, the card keeps its ID"
+Location,Location,Technology,hidden,no,1,0,0,0,Consolidate duplicate,Facility Location and Country of Data Center,archive after its text is taken over
+NetworkCircuit,Network Link,Technology,visible,yes,10,11,3,0,Already supported by GovOrg,Network Link,"same key, the card keeps its ID"
+NetworkDevice,Network Device,Technology,visible,yes,13,11,7,0,Already supported by GovOrg,Network Device,"same key, the card keeps its ID"
+PeripheralDevice,Peripheral Device,Technology,visible,yes,12,12,4,0,Already supported by GovOrg,Peripheral Device,"same key, the card keeps its ID"
+PhysicalHost,Physical Host,Technology,visible,yes,18,16,8,0,Already supported by GovOrg,Physical Host,"same key, the card keeps its ID"
+Provider,Provider,Technology,hidden,no,7,0,0,15,Consolidate duplicate,Service Provider,convert; join with an existing provider where they are the same
+Server,Server,Technology,visible,yes,18,17,7,0,Already supported by GovOrg,Server,"same key, the card keeps its ID"
+Storage,Storage,Technology,visible,yes,11,13,6,0,Already supported by GovOrg,Storage,"same key, the card keeps its ID"
+TechCategory,Tech Category,Technology,hidden,no,1,0,0,16,Consolidate duplicate,field Product Category of Technology Product,the category becomes the field value; the card is archived
+TechnologyProduct,Technology Product,Technology,-,yes,0,14,0,0,Retain from GovOrg,Technology Product,new to the workspace; nothing to move

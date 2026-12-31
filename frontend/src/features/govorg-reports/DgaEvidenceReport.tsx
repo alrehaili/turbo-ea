@@ -28,6 +28,8 @@ const RESULTS: Result[] = ["compliant", "non_compliant", "not_applicable", "not_
 const SHOWN: Result[] = ["non_compliant", "approved_exception", "not_assessed", "compliant", "not_applicable"];
 const EDITABLE = ["draft", "rejected"];
 
+const hasInactive = (r: Row) => Object.keys(r.inactive).length > 0;
+
 export default function DgaEvidenceReport() {
   const { t, i18n } = useTranslation("reports");
   const { formatDate } = useDateFormat();
@@ -37,7 +39,6 @@ export default function DgaEvidenceReport() {
   const { categories } = useCardTypeCategories();
   const categoryLabel = useCategoryLabel();
   const [draft, setDraft] = useState(false);
-  const [hidden, setHidden] = useState(false);
   const [domain, setDomain] = useState("");
   const [result, setResult] = useState("");
   const [version, setVersion] = useState(0);
@@ -45,12 +46,14 @@ export default function DgaEvidenceReport() {
   const [failure, setFailure] = useState<string | null>(null);
 
   const columns = useMemo<Column<Row>[]>(() => {
-    const nameOf = (key: string) => {
+    const nameOf = (key: string, r: Row) => {
       const type = types.find((x) => x.key === key);
-      return type ? typeLabel(type) : key;
+      if (type) return typeLabel(type);
+      const names = r.inactive[key];
+      return names ? t("govorg.evidencePack.inactive", { name: names[i18n.language] ?? names.en }) : key;
     };
     const element = (r: Row) => {
-      const owner = r.types.map(nameOf);
+      const owner = r.types.map((key) => nameOf(key, r));
       if (r.kind !== "relationship") return owner.join(", ");
       return `${owner[0]} – ${r.label?.[i18n.language] ?? r.label?.en} – ${owner[1]}`;
     };
@@ -186,7 +189,7 @@ export default function DgaEvidenceReport() {
           ...(p?.decided_by ? [`${t("govorg.decidedBy")}: ${p.decided_by}${p.decision_note ? ` · ${p.decision_note}` : ""}`] : []),
           `${t("govorg.evidencePack.readiness")}: ${s.readiness_pct === null ? t("govorg.notAssessed") : pct(s.readiness_pct)} · ${t("govorg.ofTotal", { part: s.evidenced, total: s.applicable })}`,
           `${t("govorg.notAssessed")}: ${s.not_assessed} / ${s.source_items}`,
-          t(hidden ? "govorg.evidencePack.withHidden" : "govorg.evidencePack.withoutHidden"),
+          ...(d.requirements.some(hasInactive) ? [t("govorg.evidencePack.inactiveNote")] : []),
           t("govorg.evidencePack.mappingNote"),
           t("govorg.evidencePack.internalNote"),
           ...(d.restricted ? [t("govorg.restricted")] : []),
@@ -207,7 +210,7 @@ export default function DgaEvidenceReport() {
         title={t("govorg.evidencePack.title")}
         icon="folder_check"
         help={t("govorg.evidencePack.help")}
-        path={`/reports/govorg/dga-evidence?draft=${draft}&include_hidden=${hidden}`}
+        path={`/reports/govorg/dga-evidence?draft=${draft}`}
         refetchKey={version}
         sheets={(d) => [sheet(t("govorg.evidencePack.matrix"), columns, d.requirements)]}
       >
@@ -220,7 +223,6 @@ export default function DgaEvidenceReport() {
                 {(d.has_draft || draft) && (
                   <FormControlLabel control={<Switch checked={draft} onChange={(e) => setDraft(e.target.checked)} />} label={t("govorg.evidencePack.showDraft")} />
                 )}
-                <FormControlLabel control={<Switch checked={hidden} onChange={(e) => setHidden(e.target.checked)} />} label={t("govorg.evidencePack.countHidden")} />
                 <TextField select size="small" label={t("govorg.evidencePack.domain")} value={domain} onChange={(e) => setDomain(e.target.value)} sx={{ minWidth: 200 }}>
                   <MenuItem value="">{t("govorg.all")}</MenuItem>
                   {domains(d).map((x) => (

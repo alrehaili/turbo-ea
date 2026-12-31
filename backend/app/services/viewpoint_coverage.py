@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.card import Card
 from app.models.card_type import CardType
 from app.models.viewpoint_definition import ViewpointDefinition
+from app.services import semantics
 from app.services.card_read_scope import CardReadScope
 
 COMPLETE = "complete"
@@ -122,8 +123,12 @@ async def viewpoint_coverage(db: AsyncSession, read_scope: CardReadScope) -> dic
         .all()
     )
     type_hidden = {
-        key: bool(hidden)
-        for key, hidden in (await db.execute(select(CardType.key, CardType.is_hidden))).all()
+        # An inactive GovOrg building block still counts, as one without cards:
+        # switching it off must not make a viewpoint look complete.
+        key: bool(hidden) and profile != semantics.GOVORG
+        for key, hidden, profile in (
+            await db.execute(select(CardType.key, CardType.is_hidden, CardType.source_profile))
+        ).all()
     }
     wanted = {
         key

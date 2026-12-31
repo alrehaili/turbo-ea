@@ -1,12 +1,12 @@
 {
  "profile": "govorg",
- "version": "1.8.0",
+ "version": "1.10.0",
  "specification": "FC06.1",
  "baseline_sha256": "df3a49f9b3d402d2f8862a50a5956582bff50709e274e072870ef2fe31f21e80",
- "hash": "dfecb8d04eea2857672694d78f9d6a3740664c0dca7970ac800d5d0bdfd9dc1f",
+ "hash": "0cb7a45a4be7d271b1c9ddd662e88ee6917419eac83b44bce90b42c5af856ca0",
  "counts": {
   "blocks": 55,
-  "attributes": 714,
+  "attributes": 721,
   "attribute_disposition": {
    "canonical_relationship_projection": 65,
    "controlled_source_reference": 36,
@@ -15,11 +15,11 @@
    "derived_read_only": 17,
    "native_inherited_override": 2,
    "native_shared_field": 186,
-   "on_demand_field": 198,
+   "on_demand_field": 205,
    "relationship_or_reference_mapping": 10,
    "source_snapshot_optional": 53
   },
-  "stored_fields": 441,
+  "stored_fields": 448,
   "required_fields": 30,
   "approval_rules": 29,
   "approval_check": {
@@ -50,7 +50,7 @@
   "relationship_attributes_on_deferred": 3,
   "relationship_attributes_created": 343,
   "dga_rows": 734,
-  "amended_attributes": 242,
+  "amended_attributes": 249,
   "amendments_by_decision": {
    "GD-01": 35,
    "GD-02": 100,
@@ -69,6 +69,7 @@
    "GD-29": 2,
    "GD-45": 4,
    "GD-50": 110,
+   "GD-56": 7,
    "Override": 8
   }
  },

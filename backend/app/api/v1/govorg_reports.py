@@ -210,14 +210,13 @@ async def inventory_readiness_report(
 @router.get("/dga-evidence")
 async def dga_evidence(
     draft: bool = Query(False, description="The pack being prepared, not the approved one"),
-    include_hidden: bool = Query(False, description="Count the hidden card types too"),
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     """Every DGA source requirement with the approved artifact that answers it."""
     scope = await _scope(db, user)
     await PermissionService.require_permission(db, user, "assessments.view")
-    found = await evidence.pack(db, scope, draft=draft, include_hidden=include_hidden)
+    found = await evidence.pack(db, scope, draft=draft)
     return {**found, **await _rights(db, user)}
 
 

@@ -93,6 +93,7 @@ from app.services import (
     governance_service,
     kpi_metric_link,
     notification_service,
+    type_activation,
 )
 from app.services.assessment_governance import held_card_ids
 from app.services.calculation_engine import run_calculations_for_card
@@ -1140,6 +1141,7 @@ async def bulk_create_cards(
                 db, r.type, r.parent_label, None, has_parent=resolved_parent is not None
             )
 
+            await type_activation.require_active(db, r.type)
             card = Card(
                 type=r.type,
                 subtype=r.subtype,

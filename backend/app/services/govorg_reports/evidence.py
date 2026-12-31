@@ -119,10 +119,11 @@ async def _packs(db: AsyncSession) -> list[ArchitectureAssessment]:
     return list(rows.scalars().all())
 
 
-async def pack(
-    db: AsyncSession, scope: CardReadScope, *, draft: bool, include_hidden: bool
-) -> dict[str, Any]:
-    """The approved pack, or with ``draft`` the one being prepared."""
+async def pack(db: AsyncSession, scope: CardReadScope, *, draft: bool) -> dict[str, Any]:
+    """The approved pack, or with ``draft`` the one being prepared.
+
+    Every requirement counts, whichever building blocks are inactive: switching one
+    off neither answers a requirement nor exempts from it."""
     packs = await _packs(db)
     in_force = next((p for p in packs if p.status in IN_FORCE), None)
     working = next((p for p in packs if p.status not in (*IN_FORCE, "superseded")), None)
@@ -155,13 +156,19 @@ async def pack(
         .all()
     )
     owners = await _owners(db, scope, list(cards))
-    hidden_types = await hidden_card_type_keys(db)
+    # With their names: the metamodel a page reads leaves an inactive type out.
+    definitions = shipped_release().types
+    inactive = {
+        key: {
+            "en": definitions[key]["label"],
+            **(definitions[key]["translations"].get("label") or {}),
+        }
+        for key in await hidden_card_type_keys(db)
+        if key in definitions
+    }
 
     rows = []
     for key, entry in requirements().items():
-        hidden = any(t in hidden_types for t in entry["types"])
-        if hidden and not include_hidden:
-            continue
         item = items.get(key)
         card = cards.get(item.card_id) if item and item.card_id else None
         approved = (
@@ -171,7 +178,7 @@ async def pack(
             {
                 "id": key,
                 **entry,
-                "hidden": hidden,
+                "inactive": {t: inactive[t] for t in entry["types"] if t in inactive},
                 "result": item.result if item else "not_assessed",
                 "artifact": brief(card) if card else None,
                 "owners": owners.get(card.id, []) if card else [],
@@ -200,7 +207,6 @@ async def pack(
         },
         "has_draft": working is not None,
         "has_approved": in_force is not None,
-        "include_hidden": include_hidden,
         "summary": readiness(rows, in_force=shown is not None and shown.status in IN_FORCE),
         "restricted": not scope.is_unrestricted(mode="module"),
     }

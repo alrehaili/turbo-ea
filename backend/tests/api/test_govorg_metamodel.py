@@ -123,7 +123,6 @@ class TestRepair:
         vision.fields_schema = schema
         vision.label = "Other"
         vision.icon = "home"
-        vision.is_hidden = True
         role = (
             await db.execute(
                 select(StakeholderRoleDefinition).where(
@@ -140,7 +139,6 @@ class TestRepair:
         assert set(found) == {("type", "Vision"), ("role", "Vision.responsible")}
         assert set(found["type", "Vision"]["parts"]) == {
             "label",
-            "is_hidden",
             "fields: Vision Statement",
         }
 
@@ -156,6 +154,34 @@ class TestRepair:
 
 
 class TestRelease:
+    async def test_a_conflicting_local_field_holds_the_release_back(self, client, db, govorg_env):
+        """The workspace's text RTO is not turned into the number of the definition."""
+        app = await _type(db, "Application")
+        schema = copy.deepcopy(app.fields_schema)
+        for section in schema:
+            section["fields"] = [f for f in section["fields"] if f["key"] != "rto"]
+        own = {"key": "rto", "label": "Our RTO", "type": "text"}
+        schema[0]["fields"].append(own)
+        app.fields_schema = schema
+        await db.commit()
+
+        headers = govorg_env["headers"]
+        body = (await client.get(f"{API}/release", headers=headers)).json()
+        assert body["conflicts"] == [
+            {
+                "type": "Application",
+                "type_label": "Application",
+                "key": "rto",
+                "label": "Our RTO",
+            }
+        ]
+        refused = await client.post(
+            f"{API}/release/apply", json={"version": SHIPPED}, headers=headers
+        )
+        assert refused.status_code == 409
+        assert "Application: Our RTO (rto)" in refused.json()["detail"]
+        assert own in (await _type(db, "Application")).fields_schema[0]["fields"]
+
     async def test_a_new_release_waits_for_an_administrator(
         self, client, db, govorg_env, monkeypatch
     ):
@@ -189,6 +215,62 @@ class TestRelease:
             )
         ).scalar_one()
         assert entry.details["changes"]["version"] == {"old": SHIPPED, "new": "9.0.0"}
+
+    async def test_renamed_sections_keep_what_the_workspace_added(self, client, db, govorg_env):
+        """1.9.0 renames sections: as 1.8.0 left them, with the workspace's own additions."""
+        old_names = {"Portfolio Assessment": "Assessment"}
+        app = await _type(db, "Application")
+        schema = copy.deepcopy(app.fields_schema)
+        names = [s["section"] for s in schema]
+        at = names.index("Portfolio Assessment")
+        schema[at]["section"] = "Assessment"
+        schema[at]["translations"] = {"ar": "التقييم"}
+        schema[at]["fields"].append({"key": "mine", "label": "Mine", "type": "text"})
+        schema.append({"section": "Ours", "fields": [{"key": "own", "label": "Own"}]})
+        app.fields_schema = schema
+        order = ["description", f"custom:{at}", "relations"]
+        config = {old_names.get(k, k): v for k, v in app.section_config.items()}
+        app.section_config = {**config, f"custom:{at}": {"hidden": True}, "__order": order}
+        installed = await govorg.installed_release(db)
+        installed.version, installed.content_hash = "1.8.0", "0" * 64
+        values = {"businessFit": "3", "mine": "kept"}
+        card = await create_card(db, card_type="Application", name="App", attributes=values)
+        await db.flush()
+
+        headers = govorg_env["headers"]
+        shown = (await client.get(f"{API}/release", headers=headers)).json()
+        assert shown["pending"] is True
+        assert [(c["key"], c["parts"]) for c in shown["changes"]] == [
+            ("Application", ["section renamed: Assessment → Portfolio Assessment"])
+        ]
+        assert {f["label"] for f in shown["local_fields"]} == {"Mine", "Own"}
+        # A preview and a start change nothing.
+        await govorg.ensure_installed(db)
+        assert (await _type(db, "Application")).fields_schema[at]["section"] == "Assessment"
+
+        done = await client.post(f"{API}/release/apply", json={"version": SHIPPED}, headers=headers)
+        assert done.status_code == 200, done.text
+        assert (done.json()["pending"], done.json()["changes"]) == (False, [])
+        app = await _type(db, "Application")
+        assert [s["section"] for s in app.fields_schema] == [*names, "Ours"]
+        assert app.fields_schema[at]["fields"][-1]["key"] == "mine"
+        assert app.fields_schema[at]["translations"]["ar"] == "تقييم محفظة التطبيقات"
+        assert app.section_config[f"custom:{at}"] == {"hidden": True}
+        placed = app.section_config["__order"]
+        assert (placed[:2], placed[-1]) == (order[:2], "relations")
+        assert "Assessment" not in app.section_config
+        await db.refresh(card)
+        assert card.attributes == values
+
+        # A section the workspace now calls by the old name is its own.
+        app.fields_schema = [
+            *app.fields_schema,
+            {"section": "Assessment", "fields": [{"key": "later", "label": "Later"}]},
+        ]
+        await db.flush()
+        await govorg.ensure_installed(db)
+        again = await _type(db, "Application")
+        assert again.fields_schema[-1]["section"] == "Assessment"
 
     async def test_new_attributes_reach_an_older_database_and_keep_its_relationships(
         self, db, govorg_env
@@ -294,6 +376,49 @@ class TestLock:
 
         assert (await client.delete(f"{API}/types/Vision", headers=headers)).status_code == 409
         assert (await _type(db, "Vision")).is_hidden is False
+
+    async def test_how_a_section_is_shown_is_the_workspaces(
+        self, client, db, govorg_env, monkeypatch
+    ):
+        """Columns, their fields and Hidden from filters: saved, and kept by the
+        repair at start and by the next release."""
+        headers = govorg_env["headers"]
+        path = f"{API}/types/Vision"
+        schema = (await client.get(path, headers=headers)).json()["fields_schema"]
+        schema[0] |= {"columns": 2, "hideInFilters": True}
+        schema[0]["fields"][0]["column"] = 1
+
+        async def shown() -> tuple:
+            section = (await client.get(path, headers=headers)).json()["fields_schema"][0]
+            return (
+                section.get("columns"),
+                section.get("hideInFilters"),
+                section["fields"][0].get("column"),
+            )
+
+        body = {"fields_schema": schema}
+        refused = await client.patch(path, json=body, headers=govorg_env["viewer"])
+        assert refused.status_code == 403
+        saved = await client.patch(path, json=body, headers=headers)
+        assert saved.status_code == 200, saved.text
+        assert await shown() == (2, True, 1)
+        assert (await govorg.status(db))["changes"] == []
+
+        await govorg.ensure_installed(db)
+        assert await shown() == (2, True, 1)
+        _next_release(monkeypatch, label="Vision 2")
+        done = await client.post(f"{API}/release/apply", json={"version": "9.0.0"}, headers=headers)
+        assert done.status_code == 200
+        assert await shown() == (2, True, 1)
+
+        # Switched off again, and the structure stays locked.
+        schema[0]["columns"] = 1
+        del schema[0]["hideInFilters"]
+        await client.patch(path, json={"fields_schema": schema}, headers=headers)
+        assert (await shown())[:2] == (1, None)
+        schema[0]["fields"][0]["label"] = "Dream"
+        locked = await client.patch(path, json={"fields_schema": schema}, headers=headers)
+        assert locked.status_code == 409
 
     async def test_the_relation_type_editor(self, client, db, govorg_env):
         headers = govorg_env["headers"]

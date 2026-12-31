@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useFrameworkProfile } from '@/hooks/useFrameworkProfile';
 import { useMetamodel } from '@/hooks/useMetamodel';
 import { blockLabel } from './blockLabel';
 import ConformancePanel from './ConformancePanel';
@@ -150,6 +151,10 @@ const LEVEL_ORDER = ['conceptual', 'logical', 'physical'];
 export default function ViewLibraryPage() {
   const { i18n, t } = useTranslation('reports');
   const { types } = useMetamodel();
+  const { profile } = useFrameworkProfile();
+  // The metamodel leaves out the building blocks an administrator deactivated.
+  const isInactive = (block: string) =>
+    profile === 'govorg' && types.length > 0 && !types.some((x) => x.key === block);
   const theme = useTheme();
   const navigate = useNavigate();
   const [viewpoints, setViewpoints] = useState<Viewpoint[]>([]);
@@ -508,7 +513,10 @@ export default function ViewLibraryPage() {
                     const typeMeta = TYPE_META[vp.type] || TYPE_META.list;
                     const vpName = isRtl ? vp.name_ar : vp.name_en;
                     const vpDesc = isRtl ? vp.description_ar : vp.description_en;
-                    const clickable = vp.status !== 'missing' && !!vp.target_route;
+                    // Nothing to open while every building block it shows is inactive.
+                    const blocks = vp.building_blocks ?? [];
+                    const inactive = blocks.length > 0 && blocks.every(isInactive);
+                    const clickable = vp.status !== 'missing' && !!vp.target_route && !inactive;
                     const cov = coverageByCode.get(vp.code);
 
                     return (
@@ -645,7 +653,11 @@ export default function ViewLibraryPage() {
                                 {vp.building_blocks.slice(0, 3).map((block) => (
                                   <Chip
                                     key={block}
-                                    label={blockLabel(block, types, i18n.language)}
+                                    label={
+                                      isInactive(block)
+                                        ? t('viewLibrary.inactiveBlock', { name: blockLabel(block, types, i18n.language) })
+                                        : blockLabel(block, types, i18n.language)
+                                    }
                                     size="small"
                                     variant="outlined"
                                     sx={{

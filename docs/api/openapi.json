@@ -58183,6 +58183,47 @@
         ]
       }
     },
+    "/api/v1/metamodel/types/{key}/activation": {
+      "get": {
+        "description": "Whether a building block is active, and what keeps it from being switched\nover. Names and counts of landscape-wide admin data, for ``admin.metamodel``.",
+        "operationId": "get_type_activation_api_v1_metamodel_types__key__activation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Type Activation",
+        "tags": [
+          "metamodel"
+        ]
+      }
+    },
     "/api/v1/metamodel/types/{key}/delete-impact": {
       "get": {
         "description": "What ``DELETE /types/{key}`` would remove: the confirmation dialog's numbers.\n\nCounts only \u2014 a card type's dependants are landscape-wide admin data, and the\ncaller holds ``admin.metamodel``, so no read scope applies.",
@@ -66775,18 +66816,6 @@
               "title": "Draft",
               "type": "boolean"
             }
-          },
-          {
-            "description": "Count the hidden card types too",
-            "in": "query",
-            "name": "include_hidden",
-            "required": false,
-            "schema": {
-              "default": false,
-              "description": "Count the hidden card types too",
-              "title": "Include Hidden",
-              "type": "boolean"
-            }
           }
         ],
         "responses": {
@@ -72516,7 +72545,7 @@
         ]
       },
       "patch": {
-        "description": "Admin endpoint \u2014 enable or disable the BPM module.\n\nAlso toggles is_hidden on the BusinessProcess card type and all\nrelation types that touch BusinessProcess, so that cards, relations,\nand reports are properly hidden/shown across the entire platform.",
+        "description": "Admin endpoint \u2014 enable or disable the BPM module.\n\nAlso toggles is_hidden on the BusinessProcess card type and all\nrelation types that touch BusinessProcess, so that cards, relations,\nand reports are properly hidden/shown across the entire platform. The GovOrg\nbuilding blocks stay as they are: Administration > Metamodel activates them.",
         "operationId": "update_bpm_enabled_api_v1_settings_bpm_enabled_patch",
         "requestBody": {
           "content": {

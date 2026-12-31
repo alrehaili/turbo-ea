@@ -13,7 +13,8 @@ module is the only code that writes it to ``card_types`` / ``relation_types``:
 
 What the definition owns is its structure. Icon, colour, order, card IDs and
 role permissions belong to the instance, and so do the fields, options, types
-and relation types the instance added itself. Nothing here deletes a type, a
+and relation types the instance added itself, and which types are inactive
+(``type_activation``). Nothing here deletes a type, a
 card or a value.
 """
 
@@ -43,6 +44,7 @@ from app.models.stakeholder_role_definition import StakeholderRoleDefinition
 from app.models.user import User
 from app.services.hierarchy import hierarchy_level_field_def
 from app.services.section_layout import carry_section_config, section_names
+from app.services.type_activation import must_stay_active, needs_of, settled
 
 logger = logging.getLogger("turboea.govorg_metamodel")
 
@@ -118,6 +120,11 @@ class MetamodelLockedError(ValueError):
 
 class ReleaseMismatchError(ValueError):
     """The release asked for is not the one this application ships."""
+
+
+class FieldConflictError(ValueError):
+    """A field the workspace added has the key of a new definition field and holds
+    something else, so the release cannot take it over."""
 
 
 @dataclass(frozen=True)
@@ -253,29 +260,70 @@ def _is_definition_field(f: dict) -> bool:
     return bool(f.get("ref"))
 
 
-def merge_fields(current: Any, wanted: list[dict]) -> list[dict]:
+def renamed_sections(current: Any, definition: dict) -> dict[str, str]:
+    """``{old name: new name}`` for the sections of ``current`` the release renames.
+
+    Only a section that still holds a definition field is the definition's. One the
+    workspace or an extension added keeps its name, also when it has the same one."""
+    renames = definition.get("renamed_sections") or {}
+    return {
+        str(s["section"]): renames[s["section"]]
+        for s in _dicts(current)
+        if s.get("section") in renames
+        and not s.get("ext")
+        and any(_is_definition_field(f) for f in _dicts(s.get("fields")))
+    }
+
+
+def _section_display(section: dict) -> dict:
+    """How a workspace shows a section: its columns, and out of the filters."""
+    out: dict[str, Any] = {}
+    if section.get("columns") in (1, 2):
+        out["columns"] = section["columns"]
+    if section.get("hideInFilters") is True:
+        out["hideInFilters"] = True
+    return out
+
+
+def _in_column(merged: dict, current: dict | None) -> dict:
+    """``merged`` in the column the workspace put the field in."""
+    if current is not None and current.get("column") in (0, 1):
+        merged["column"] = current["column"]
+    return merged
+
+
+def merge_fields(
+    current: Any, wanted: list[dict], renamed: dict[str, str] | None = None
+) -> list[dict]:
     """``wanted`` in its own order, then what the instance added: a local field
-    stays in its section, a local section goes last."""
+    stays in its section, under its new name when that was ``renamed``, and a
+    local section goes last. How a section is shown is the workspace's too."""
     owned = {f["key"] for s in wanted for f in s["fields"]}
     current_fields = {f.get("key"): f for s in _dicts(current) for f in _dicts(s.get("fields"))}
     local: dict[str, list[dict]] = {}
     extra_sections: list[dict] = []
     names = {s["section"] for s in wanted}
+    display: dict[str, dict] = {}
     for section in _dicts(current):
         fields = [
             copy.deepcopy(f)
             for f in _dicts(section.get("fields"))
             if f.get("key") not in owned and not _is_definition_field(f)
         ]
-        if section.get("section") in names:
-            local.setdefault(section["section"], []).extend(fields)
+        name = str(section.get("section"))
+        name = (renamed or {}).get(name, name)
+        if name in names:
+            local.setdefault(name, []).extend(fields)
+            display.setdefault(name, {}).update(_section_display(section))
         elif fields or not _dicts(section.get("fields")):
             extra_sections.append({**copy.deepcopy(section), "fields": fields})
     out = []
     for section in wanted:
         merged = {k: copy.deepcopy(v) for k, v in section.items() if k != "fields"}
+        merged |= display.get(section["section"], {})
         merged["fields"] = [
-            _merge_field(current_fields.get(f["key"]), f) for f in section["fields"]
+            _in_column(_merge_field(have := current_fields.get(f["key"]), f), have)
+            for f in section["fields"]
         ] + local.get(section["section"], [])
         out.append(merged)
     return out + extra_sections
@@ -297,14 +345,27 @@ def _merge_section_config(current: Any, wanted: dict) -> dict:
     return out
 
 
-def _release_section_config(row: CardType | None, schema: list[dict], wanted: dict) -> dict:
+def _release_section_config(
+    row: CardType | None,
+    schema: list[dict],
+    wanted: dict,
+    renamed: dict[str, str] | None = None,
+) -> dict:
     """The layout for a release that writes ``schema``. A setting follows its
-    section; when the sections themselves changed, the definition says which one
-    opens, since the stored value was the earlier definition's."""
+    section, a renamed one included; when the sections themselves changed, the
+    definition says which one opens, since the stored value was the earlier
+    definition's."""
     if row is None:
         return copy.deepcopy(wanted)
-    config = carry_section_config(row.section_config, row.fields_schema, schema)
-    if section_names(row.fields_schema) != section_names(schema):
+    renamed = renamed or {}
+    config = carry_section_config(
+        row.section_config,
+        row.fields_schema,
+        schema,
+        {new: old for old, new in renamed.items()},
+    )
+    before = [renamed.get(name, name) for name in section_names(row.fields_schema)]
+    if before != section_names(schema):
         config |= {k: copy.deepcopy(v) for k, v in wanted.items() if not k.startswith("__")}
     return _merge_section_config(config, wanted)
 
@@ -326,21 +387,24 @@ def _merge_attributes(current: Any, wanted: list[dict]) -> list[dict]:
     ]
 
 
-def type_values(definition: dict, current: CardType | None) -> dict:
+def type_values(definition: dict, current: CardType | None, *, inactive: bool = False) -> dict:
     """Every column the definition decides, for a new or an existing row."""
 
     def now(column: str) -> Any:
         return None if current is None else getattr(current, column)
 
     values = {c: copy.deepcopy(definition[c]) for c in _TYPE_COLUMNS}
-    schema = merge_fields(now("fields_schema"), definition["fields_schema"])
+    renamed = renamed_sections(now("fields_schema"), definition)
+    schema = merge_fields(now("fields_schema"), definition["fields_schema"], renamed)
     values |= {
         "built_in": True,
-        "is_hidden": False,
+        "is_hidden": inactive,
         "source_profile": PROFILE,
         "source_ref": definition["ref"],
         "fields_schema": schema,
-        "section_config": _release_section_config(current, schema, definition["section_config"]),
+        "section_config": _release_section_config(
+            current, schema, definition["section_config"], renamed
+        ),
         "stakeholder_roles": _merge_roles(
             now("stakeholder_roles"), definition["stakeholder_roles"]
         ),
@@ -351,11 +415,13 @@ def type_values(definition: dict, current: CardType | None) -> dict:
     return values
 
 
-def relation_values(definition: dict, current: RelationType | None) -> dict:
+def relation_values(
+    definition: dict, current: RelationType | None, *, inactive: bool = False
+) -> dict:
     values = {c: copy.deepcopy(definition[c]) for c in _RELATION_COLUMNS}
     values |= {
         "built_in": True,
-        "is_hidden": False,
+        "is_hidden": inactive,
         "source_mandatory": False,
         "source_profile": PROFILE,
         "source_ref": definition["ref"],
@@ -416,8 +482,20 @@ def _guarded_fields(definition: dict) -> set[str]:
     return keys
 
 
-def check_type_edit(key: str, body: dict) -> dict:
+def _installed_fields(definition: dict, stored: Any) -> list[dict]:
+    """The definition's sections with the fields ``stored`` has as definition fields.
+    One that waits for the next release is not there yet, so no edit can miss it."""
+    held = {f.get("key") for s in _dicts(stored) for f in _dicts(s.get("fields")) if f.get("ref")}
+    sections = [
+        {**s, "fields": [f for f in s["fields"] if f["key"] in held]}
+        for s in definition["fields_schema"]
+    ]
+    return [s for s in sections if s["fields"]]
+
+
+def check_type_edit(key: str, body: dict, stored: Any = None) -> dict:
     """``body`` for a GovOrg type, with the instance's additions in place.
+    ``stored`` is the ``fields_schema`` the row has now.
 
     Raises :class:`MetamodelLockedError` naming what the edit would change. A column
     the body leaves out is not touched.
@@ -434,12 +512,11 @@ def check_type_edit(key: str, body: dict) -> dict:
         for c in _TYPE_COLUMNS
         if c in body and not _covers(_clean(body[c]), _clean(definition[c]))
     ]
-    if body.get("is_hidden"):
-        bad.append("is_hidden")
     out = dict(body)
     if "fields_schema" in body:
-        bad += _field_violations(body["fields_schema"], definition["fields_schema"])
-        out["fields_schema"] = merge_fields(body["fields_schema"], definition["fields_schema"])
+        wanted = _installed_fields(definition, stored) or definition["fields_schema"]
+        bad += _field_violations(body["fields_schema"], wanted)
+        out["fields_schema"] = merge_fields(body["fields_schema"], wanted)
     if "section_config" in body:
         merged = _merge_section_config(body["section_config"], definition["section_config"])
         if body["section_config"] and _clean(merged) != _clean(body["section_config"]):
@@ -468,7 +545,8 @@ def check_type_edit(key: str, body: dict) -> dict:
 
 
 def check_relation_type_edit(key: str, body: dict) -> dict:
-    """The relation-type counterpart of :func:`check_type_edit`."""
+    """The relation-type counterpart of :func:`check_type_edit`. Its visibility
+    follows from its two ends, so a body may not set it."""
     definition = shipped_release().relations.get(key)
     if definition is None:
         locked = sorted(set(body) & {*_RELATION_COLUMNS, "attributes_schema"})
@@ -481,7 +559,7 @@ def check_relation_type_edit(key: str, body: dict) -> dict:
         if c in body and not _covers(_clean(body[c]), _clean(definition[c]))
     ]
     bad += [c for c in ("is_hidden", "source_mandatory") if body.get(c)]
-    out = dict(body)
+    out = {k: v for k, v in body.items() if k != "is_hidden"}
     if "attributes_schema" in body:
         have = {a.get("key"): a for a in _dicts(body["attributes_schema"])}
         bad += [
@@ -566,10 +644,32 @@ def _fields_diff(before: Any, after: Any) -> list[str]:
     ]
 
 
-def _diff(row: Any, values: dict) -> list[str]:
+def _renames_shown(row: CardType, definition: dict) -> tuple[list[str], dict[str, Any]]:
+    """The section renames in words, and the row's columns as if they were done:
+    the fields of a renamed section are then no change of their own."""
+    renamed = renamed_sections(row.fields_schema, definition)
+    if not renamed:
+        return [], {}
+    arabic = {s["section"]: s["translations"] for s in definition["fields_schema"]}
+    schema = []
+    for section in row.fields_schema:
+        if isinstance(section, dict) and (new := renamed.get(str(section.get("section")))):
+            section = {**section, "section": new, "translations": arabic[new]}
+        schema.append(section)
+    continues = {new: old for old, new in renamed.items()}
+    return [f"section renamed: {old} → {new}" for old, new in renamed.items()], {
+        "fields_schema": schema,
+        "section_config": carry_section_config(
+            row.section_config, row.fields_schema, schema, continues
+        ),
+    }
+
+
+def _diff(row: Any, values: dict, done: dict[str, Any] | None = None) -> list[str]:
+    """What ``values`` changes on ``row``; ``done`` replaces columns of the row."""
     parts = []
     for column, value in values.items():
-        before = getattr(row, column)
+        before = (done or {}).get(column, getattr(row, column))
         if _clean(before) == _clean(value):
             continue
         name = _PART_NAMES.get(column, column)
@@ -633,6 +733,22 @@ async def _sync_roles(db: AsyncSession, release: Release, *, write: bool) -> lis
     return changes
 
 
+async def _inactive_types(
+    db: AsyncSession, release: Release, types: dict[str, CardType], relations: dict[str, Any]
+) -> frozenset[str]:
+    """The definition's types that stay inactive. One that has cards, or that an
+    active type or module needs, comes back: an import may have brought either."""
+    hidden = {key for key, row in types.items() if row.is_hidden}
+    if not hidden & release.types.keys():
+        return frozenset()
+    local = {k: r.approval_rules for k, r in types.items() if k not in hidden}
+    rules = local | {k: d["approval_rules"] for k, d in release.types.items()}
+    links = {k: r for k, r in relations.items() if not r.is_hidden} | release.relations
+    return settled(
+        hidden & release.types.keys(), needs_of(rules, links), await must_stay_active(db)
+    )
+
+
 async def _reconcile(db: AsyncSession, release: Release, *, write: bool) -> list[Change]:
     """What differs from ``release``; also corrected when ``write``. Flushes,
     never commits."""
@@ -642,6 +758,7 @@ async def _reconcile(db: AsyncSession, release: Release, *, write: bool) -> list
     if write:
         await _ensure_ai_category(db)
     rescore: list[str] = []
+    inactive = await _inactive_types(db, release, types, relations)
     kinds: tuple[tuple[str, Any, dict[str, dict], dict[str, Any], Callable[..., dict]], ...] = (
         ("type", CardType, release.types, types, type_values),
         ("relation_type", RelationType, release.relations, relations, relation_values),
@@ -649,13 +766,15 @@ async def _reconcile(db: AsyncSession, release: Release, *, write: bool) -> list
     for kind, model, definitions, rows, values_of in kinds:
         for key, definition in definitions.items():
             row = rows.get(key)
-            values = values_of(definition, row)
+            ends = {key, definition.get("source_type_key"), definition.get("target_type_key")}
+            values = values_of(definition, row, inactive=not inactive.isdisjoint(ends))
             if row is None:
                 changes.append(Change(kind, key, definition["label"], "create"))
                 if write:
                     db.add(model(key=key, **values))
                 continue
-            parts = _diff(row, values)
+            shown, done = _renames_shown(row, definition) if kind == "type" else ([], {})
+            parts = shown + _diff(row, values, done)
             if parts:
                 changes.append(Change(kind, key, definition["label"], "update", parts))
                 if write:
@@ -808,6 +927,37 @@ def _record(
     )
 
 
+def field_conflicts(types: dict[str, CardType], release: Release) -> list[dict]:
+    """The workspace's own fields a new definition field would break: the same key
+    with another type, or with options the new list does not have. One that agrees
+    becomes the definition field and keeps its values."""
+    out = []
+    for key, definition in release.types.items():
+        row = types.get(key)
+        local = {
+            f.get("key"): f
+            for s in _dicts(row.fields_schema if row else None)
+            for f in _dicts(s.get("fields"))
+            if not _is_definition_field(f)
+        }
+        for want in (f for s in definition["fields_schema"] for f in s["fields"]):
+            have = local.get(want["key"])
+            if have is None:
+                continue
+            known = {o["key"] for o in want.get("options") or []}
+            extra = {o.get("key") for o in _dicts(have.get("options"))} - known
+            if have.get("type") != want["type"] or (extra and not want.get("open_options")):
+                out.append(
+                    {
+                        "type": key,
+                        "type_label": definition["label"],
+                        "key": want["key"],
+                        "label": have.get("label") or want["label"],
+                    }
+                )
+    return out
+
+
 # ── Administration ─────────────────────────────────────────────────────
 
 
@@ -822,6 +972,14 @@ async def apply_release(db: AsyncSession, version: str, user: User) -> list[Chan
     # One upgrade at a time: the settings row is the lock.
     await db.execute(select(AppSettings.id).where(AppSettings.id == "default").with_for_update())
     installed = await installed_release(db)
+    rows = {t.key: t for t in (await db.execute(select(CardType))).scalars()}
+    if conflicts := field_conflicts(rows, release):
+        raise FieldConflictError(
+            "Fields added by this workspace use the key of a new field with another type "
+            "or other options: "
+            + ", ".join(f"{c['type_label']}: {c['label']} ({c['key']})" for c in conflicts)
+            + ". Remove or replace them first."
+        )
     changes = await _reconcile(db, release, write=True)
     if not _matches(installed, release):
         _record(db, release, ORIGIN_ADMINISTRATOR, changes, user)
@@ -887,6 +1045,7 @@ async def status(db: AsyncSession) -> dict:
         "shipped": release.version,
         "pending": not _matches(installed, release),
         "changes": [c.as_dict() for c in changes],
+        "conflicts": field_conflicts({t.key: t for t in types}, release),
         "outside_definition": extra,
         "local_fields": local_fields,
         # Relationships a built-in feature holds, so no relation type shows them.
