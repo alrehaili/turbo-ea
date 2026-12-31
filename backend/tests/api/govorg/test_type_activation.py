@@ -84,8 +84,7 @@ class TestSwitch:
         assert (await ws.call("admin", "PATCH", path, {"is_hidden": False}))["is_hidden"] is True
 
     async def test_a_type_the_workspace_added_is_hidden_as_before(self, ws):
-        body = {"key": "Local", "label": "Local", "category": "Application"}
-        await ws.call("admin", "POST", TYPES, body, None)
+        await ws.call("admin", "POST", TYPES, {"key": "Local", "label": "Local"}, 201)
         await ws.card("Local", "In use")
         assert (await _switch(ws, "Local", False))["is_hidden"] is True
 
@@ -102,7 +101,7 @@ class TestWhatStopsIt:
         assert needed == {
             "reason": "required_by",
             "count": 1,
-            "items": [{"key": "Step", "label": "Step"}],
+            "items": [{"key": "Step", "label": "Journey Step"}],
         }
         await _switch(ws, "Step", False)
         await _switch(ws, "Phase", False)

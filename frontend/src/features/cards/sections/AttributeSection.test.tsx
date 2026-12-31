@@ -1131,6 +1131,8 @@ describe("AttributeSection — optional fields (UX-04)", () => {
 });
 
 describe("AttributeSection — the limits of a number", () => {
+  stubScrollIntoView();
+
   const users: SectionDef = {
     section: "Access",
     fields: [{ key: "numberOfUsers", label: "Number of Users", type: "number", min: 0, integer: true }],
