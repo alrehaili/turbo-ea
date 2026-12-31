@@ -85,6 +85,7 @@ beforeEach(() => {
   flow.props = null;
   routes = (path) => {
     if (path === "/catalog/connections") return [CONNECTION];
+    if (path === "/data-models") return [];
     if (path.includes("/tables?") && path.includes("cursor=cur-2")) return PAGE2;
     if (path.includes("/tables?")) return PAGE1;
     if (path.includes("/graph?")) return GRAPH;
@@ -207,7 +208,7 @@ describe("CatalogExplorerPage", () => {
         closure: "parents",
       }),
     );
-    expect(await screen.findByLabelText(/Model name/)).toHaveValue("app (observed)");
+    expect(await screen.findByLabelText(/Model name/)).toHaveValue("demo_db · app (observed)");
   });
 
   it("keeps the draft save off for an editor who may not import", async () => {

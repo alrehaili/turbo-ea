@@ -184,9 +184,9 @@ export default function WorkspaceFrame({
       {/* Toolbar, laid out like the BPM process editor's: icon groups split by dividers. */}
       <Stack
         direction="row"
-        spacing={0.5}
+        spacing={0.25}
         alignItems="center"
-        sx={{ px: 1.5, py: 0.5, rowGap: 0.5, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", flexWrap: "wrap" }}
+        sx={{ px: 1, py: 0.5, rowGap: 0.5, borderBottom: 1, borderColor: "divider", bgcolor: "background.paper", flexWrap: "wrap" }}
       >
         <Tooltip title={t("dataModels.backToList")}>
           <IconButton component={RouterLink} to="/data-models" size="small" aria-label={t("dataModels.backToList")}>

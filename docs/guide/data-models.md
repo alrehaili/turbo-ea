@@ -35,7 +35,7 @@ A logical model must give every entity a primary key before it can be published.
 
 ## Level 1: conceptual modelling
 
-![Conceptual HR model with business context](../assets/img/en/conceptual-data-model.jpg)
+![Conceptual model of customer services with its business context](../assets/img/en/conceptual-data-model.jpg)
 
 Give the model a description and choose **As-Is**, **To-Be**, **Transition**, or **Not stated**. A business scope is optional: the picker offers only visible domain cards configured for this metamodel. Under NORA, domain cards are hidden; organise concepts in model-local **groups** instead.
 

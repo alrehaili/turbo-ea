@@ -290,7 +290,6 @@ describe("ConceptualWorkspaceBody", () => {
     content.context_refs = [];
     renderWorkspace();
     await screen.findByTestId("concept-sup");
-    expect(screen.getByRole("status")).toHaveTextContent("No context cards");
     await userEvent.click(screen.getByRole("button", { name: "Context filters" }));
     const filters = within(screen.getByRole("dialog", { name: "Context filters" }));
     expect(filters.queryByRole("checkbox")).not.toBeInTheDocument();
@@ -305,8 +304,8 @@ describe("ConceptualWorkspaceBody", () => {
     renderWorkspace();
     await screen.findByTestId("concept-sup");
     await userEvent.click(screen.getByRole("button", { name: "Concepts 2" }));
-    await userEvent.type(screen.getByLabelText("Search model objects"), "SUP");
     const browser = within(screen.getByRole("dialog", { name: "Concepts" }));
+    await userEvent.type(browser.getByLabelText("Search model objects"), "SUP");
     expect(browser.getByRole("status")).toHaveTextContent("Showing 1 of 2");
     expect(browser.queryByRole("button", { name: "Contract" })).not.toBeInTheDocument();
     await userEvent.click(browser.getByRole("button", { name: "Supplier" }));
@@ -324,8 +323,8 @@ describe("ConceptualWorkspaceBody", () => {
     renderWorkspace();
     await screen.findByTestId("concept-sup");
     await userEvent.click(screen.getByRole("button", { name: "Relationships 3" }));
-    await userEvent.type(screen.getByLabelText("Search model objects"), "sup");
     const browser = within(screen.getByRole("dialog", { name: "Relationships" }));
+    await userEvent.type(browser.getByLabelText("Search model objects"), "sup");
     // Starts with the term, then the term starting a word (alphabetical within a tier).
     expect(browser.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
       "Supplier → is party to → Contract",
@@ -338,7 +337,7 @@ describe("ConceptualWorkspaceBody", () => {
     expect(commands()).toHaveLength(0);
   });
 
-  it("shows an undirected relationship with two-way arrows in the toolbar list", async () => {
+  it("shows an undirected relationship with two-way arrows in the explorer's list", async () => {
     content.concept_relationships = content.concept_relationships!.map((r) => r.id === "r2" ? { ...r, directed: false } : r);
     renderWorkspace();
     await screen.findByTestId("concept-sup");
@@ -564,7 +563,8 @@ describe("ConceptualWorkspaceBody", () => {
     expect(screen.queryByTestId("context-ctx")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(await screen.findByTestId("context-ctx")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("All context types");
+    // With every filter at its default there is nothing to say about them.
+    expect(screen.queryByText("Context hidden")).not.toBeInTheDocument();
     expect(localStorage.getItem("turboea.conceptual.u1.contextType")).toBe("");
     expect(commands()).toHaveLength(0);
     expect(patch).not.toHaveBeenCalled();
@@ -781,6 +781,71 @@ describe("ConceptualWorkspaceBody", () => {
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
   });
 
+
+  it("names a concept while it is created, refuses a name already used, and selects it", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "New concept" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New concept" }));
+    const name = dialog.getByRole("textbox", { name: /^Name/ });
+    await userEvent.type(name, "supplier");
+    expect(dialog.getByText("This model already has a concept with this name.")).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Create concept" })).toBeDisabled();
+    await userEvent.clear(name);
+    await userEvent.type(name, "Invoice");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Definition" }), "What we ask to be paid");
+    await userEvent.click(dialog.getByRole("button", { name: "Create concept" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(commands()).toHaveLength(1);
+    expect(commands()[0].ops).toEqual([
+      { op: "entity.create", id: expect.any(String), name: "Invoice", definition: "What we ask to be paid", group_id: null },
+    ]);
+    const id = commands()[0].ops[0].id as string;
+    expect(patch).toHaveBeenCalledWith(`/data-models/${MODEL}/views/v1`, expect.objectContaining({ elements: { [id]: expect.objectContaining({ collapsed: false }) } }));
+  });
+
+  it("creates a group and moves its concepts in one command", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    await userEvent.click(screen.getByRole("button", { name: "New conceptual group" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "New conceptual group" }));
+    await userEvent.type(dialog.getByRole("textbox", { name: /^Name/ }), "Agreements");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Concepts to put in the group" }));
+    // Supplier already belongs to a group, so only Contract is offered.
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("option", { name: "Contract" }));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(dialog.getByRole("button", { name: "Create group" }));
+    await waitFor(() => expect(commands()).toHaveLength(1));
+    const [create, move] = commands()[0].ops;
+    expect(create).toMatchObject({ op: "group.create", name: "Agreements", ordinal: 1 });
+    expect(move).toEqual({ op: "entity.update", id: "con", group_id: create.id });
+  });
+
+  it("lists every concept by group in the explorer, narrows it, and opens what is picked", async () => {
+    renderWorkspace();
+    await screen.findByTestId("concept-sup");
+    const explorer = within(screen.getByTestId("dm-conceptual-explorer"));
+    expect(within(explorer.getByRole("list", { name: "Supply" })).getByText("Supplier")).toBeInTheDocument();
+    expect(within(explorer.getByRole("list", { name: "Business context" })).getByText("Manage suppliers")).toBeInTheDocument();
+    await userEvent.click(explorer.getByRole("combobox", { name: "Show" }));
+    await userEvent.click(screen.getByRole("option", { name: "Only in this model" }));
+    expect(explorer.queryByText("Supplier")).not.toBeInTheDocument();
+    await userEvent.click(explorer.getByText("Contract"));
+    expect(await screen.findByLabelText("Name")).toHaveValue("Contract");
+    expect(commands()).toHaveLength(0);
+  });
+
+  it("a link to one concept opens it", async () => {
+    render(
+      <MemoryRouter initialEntries={[`/data-models/${MODEL}?entity=con`]}>
+        <Routes>
+          <Route path="/data-models/:id" element={<DataModelWorkspace />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByLabelText("Name")).toHaveValue("Contract");
+  });
 
   describe("navigation details", () => {
     const archive = () => {

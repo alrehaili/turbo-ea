@@ -14,6 +14,7 @@ const content = {
     { id: "b", name: "Contract" },
   ],
   concept_relationships: [{ id: "r", name: "uses" }],
+  traces: [],
 } as unknown as DmContent;
 beforeEach(() => {
   state.refetch.mockReset();
@@ -71,5 +72,17 @@ describe("inventory comparison", () => {
         inventory: { type: "rel", source_id: "card-a", target_id: "card-b" },
       }),
     ]);
+  });
+  it("lists concepts the inventory does not have or names differently, and offers to resolve each", async () => {
+    const run = vi.fn().mockResolvedValue(true), onRegister = vi.fn();
+    const linked = {
+      ...content,
+      traces: [{ id: "t", entity_id: "b", card_id: "k", mapping_kind: "realizes_concept", card: { id: "k", type: "DataObject", name: "Agreement" } }],
+    } as unknown as DmContent;
+    render(<InventoryComparisonPanel modelId="m" content={linked} readOnly={false} onClose={vi.fn()} onRun={run} onRegister={onRegister} />);
+    await userEvent.click(screen.getByRole("button", { name: "Register Supplier in the inventory" }));
+    expect(onRegister).toHaveBeenCalledWith("a");
+    await userEvent.click(screen.getByRole("button", { name: "Use the inventory name" }));
+    expect(run).toHaveBeenCalledWith([{ op: "entity.update", id: "b", name: "Agreement" }]);
   });
 });

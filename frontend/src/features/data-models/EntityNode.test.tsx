@@ -165,6 +165,10 @@ describe("EntityNode", () => {
     // A boundary table still collapses: it is placed, not a stub.
     expect(screen.getByRole("button", { name: "Hide attributes" })).toBeInTheDocument();
   });
+  it("shortens a catalog path to its schema and keeps the whole path at hand", () => {
+    setup({ physical: true, namespace: "svc.db.hr" });
+    expect(screen.getByText("hr.Order")).toHaveAttribute("title", expect.stringContaining("svc.db.hr.Order"));
+  });
   it("labels a physical table and never substitutes logical types for missing native types", () => {
     setup({ physical: true, namespace: "hr", rows: [
       { attribute: attr("p-id", "employee_id", { logical_type: "identifier", native_type: null }), badges: ["PK"] },

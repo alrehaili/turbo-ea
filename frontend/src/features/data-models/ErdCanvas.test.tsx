@@ -38,6 +38,8 @@ describe("ErdCanvas", () => {
     expect(Object.keys(ERD_NODE_TYPES)).toEqual(["dmEntity"]);
     expect(Object.keys(ERD_EDGE_TYPES)).toEqual(["dmRelationship"]);
     expect(props.minZoom).toBe(0.1);
+    // React Flow's own controls and minimap follow the app's theme.
+    expect(props.colorMode).toBe("light");
     expect(props.onlyRenderVisibleElements).toBe(true);
     expect(props.fitView).toBe(true);
   });
