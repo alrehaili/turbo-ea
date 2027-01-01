@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - The sync panel explains what a sync changes, what it reads and what stays on the diagram.
 - The *Diagrams* page shows a picture for diagrams without a thumbnail, wraps long names to two lines, and tells the cards on the canvas apart from the related cards. The actions that change diagrams are hidden from readers.
 - When you create a diagram, **Drawing style** replaces *Notation*, and **Related Inventory cards** explains that these cards are not placed on the canvas.
+- With the GovOrg metamodel, menus, reports and data models say *Data Entity* where they said *Data Object*, as the card type does.
 
 ### Fixed
 - Lines between cards were missing from the viewer and the editor in some diagrams, among them the demo diagrams.

@@ -126,14 +126,47 @@
         "soaw_coverage": "Projects with a Statement of Architecture Work",
         "status_reporting": "Projects with status reports",
         "budget_tracking": "Projects with budget or cost tracking",
-        "initiative_planning": "Projects with a work breakdown"
+        "initiative_planning": "Projects with a work breakdown",
+        "data_ownership": "Data entities with owners",
+        "data_usage_mapping": "Data entities mapped to applications"
       }
     },
     "gapReport.withoutWork": "Without a project",
     "gapSummary.priorityHelp": "No priority is recorded for an architecture change, so none is shown. The kind of change comes from what is recorded on the projects that change the card, and otherwise on the card itself.",
     "initiativeGapTraceability.col.status": "Project status",
     "initiativeGapTraceability.col.priority": "Project priority",
-    "strategyMap.scope": "Counts each project linked to an objective once, directly or through an initiative, with its budget. Cancelled projects are listed but not counted. Projects without an objective are not here: see Strategy Contribution."
+    "strategyMap.scope": "Counts each project linked to an objective once, directly or through an initiative, with its budget. Cancelled projects are listed but not counted. Projects without an objective are not here: see Strategy Contribution.",
+    "processMap.showDataObjects": "Data Entities",
+    "processMap.dataObjects": "Data Entities ({{count}})",
+    "dataOwnership.empty": "No data entities found. Create Data Entity cards to track ownership.",
+    "dataOwnership.search": "Search data entities…",
+    "dataOwnership.metric.total": "Data Entities",
+    "dataOwnership.col.name": "Data Entity",
+    "dataDomain.empty": "No data entities found.",
+    "dataDomain.search": "Search data entities…",
+    "dataDomain.metric.total": "Total Data Entities",
+    "dataClassification.subtitle": "Track data entity classifications and sensitivity levels across your organization.",
+    "dataClassification.empty": "No data entities found.",
+    "dataClassification.search": "Search data entities…",
+    "dataClassification.sensitivityOnly_one": "{{count}} data entity has a sensitivity but no official classification. The two are separate values.",
+    "dataClassification.sensitivityOnly_other": "{{count}} data entities have a sensitivity but no official classification. The two are separate values.",
+    "dataRelationship.title": "Data Entity Relationship Model",
+    "dataRelationship.subtitle": "Explore relationships and dependencies between data entities in your architecture.",
+    "dataRelationship.empty": "No data entities found.",
+    "dataRelationship.noRelations": "No relationships defined between data entities yet.",
+    "dataRelationship.metric.total": "Data Entities",
+    "dataRelationship.col.source": "Source Data Entity",
+    "dataRelationship.col.target": "Target Data Entity",
+    "applicationLayer.signals.data_one": "{{count}} data entity governed",
+    "applicationLayer.signals.data_other": "{{count}} data entities governed",
+    "referenceModels.model.drm.description": "The NDMO data classification level of each Data Entity — Public, Restricted, Secret or Top Secret. Drives GSB routing rules and compliance findings.",
+    "dataFlow.dataObjects": "Data entities",
+    "dataFlow.emptyState": "No data entities yet. Model data entities and link them to applications and interfaces.",
+    "govorg.data.help": "Who owns, produces, uses and keeps each data entity, and its authoritative source. An application that uses or shares data does not own it.",
+    "govorg.data.data": "Data entity",
+    "govorg.data.ofData": "from the data entity",
+    "govorg.data.empty": "No data entity is recorded yet.",
+    "govorg.security.classified": "Classified data entities"
   },
   "nav": {
     "noraProgram.tileInitiatives": "Project Health",
@@ -146,7 +179,11 @@
     "reports.initiativeGaps": "Project Gaps",
     "reports.strategyCascade": "Strategy Contribution",
     "reports.gapAnalysis": "Architecture Changes & Roadmap",
-    "reports.securityControls": "Security Functions"
+    "reports.securityControls": "Security Functions",
+    "reports.about.dataOwnership": "Who owns each data entity, and which have no owner.",
+    "reports.about.dataDomains": "The data entities by domain.",
+    "reports.about.dataClassification": "The classification of every data entity.",
+    "reports.about.dataRelationships": "How the data entities relate to one another."
   },
   "grc": {
     "governance": {
@@ -161,6 +198,40 @@
     }
   },
   "bpm": {
-    "assessment.helpBestPractice5": "Tie low scores to concrete improvement actions in the Project backlog."
+    "assessment.helpBestPractice5": "Tie low scores to concrete improvement actions in the Project backlog.",
+    "flowTab.elementsTableSubtitle": "Click on Application, Data Entity, IT Component, or TCode cells to edit. Automation is auto-determined from the BPMN element type.",
+    "flowTab.dataObject": "Data Entity",
+    "flowTab.preLinkElementsSubtitle": "Pre-link applications, data entities, IT components, and TCodes before publishing. These links will be applied when this version is approved.",
+    "navigator.dataObjects": "Data Entities",
+    "navigator.noDataObjectsLinked": "No data entities linked to this process.",
+    "modeler.chooseDataObjectHint": "Pick the Data Entity this step reads or writes. The link is saved on the draft and applied to the process when the flow is published."
+  },
+  "admin": {
+    "webPortals.bpm.showElementLinksHelper": "Publishes the names of the applications, data entities, IT components and organizations linked to each process step. Off by default — it reveals which systems run your processes."
+  },
+  "diagrams": {
+    "dataModels": {
+      "emptyModelHint": "Start from the data entities in your inventory: each becomes an entity, with its data attributes as columns. Or add an entity by hand.",
+      "importPickHelp": "Pick the data entities to design. Each becomes an entity, and its data attributes become columns you can review before anything is created.",
+      "conceptual": {
+        "emptyCanvas": "Start by adding data entities and business context from the inventory, or draft a new concept."
+      },
+      "start": {
+        "conceptual": {
+          "fromInventory": "Inventory: pick data entities and their business context"
+        },
+        "logical": {
+          "fromInventory": "Inventory: data entities become entities, with their attributes"
+        },
+        "physical": {
+          "fromInventory": "Inventory: data entities become tables, with their columns"
+        }
+      },
+      "finding": {
+        "DM_ENTITY_UNTRACED": {
+          "why": "The inventory does not know which data entity this entity describes."
+        }
+      }
+    }
   }
 }

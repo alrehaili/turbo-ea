@@ -130,14 +130,55 @@
         "soaw_coverage": "المشاريع ذات بيان أعمال العمارة",
         "status_reporting": "المشاريع ذات تقارير الحالة",
         "budget_tracking": "المشاريع ذات تتبع الميزانية أو التكاليف",
-        "initiative_planning": "المشاريع ذات هيكل تجزئة الأعمال"
+        "initiative_planning": "المشاريع ذات هيكل تجزئة الأعمال",
+        "data_ownership": "كيانات البيانات ذات الملاك",
+        "data_usage_mapping": "كيانات البيانات المرتبطة بالتطبيقات"
       }
     },
     "gapReport.withoutWork": "بلا مشروع",
     "gapSummary.priorityHelp": "لا تُسجَّل أولوية للتغيير المعماري، ولذلك لا تُعرض أي أولوية. ويؤخذ نوع التغيير مما هو مسجَّل على المشاريع التي تغيّر البطاقة، وإلا فمما هو مسجَّل على البطاقة نفسها.",
     "initiativeGapTraceability.col.status": "حالة المشروع",
     "initiativeGapTraceability.col.priority": "أولوية المشروع",
-    "strategyMap.scope": "يحتسب كل مشروع مرتبط بهدف مرة واحدة، مباشرةً أو عبر مبادرة، مع ميزانيته. المشاريع الملغاة مدرجة لكنها غير محتسبة. المشاريع التي بلا هدف غير موجودة هنا: انظر «المساهمة الاستراتيجية»."
+    "strategyMap.scope": "يحتسب كل مشروع مرتبط بهدف مرة واحدة، مباشرةً أو عبر مبادرة، مع ميزانيته. المشاريع الملغاة مدرجة لكنها غير محتسبة. المشاريع التي بلا هدف غير موجودة هنا: انظر «المساهمة الاستراتيجية».",
+    "processMap.showDataObjects": "كيانات البيانات",
+    "processMap.dataObjects": "كيانات البيانات ({{count}})",
+    "dataOwnership.empty": "لم يتم العثور على كيانات بيانات. قم بإنشاء بطاقات كيان البيانات لتتبع الملكية.",
+    "dataOwnership.search": "ابحث عن كيانات البيانات…",
+    "dataOwnership.metric.total": "كيانات البيانات",
+    "dataOwnership.col.name": "كيان البيانات",
+    "dataDomain.empty": "لم يتم العثور على كيانات بيانات.",
+    "dataDomain.search": "ابحث عن كيانات البيانات…",
+    "dataDomain.metric.total": "إجمالي كيانات البيانات",
+    "dataClassification.subtitle": "تتبع تصنيفات كيانات البيانات ومستويات الحساسية عبر المنظمة الخاصة بك.",
+    "dataClassification.empty": "لم يتم العثور على كيانات بيانات.",
+    "dataClassification.search": "ابحث عن كيانات البيانات…",
+    "dataClassification.sensitivityOnly_one": "كيان بيانات واحد له حساسية دون تصنيف رسمي. وهما قيمتان مستقلتان.",
+    "dataClassification.sensitivityOnly_zero": "لا توجد كيانات بيانات لها حساسية دون تصنيف رسمي. وهما قيمتان مستقلتان.",
+    "dataClassification.sensitivityOnly_two": "كيانا بيانات لهما حساسية دون تصنيف رسمي. وهما قيمتان مستقلتان.",
+    "dataClassification.sensitivityOnly_few": "{{count}} كيانات بيانات لها حساسية دون تصنيف رسمي. وهما قيمتان مستقلتان.",
+    "dataClassification.sensitivityOnly_many": "{{count}} كيان بيانات لها حساسية دون تصنيف رسمي. وهما قيمتان مستقلتان.",
+    "dataClassification.sensitivityOnly_other": "{{count}} كيان بيانات لها حساسية دون تصنيف رسمي. وهما قيمتان مستقلتان.",
+    "dataRelationship.title": "نموذج العلاقات بين كيانات البيانات",
+    "dataRelationship.subtitle": "استكشف العلاقات والتبعيات بين كيانات البيانات في الهندسة المعمارية الخاصة بك.",
+    "dataRelationship.empty": "لم يتم العثور على كيانات بيانات.",
+    "dataRelationship.noRelations": "لم تُحدد أي علاقات بين كيانات البيانات حتى الآن.",
+    "dataRelationship.metric.total": "كيانات البيانات",
+    "dataRelationship.col.source": "كيان بيانات المصدر",
+    "dataRelationship.col.target": "كيان بيانات الهدف",
+    "dataFlow.dataObjects": "كيانات البيانات",
+    "dataFlow.emptyState": "لا توجد كيانات بيانات بعد. صمّم كيانات البيانات واربطها بالتطبيقات والواجهات.",
+    "referenceModels.model.drm.description": "مستوى تصنيف بيانات NDMO لكل كيان بيانات — عام، مقيَّد، سري أو سري للغاية. يقود قواعد توجيه ناقل الخدمات الحكومي ونتائج الامتثال.",
+    "applicationLayer.signals.data_zero": "{{count}} كيانات بيانات محكومة",
+    "applicationLayer.signals.data_two": "{{count}} كيانات بيانات محكومة",
+    "applicationLayer.signals.data_few": "{{count}} كيانات بيانات محكومة",
+    "applicationLayer.signals.data_many": "{{count}} كيانات بيانات محكومة",
+    "applicationLayer.signals.data_other": "{{count}} كيانات بيانات محكومة",
+    "applicationLayer.signals.data_one": "{{count}} كيان بيانات محكوم",
+    "govorg.data.help": "من يملك كل كيان بيانات ومن ينتجه ويستخدمه ويحفظه، ومصدره المعتمد. التطبيق الذي يستخدم البيانات أو يشاركها لا يملكها.",
+    "govorg.data.data": "كيان البيانات",
+    "govorg.data.ofData": "من كيان البيانات",
+    "govorg.data.empty": "لم يُسجل أي كيان بيانات بعد.",
+    "govorg.security.classified": "كيانات البيانات المصنَّفة"
   },
   "nav": {
     "noraProgram.tileInitiatives": "صحة المشاريع",
@@ -150,7 +191,11 @@
     "reports.initiativeGaps": "فجوات المشاريع",
     "reports.strategyCascade": "المساهمة الاستراتيجية",
     "reports.gapAnalysis": "التغييرات المعمارية وخارطة الطريق",
-    "reports.securityControls": "الوظائف الأمنية"
+    "reports.securityControls": "الوظائف الأمنية",
+    "reports.about.dataOwnership": "مالك كل كيان بيانات، والكيانات التي لا مالك لها.",
+    "reports.about.dataDomains": "كيانات البيانات حسب المجال.",
+    "reports.about.dataClassification": "تصنيف كل كيان بيانات.",
+    "reports.about.dataRelationships": "كيفية ارتباط كيانات البيانات بعضها ببعض."
   },
   "grc": {
     "governance": {
@@ -165,6 +210,40 @@
     }
   },
   "bpm": {
-    "assessment.helpBestPractice5": "اربط الدرجات المنخفضة بإجراءات تحسين ملموسة في قائمة مهام المشاريع."
+    "assessment.helpBestPractice5": "اربط الدرجات المنخفضة بإجراءات تحسين ملموسة في قائمة مهام المشاريع.",
+    "flowTab.elementsTableSubtitle": "انقر على خلايا التطبيق أو كيان البيانات أو مكوّن تقنية المعلومات أو رمز المعاملة (TCode) للتحرير. يتم تحديد الأتمتة تلقائيًا من نوع عنصر BPMN.",
+    "flowTab.dataObject": "كيان البيانات",
+    "flowTab.preLinkElementsSubtitle": "اربط التطبيقات وكيانات البيانات ومكوّنات تقنية المعلومات ورموز المعاملات مسبقًا قبل النشر. ستُطبَّق هذه الروابط عند اعتماد هذه النسخة.",
+    "navigator.dataObjects": "كيانات البيانات",
+    "navigator.noDataObjectsLinked": "لا توجد كيانات بيانات مرتبطة بهذه العملية.",
+    "modeler.chooseDataObjectHint": "اختر كيان البيانات الذي تقرأه هذه الخطوة أو تكتبه. يُحفظ الربط على المسودة ويُطبَّق على العملية عند نشر التدفّق."
+  },
+  "admin": {
+    "webPortals.bpm.showElementLinksHelper": "ينشر أسماء التطبيقات وكيانات البيانات ومكوّنات تقنية المعلومات والمؤسسات المرتبطة بكل خطوة. مُعطّل افتراضياً — فهو يكشف الأنظمة التي تشغّل عملياتك."
+  },
+  "diagrams": {
+    "dataModels": {
+      "emptyModelHint": "ابدأ من كيانات البيانات في المستودع: يصبح كل منها كيانًا، وتصبح سمات بياناته أعمدةً. أو أضف كيانًا يدويًا.",
+      "importPickHelp": "اختر كيانات البيانات المراد تصميمها. يصبح كل منها كيانًا، وتصبح سمات البيانات المرتبطة به أعمدة يمكنك مراجعتها قبل إنشاء أي شيء.",
+      "conceptual": {
+        "emptyCanvas": "ابدأ بإضافة كيانات البيانات وسياق الأعمال من المستودع، أو صمّم مفهومًا جديدًا."
+      },
+      "start": {
+        "conceptual": {
+          "fromInventory": "المستودع: اختر كيانات البيانات وسياق أعمالها"
+        },
+        "logical": {
+          "fromInventory": "المستودع: تصبح كيانات البيانات كيانات، بسماتها"
+        },
+        "physical": {
+          "fromInventory": "المستودع: تصبح كيانات البيانات جداول، بأعمدتها"
+        }
+      },
+      "finding": {
+        "DM_ENTITY_UNTRACED": {
+          "why": "لا يعرف المستودع أي كيان بيانات يصفه هذا الكيان."
+        }
+      }
+    }
   }
 }
