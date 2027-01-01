@@ -751,7 +751,9 @@ async def _two_cycle_exception(db, landscape):
     then approved again with an expiry a few days ago this year."""
     today = date.today()
     first_expiry = date(today.year - 1, 6, 30)
-    second_expiry = today - timedelta(days=2)
+    # Never before 1 January: on the first two days of a year "two days ago" is
+    # last year, and the second cycle would be the one due there.
+    second_expiry = max(today - timedelta(days=2), date(today.year, 1, 1))
     e = await _approved_exception(
         db,
         landscape,
