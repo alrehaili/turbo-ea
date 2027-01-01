@@ -1733,6 +1733,8 @@ describe("DataModelWorkspace — finding the way", () => {
         to_entity_id: "c-cust",
         to_entity_name: "Client",
         cards: [{ id: "k1", name: "Customer data" }],
+        additional: false,
+        existing: [],
       },
     ] as DmLinkSuggestion[];
     post.mockImplementation(async () => commandResult([]));

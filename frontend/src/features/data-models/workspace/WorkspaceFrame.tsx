@@ -194,7 +194,7 @@ export default function WorkspaceFrame({
           </IconButton>
         </Tooltip>
         <MaterialSymbol icon="schema" size={20} />
-        <Typography variant="subtitle1" component="h1" dir="auto" noWrap sx={{ maxWidth: 320, fontWeight: 600 }}>
+        <Typography variant="subtitle1" component="h1" dir="auto" noWrap title={detail.data.name} sx={{ maxWidth: 320, fontWeight: 600 }}>
           {detail.data.name}
         </Typography>
         <Chip size="small" label={t(`dataModels.kind.${detail.data.kind}`)} />

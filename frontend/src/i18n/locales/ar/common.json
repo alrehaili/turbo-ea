@@ -1120,6 +1120,8 @@
   "cardScope.chipAll": "جميع البطاقات",
   "cardPicker.title": "اختيار البطاقات",
   "cardPicker.typeFilter": "النوع",
+  "cardPicker.allTypes": "كل الأنواع",
+  "cardPicker.resetTypes": "إعادة ضبط عوامل التصفية",
   "cardPicker.searchPlaceholder": "ابحث بالاسم أو الوصف...",
   "cardPicker.selectOrSearch": "اختر نوعًا أو ابدأ الكتابة للبحث.",
   "cardPicker.resultsCount_zero": "{{count}} نتيجة",

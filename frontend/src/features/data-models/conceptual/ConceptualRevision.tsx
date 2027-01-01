@@ -11,7 +11,9 @@ import { project } from "../erdProjection";
 import { ConceptNode, ContextNode, GroupNode } from "./ConceptualNodes";
 import SemanticEdge from "./SemanticEdge";
 import { capturedContent } from "./revisionSnapshot";
+import { conceptualLayout } from "./conceptualLayout";
 import { projectConceptual } from "./conceptualProjection";
+import { placeEdgeLabels } from "./edgeLabels";
 
 const nodeTypes = { dmConcept: ConceptNode, dmContext: ContextNode, dmGroup: GroupNode };
 const edgeTypes = { dmSemantic: SemanticEdge };
@@ -22,16 +24,16 @@ function Viewer({ modelId, number }: { modelId: string; number: string }) {
   const revision = query.data;
   const live = revision?.semantic.live_card_labels;
   const [viewId, setViewId] = useState("");
-  const projected = useMemo(
-    () =>
-      revision
-        ? (revision.semantic.kind === "conceptual" ? projectConceptual : project)(
-            { ...capturedContent(revision.semantic), revision: revision.source_revision, descriptions: revision.semantic.descriptions ?? {} },
-            revision.views.find((v) => v.id === viewId) ?? revision.views[0] ?? { id: "snapshot", name: "", elements: {}, view_revision: 0 },
-          )
-        : null,
-    [revision, viewId],
-  );
+  const projected = useMemo(() => {
+    if (!revision) return null;
+    const content = { ...capturedContent(revision.semantic), revision: revision.source_revision, descriptions: revision.semantic.descriptions ?? {} };
+    const view = revision.views.find((v) => v.id === viewId) ?? revision.views[0] ?? { id: "snapshot", name: "", elements: {}, view_revision: 0 };
+    if (revision.semantic.kind !== "conceptual") return project(content, view);
+    // Nothing was placed when it was published: there is no layout to keep, so draw a readable one.
+    const elements = Object.keys(view.elements).length ? view.elements : conceptualLayout(content, true);
+    const { nodes, edges } = projectConceptual(content, { ...view, elements });
+    return { nodes, edges: placeEdgeLabels(nodes, edges) };
+  }, [revision, viewId]);
   return (
     <Stack spacing={1} sx={{ height: "calc(100dvh - 112px)" }}>
       <Button component={RouterLink} to={`/data-models/${modelId}`} sx={{ alignSelf: "start" }}>

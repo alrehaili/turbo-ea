@@ -113,8 +113,9 @@ export default function CardMultiPicker({
   /**
    * Card types to offer. Omitted ⇒ every visible type is offered on the rail
    * and the user picks one (or types) before anything loads — the right posture
-   * over a large catalogue. Given ⇒ pre-faceted and browsable on open; exactly
-   * one ⇒ the rail is hidden entirely.
+   * over a large catalogue. Given ⇒ every one of them is browsable on open, and
+   * a click on the rail narrows the list to that type; exactly one ⇒ the rail is
+   * hidden entirely.
    */
   types?: string | string[];
   /** Treat a pick as "this card and everything under it". */
@@ -139,10 +140,9 @@ export default function CardMultiPicker({
   const { types: allTypes } = useMetamodel();
   const typeLabel = useTypeLabel();
 
-  const callerTypes = useMemo(
-    () => (Array.isArray(types) ? types : types ? [types] : []),
-    [types],
-  );
+  // Keyed by content: a caller may pass a new array on every render.
+  const callerKey = Array.isArray(types) ? types.join(",") : (types ?? "");
+  const callerTypes = useMemo(() => (callerKey ? callerKey.split(",") : []), [callerKey]);
 
   const authUser = useOptionalAuthUser();
   const visibleTypes = useMemo(() => {
@@ -163,6 +163,7 @@ export default function CardMultiPicker({
   const railHidden = callerTypes.length === 1;
 
   const [counts, setCounts] = useState<Map<string, number>>(new Map());
+  /** The types the user narrowed to. Empty ⇒ no narrowing, never "none". */
   const [facet, setFacet] = useState<Set<string>>(new Set());
   const [search, setSearch] = useState("");
   const [debouncedSearch, searchPending] = useDebouncedValue(search, 300);
@@ -184,7 +185,7 @@ export default function CardMultiPicker({
     setSearch("");
     setPagesWalked(0);
     setFlatMode(false);
-    setFacet(new Set(callerTypes));
+    setFacet(new Set());
     const known = new Map((initialOptions ?? []).map((o) => [o.id, o]));
     const seed = new Map<string, PickedCard>();
     for (const id of value) {
@@ -240,7 +241,12 @@ export default function CardMultiPicker({
     [open],
   );
 
-  const facetList = useMemo(() => Array.from(facet), [facet]);
+  // With nothing narrowed, a caller that named its types gets all of them. The
+  // chips stay unlit then: lit from the start, a click on a type took it away.
+  const facetList = useMemo(
+    () => (facet.size ? Array.from(facet) : callerTypes),
+    [facet, callerTypes],
+  );
   const facetKey = useMemo(() => [...facetList].sort().join(","), [facetList]);
   const query = search.trim();
 
@@ -436,6 +442,7 @@ export default function CardMultiPicker({
       return next;
     });
 
+  const allShown = facet.size === 0;
   const chips = Array.from(picked.values());
   const isMulti = mode === "multi";
 
@@ -486,15 +493,33 @@ export default function CardMultiPicker({
               {t("cardPicker.typeFilter")}
             </Typography>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, mt: 1 }}>
+              {callerTypes.length > 0 && (
+                <Chip
+                  size="small"
+                  label={t("cardPicker.allTypes")}
+                  icon={allShown ? <MaterialSymbol icon="check" size={16} /> : undefined}
+                  color={allShown ? "primary" : "default"}
+                  variant={allShown ? "filled" : "outlined"}
+                  aria-pressed={allShown}
+                  onClick={() => setFacet(new Set())}
+                  sx={{ justifyContent: "flex-start" }}
+                />
+              )}
               {visibleTypes.map((tp) => {
                 const active = facet.has(tp.key);
                 return (
                   <Chip
                     key={tp.key}
                     size="small"
+                    aria-pressed={active}
+                    icon={
+                      active ? (
+                        <MaterialSymbol icon="check" size={16} color={readableTextColor(tp.color)} />
+                      ) : undefined
+                    }
                     label={
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <Box sx={{ flex: 1, textAlign: "left" }}>{typeLabel(tp)}</Box>
+                        <Box sx={{ flex: 1, textAlign: "start" }}>{typeLabel(tp)}</Box>
                         <Box sx={{ fontSize: "0.7rem", opacity: active ? 0.9 : 0.65 }}>
                           {counts.get(tp.key) ?? 0}
                         </Box>
@@ -508,12 +533,19 @@ export default function CardMultiPicker({
                       borderColor: tp.color,
                       "& .MuiChip-label": { width: "100%", px: 1 },
                       cursor: "pointer",
+                      // A clickable chip's own hover fill is grey, under this ink unreadable.
+                      ...(active && { "&&:hover, &&.Mui-focusVisible": { bgcolor: tp.color } }),
                     }}
                     onClick={() => toggleFacet(tp.key)}
                   />
                 );
               })}
             </Box>
+            {!allShown && (
+              <Button size="small" onClick={() => setFacet(new Set())} sx={{ mt: 1 }}>
+                {t("cardPicker.resetTypes")}
+              </Button>
+            )}
           </Box>
         )}
 

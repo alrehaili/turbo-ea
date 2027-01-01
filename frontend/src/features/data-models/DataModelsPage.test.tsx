@@ -14,7 +14,7 @@ vi.mock("@/hooks/AuthContext", () => ({
 }));
 vi.mock("@/api/client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/api/client")>();
-  return { ...actual, api: { get: vi.fn(), post: vi.fn() } };
+  return { ...actual, api: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } };
 });
 vi.mock("@/hooks/useDateFormat", () => ({ useDateFormat: () => ({ formatDate: (iso: string) => `D:${iso.slice(0, 10)}` }) }));
 
@@ -40,6 +40,7 @@ beforeEach(() => {
   auth.permissions = { "data_models.view": true, "data_models.edit": true };
   vi.mocked(api.get).mockReset().mockResolvedValue(MODELS);
   vi.mocked(api.post).mockReset();
+  vi.mocked(api.delete).mockReset();
 });
 
 describe("DataModelsPage", () => {
@@ -216,6 +217,61 @@ describe("DataModelsPage", () => {
     expect(JSON.parse(text)).toEqual(bundle);
     expect(revoked).toHaveBeenCalledWith("blob:x");
     click.mockRestore();
+  });
+
+  describe("deleting a model", () => {
+    const openMenu = async () => userEvent.click(await screen.findByRole("button", { name: "Options for Customer orders" }));
+    const listOf = (extra: object) => vi.mocked(api.get).mockReset().mockResolvedValue([{ ...MODELS[0], my_access: "manage", ...extra }]);
+
+    it("asks first, then deletes and reloads the list", async () => {
+      listOf({});
+      vi.mocked(api.delete).mockResolvedValue(undefined);
+      renderPage();
+      await openMenu();
+      await userEvent.click(await screen.findByRole("menuitem", { name: /Delete…/ }));
+      const dialog = await screen.findByRole("dialog", { name: "Delete data model?" });
+      expect(dialog).toHaveTextContent("Customer orders");
+      expect(dialog).not.toHaveTextContent("published revisions");
+      expect(api.delete).not.toHaveBeenCalled();
+      vi.mocked(api.get).mockResolvedValue([]);
+      await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+      expect(await screen.findByText("No data models yet.")).toBeInTheDocument();
+      expect(api.delete).toHaveBeenCalledWith("/data-models/m1");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("says why a delete failed, and keeps the model", async () => {
+      listOf({});
+      vi.mocked(api.delete).mockRejectedValue(new Error("Not enough permissions on this card"));
+      renderPage();
+      await openMenu();
+      await userEvent.click(await screen.findByRole("menuitem", { name: /Delete…/ }));
+      await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+      expect(await screen.findByText("Not enough permissions on this card")).toBeInTheDocument();
+      expect(api.get).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["not the owner", { my_access: "edit" }, {}],
+      ["a role that cannot edit", {}, { "data_models.edit": false }],
+      ["published, without the right to publish", { published_revision: 1 }, {}],
+    ])("is not offered: %s", async (_why, extra, permissions) => {
+      auth.permissions = { ...auth.permissions, ...permissions };
+      listOf(extra);
+      renderPage();
+      await openMenu();
+      await screen.findByRole("menu");
+      expect(screen.queryByRole("menuitem", { name: /Delete…/ })).not.toBeInTheDocument();
+    });
+
+    it("warns about published revisions", async () => {
+      auth.permissions = { ...auth.permissions, "data_models.publish": true };
+      listOf({ published_revision: 2 });
+      renderPage();
+      await openMenu();
+      await userEvent.click(await screen.findByRole("menuitem", { name: /Delete…/ }));
+      expect(await screen.findByText("Its published revisions are deleted too.")).toBeInTheDocument();
+    });
   });
 
   it("a failed export says why", async () => {

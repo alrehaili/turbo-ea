@@ -40,7 +40,7 @@ export function overlaps(a: Rect, b: Rect, gap = 0): boolean {
 }
 
 /** Shelf packing: rows of up to `columns` boxes, each row as tall as its tallest box. */
-export function packGrid(sizes: Size[], origin: Point, columns = GRID_COLUMNS): Point[] {
+export function packGrid(sizes: Size[], origin: Point, columns = GRID_COLUMNS, gap: Point = { x: GAP, y: GAP }): Point[] {
   const out: Point[] = [];
   let y = origin.y;
   for (let start = 0; start < sizes.length; start += columns) {
@@ -48,9 +48,9 @@ export function packGrid(sizes: Size[], origin: Point, columns = GRID_COLUMNS): 
     let x = origin.x;
     for (const s of row) {
       out.push({ x, y });
-      x += s.width + GAP;
+      x += s.width + gap.x;
     }
-    y += Math.max(...row.map((s) => s.height)) + GAP;
+    y += Math.max(...row.map((s) => s.height)) + gap.y;
   }
   return out;
 }
@@ -60,6 +60,10 @@ export interface AutoLayoutOptions {
   rankdir?: "LR" | "TB";
   /** Boxes per row in the grid of unconnected boxes (default 3). */
   columns?: number;
+  /** Space between two boxes of one rank, or of the grid (default ``GAP``). */
+  gap?: Point;
+  /** Space between two ranks (default 140). */
+  rankGap?: number;
 }
 
 /**
@@ -72,7 +76,7 @@ export function autoLayout(
   boxes: { id: string; size: Size }[],
   links: { parent: string; child: string }[],
   origin: Point = { x: 0, y: 0 },
-  { rankdir = "LR", columns = GRID_COLUMNS }: AutoLayoutOptions = {},
+  { rankdir = "LR", columns = GRID_COLUMNS, gap = { x: GAP, y: GAP }, rankGap = RANK_GAP }: AutoLayoutOptions = {},
 ): Record<string, Point> {
   const ids = new Set(boxes.map((b) => b.id));
   const usable = links.filter((l) => l.parent !== l.child && ids.has(l.parent) && ids.has(l.child));
@@ -83,7 +87,7 @@ export function autoLayout(
   const connected = boxes.filter((b) => linked.has(b.id));
   if (connected.length) {
     const g = new dagre.graphlib.Graph();
-    g.setGraph({ rankdir, nodesep: GAP, ranksep: RANK_GAP, marginx: 0, marginy: 0 });
+    g.setGraph({ rankdir, nodesep: rankdir === "LR" ? gap.y : gap.x, ranksep: rankGap, marginx: 0, marginy: 0 });
     g.setDefaultEdgeLabel(() => ({}));
     for (const b of connected) g.setNode(b.id, { width: b.size.width, height: b.size.height });
     for (const l of usable) g.setEdge(l.parent, l.child);
@@ -97,7 +101,7 @@ export function autoLayout(
     const minY = Math.min(...corners.map((c) => c.y));
     for (const c of corners) {
       out[c.id] = { x: Math.round(origin.x + c.x - minX), y: Math.round(origin.y + c.y - minY) };
-      bottom = Math.max(bottom, out[c.id].y + c.h + GAP);
+      bottom = Math.max(bottom, out[c.id].y + c.h + gap.y);
     }
   }
 
@@ -106,6 +110,7 @@ export function autoLayout(
     loose.map((b) => b.size),
     { x: origin.x, y: bottom },
     columns,
+    gap,
   ).forEach((p, i) => (out[loose[i].id] = p));
   return out;
 }
@@ -114,11 +119,11 @@ export function autoLayout(
  * Place new boxes as a packed grid to the right of the boxes already on the
  * view, top-aligned with them; on an empty view, at `fallback`.
  */
-export function placeBeside(existing: Rect[], sizes: Size[], fallback: Point): Point[] {
-  if (!existing.length) return packGrid(sizes, fallback);
+export function placeBeside(existing: Rect[], sizes: Size[], fallback: Point, gap: Point = { x: GAP, y: GAP }): Point[] {
+  if (!existing.length) return packGrid(sizes, fallback, GRID_COLUMNS, gap);
   const right = Math.max(...existing.map((r) => r.x + r.width));
   const top = Math.min(...existing.map((r) => r.y));
-  return packGrid(sizes, { x: right + GAP * 2, y: top });
+  return packGrid(sizes, { x: right + Math.max(GAP * 2, gap.x), y: top }, GRID_COLUMNS, gap);
 }
 
 /** The first spot at or below `start` where a box of `size` touches no other box. */

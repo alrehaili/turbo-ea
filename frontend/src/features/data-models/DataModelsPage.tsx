@@ -19,6 +19,7 @@ import { useApiQuery } from "@/hooks/useApiQuery";
 import { useAuthContext } from "@/hooks/AuthContext";
 import type { DmModelSummary } from "@/types";
 import CreateModelDialog from "./CreateModelDialog";
+import DeleteModelDialog from "./DeleteModelDialog";
 import ModelListCard from "./ModelListCard";
 import ModelListFilters, { type SortKey } from "./ModelListFilters";
 import ModelStartPaths, { type StartPath } from "./ModelStartPaths";
@@ -45,11 +46,16 @@ export default function DataModelsPage() {
   const { user } = useAuthContext();
   const canEdit = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.edit"]);
   const canExplore = !!(user?.permissions?.["*"] || user?.permissions?.["catalog.view"]);
+  const canPublish = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.publish"]);
+  /** Its owner or an administrator; a published baseline also needs the right to publish. */
+  const canDelete = (m: DmModelSummary) => canEdit && m.my_access === "manage" && (!m.published_revision || canPublish);
   const canExport = !!(user?.permissions?.["*"] || user?.permissions?.["data_models.export"]);
   /** The model whose options menu is open. */
   const [menu, setMenu] = useState<{ anchor: HTMLElement; model: DmModelSummary } | null>(null);
   /** The model whose Share dialog is open. */
   const [sharing, setSharing] = useState<DmModelSummary | null>(null);
+  /** The model whose deletion is being confirmed. */
+  const [deleting, setDeleting] = useState<DmModelSummary | null>(null);
   const [listKey, setListKey] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -253,6 +259,21 @@ export default function DataModelsPage() {
               <ListItemText>{t("dataModels.exportJson")}</ListItemText>
             </MenuItem>
           ),
+          canDelete(menu.model) && (
+            <MenuItem
+              key="delete"
+              sx={{ color: "error.main" }}
+              onClick={() => {
+                setDeleting(menu.model);
+                setMenu(null);
+              }}
+            >
+              <ListItemIcon sx={{ color: "inherit" }}>
+                <MaterialSymbol icon="delete" size={18} />
+              </ListItemIcon>
+              <ListItemText>{t("dataModels.deleteModel.menu")}</ListItemText>
+            </MenuItem>
+          ),
         ]}
       </Menu>
       {sharing && (
@@ -262,6 +283,16 @@ export default function DataModelsPage() {
           modelName={sharing.name}
           onClose={() => setSharing(null)}
           onSaved={() => setListKey((k) => k + 1)}
+        />
+      )}
+      {deleting && (
+        <DeleteModelDialog
+          model={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            setListKey((k) => k + 1);
+          }}
         />
       )}
       {creating && <CreateModelDialog initialPath={creating.path} canDiscover={canExplore} onClose={() => setCreating(null)} />}

@@ -19,6 +19,7 @@ import { alpha, useTheme } from "@mui/material/styles";
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
 import MaterialSymbol from "@/components/MaterialSymbol";
 import { useMetamodel } from "@/hooks/useMetamodel";
+import { useReadableColor } from "@/hooks/useReadableColor";
 import { useTypeLabel } from "@/hooks/useResolveLabel";
 import { LAYER_COLORS } from "@/theme";
 import {
@@ -61,6 +62,7 @@ const VISUALLY_HIDDEN = {
 
 function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
   const { t } = useTranslation("diagrams");
+  const readable = useReadableColor();
   const draft = !data.card;
   return (
     <Box
@@ -78,7 +80,7 @@ function ConceptNodeImpl({ data, selected }: NodeProps<Node<ConceptNodeData>>) {
         bgcolor: "background.paper",
         backgroundImage: (th) => `linear-gradient(${alpha(CONCEPT_COLOR, th.palette.mode === "dark" ? 0.35 : 0.14)}, ${alpha(CONCEPT_COLOR, th.palette.mode === "dark" ? 0.35 : 0.14)})`,
         border: 2,
-        borderColor: selected || data.related ? "primary.main" : CONCEPT_COLOR,
+        borderColor: selected || data.related ? "primary.main" : readable(CONCEPT_COLOR),
         // A draft concept is not in the inventory yet: the border says so too.
         borderStyle: draft ? "dashed" : "solid",
         boxShadow: selected || data.related ? 3 : 1,
@@ -114,9 +116,10 @@ function ContextNodeImpl({ data, selected }: NodeProps<Node<ContextNodeData>>) {
   const { types } = useMetamodel();
   const typeLabel = useTypeLabel();
   const theme = useTheme();
+  const readable = useReadableColor();
   const ct = data.type ? types.find((x) => x.key === data.type) : undefined;
   // The card type's own colour and icon come from the metamodel (data, not code).
-  const color = ct?.color || theme.palette.text.secondary;
+  const color = ct?.color ? readable(ct.color) : theme.palette.text.secondary;
   const name = data.name ?? t("dataModels.conceptual.unavailableCard");
   return (
     <Box

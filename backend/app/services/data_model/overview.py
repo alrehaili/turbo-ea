@@ -228,6 +228,10 @@ async def link_suggestions(
 
     A target sits at a level the link kind allows, in a model the caller may
     view; an entity already linked to that model is not offered another.
+
+    ``existing`` holds the links the entity already has, to models the caller
+    may view. ``additional`` says one of them reaches the suggested level, so
+    the suggestion would add a second mapping rather than fill a gap.
     """
     kinds = {
         target: kind
@@ -264,19 +268,39 @@ async def link_suggestions(
         )
     ).all()
     models = await _viewable(db, user, {r.model_id for r in others})
-    names = await card_link.names(db, user, models.values())
     linked: set[tuple[uuid.UUID, uuid.UUID]] = set()
     # A table that has a logical entity reaches the concept through it: a direct
     # link beside that one adds nothing (``lineage.skips_a_level``).
     through_logical: set[uuid.UUID] = set()
-    for entity_id, to_model_id, to_kind in await db.execute(
-        select(lk.entity_id, lk.to_model_id, DataModel.kind)
-        .join(DataModel, DataModel.id == lk.to_model_id)
-        .where(lk.model_id == model.id)
-    ):
-        linked.add((entity_id, to_model_id))
-        if to_kind == "logical":
-            through_logical.add(entity_id)
+    recorded = (
+        await db.execute(
+            select(lk.entity_id, lk.to_model_id, lk.to_entity_id, DataModel.kind, e.name)
+            .join(DataModel, DataModel.id == lk.to_model_id)
+            .outerjoin(e, (e.model_id == lk.to_model_id) & (e.id == lk.to_entity_id))
+            .where(lk.model_id == model.id)
+            .order_by(lk.created_at, lk.id)
+        )
+    ).all()
+    for r in recorded:
+        linked.add((r.entity_id, r.to_model_id))
+        if r.kind == "logical":
+            through_logical.add(r.entity_id)
+    shown = {**models, **await _viewable(db, user, {r.to_model_id for r in recorded} - set(models))}
+    names = await card_link.names(db, user, shown.values())
+    existing: dict[uuid.UUID, list[dict[str, Any]]] = defaultdict(list)
+    for r in recorded:
+        if r.to_model_id in shown:
+            existing[r.entity_id].append(
+                {
+                    "model": {
+                        "id": str(r.to_model_id),
+                        "name": names[r.to_model_id],
+                        "kind": r.kind,
+                    },
+                    "entity_id": str(r.to_entity_id),
+                    "entity_name": r.name,
+                }
+            )
     if model.kind == "physical":
         logical_cards = {
             r.card_id
@@ -309,6 +333,10 @@ async def link_suggestions(
                     "to_entity_id": str(other.entity_id),
                     "to_entity_name": other.name,
                     "cards": [],
+                    "existing": existing.get(own.entity_id, []),
+                    "additional": any(
+                        x["model"]["kind"] == target.kind for x in existing.get(own.entity_id, [])
+                    ),
                 },
             )
             card = {"id": str(own.card_id), "name": own.card_name, "type": own.type}

@@ -919,6 +919,14 @@ public class ControlPanel {
 
         @Override
         List<String> command() {
+            if (reload && WINDOWS) {
+                // uvicorn --reload stops its worker with Ctrl+C, which never arrives in a
+                // process without a console window: it hangs on the first change. watchfiles
+                // (installed with uvicorn) ends the process instead. The path is relative to
+                // backend/, so a checkout folder with spaces needs no quoting.
+                return List.of(venvPython().toString(), "-m", "watchfiles", "--filter", "python",
+                        ".venv\\Scripts\\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port " + port, "app");
+            }
             List<String> cmd = new ArrayList<>(List.of(venvPython().toString(), "-m", "uvicorn", "app.main:app",
                     "--host", "127.0.0.1", "--port", Integer.toString(port)));
             if (reload) cmd.add("--reload");
@@ -1469,7 +1477,7 @@ public class ControlPanel {
                             Box.createHorizontalStrut(10), reload)
                     : row(portLabel, Box.createHorizontalStrut(6), portField, Box.createHorizontalStrut(14), keep);
             keep.setToolTipText("Restart automatically if the app exits on its own");
-            reload.setToolTipText("uvicorn --reload: restart the backend when a .py file changes");
+            reload.setToolTipText("Restart the backend when a .py file changes");
             portField.setToolTipText("Editable while the app is stopped. Press Enter to apply.");
             portField.setMaximumSize(portField.getPreferredSize());
 

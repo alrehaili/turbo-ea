@@ -6,7 +6,7 @@ Open it from **Architecture → Modelling → Data Models**.
 
 ## The list of models
 
-The page shows every model you may open as a card. A card names the kind, whether the model is a **Draft** or has a **published** revision, its architecture state, its owner, the applications and data domains its elements are linked to, and when it was last updated. **Observed** marks a physical model read from a metadata catalog. Its card names the catalog, database and schema it was read from. It shows what the database reported, not an approved design (see [Creating a physical model from a catalog](#creating-a-physical-model-from-a-catalog)). A **Restricted** badge marks a model that is not open to everyone, and **View only** a model shared with you to read only (see [Sharing a model](#sharing-a-model)).
+The page shows every model you may open as a card. A card names the kind, whether the model is a **Draft** or has a **published** revision, its architecture state, its owner (or that none is recorded), the applications and data domains its elements are linked to, and when it was last updated. **Observed** marks a physical model read from a metadata catalog. Its card names the catalog, database and schema it was read from. It shows what the database reported, not an approved design (see [Creating a physical model from a catalog](#creating-a-physical-model-from-a-catalog)). A **Restricted** badge marks a model that is not open to everyone, and **View only** a model shared with you to read only (see [Sharing a model](#sharing-a-model)).
 
 - **Search models** looks in names and descriptions.
 - The **kind** and **status** chips show how many models each holds. Click one to see only those.
@@ -14,7 +14,7 @@ The page shows every model you may open as a card. A card names the kind, whethe
 - **Group related models** puts models that are linked to one another together, from conceptual to physical.
 - **Sort by** orders the list by name or by most recent update.
 
-Click a card to open the model. Its **⋮** menu offers **Open in a new tab**, **Share…** (on a model you own, or as an administrator) and **Export as JSON**.
+Click a card to open the model. Its **⋮** menu offers **Open in a new tab**, **Share…** (on a model you own, or as an administrator), **Export as JSON**, and **Delete…** (see [Deleting a model](#deleting-a-model)).
 
 ## Creating a model
 
@@ -39,15 +39,21 @@ A logical model must give every entity a primary key before it can be published.
 
 Give the model a description and choose **As-Is**, **To-Be**, **Transition**, or **Not stated**. A business scope is optional: the picker offers only visible domain cards configured for this metamodel. Under NORA, domain cards are hidden; organise concepts in model-local **groups** instead.
 
-**Add from inventory** previews concepts, context cards and eligible relationships. Review the rows before applying them. **New concept** asks for a name, a definition and a group, and creates a concept that exists only in the model until you link it to a card. The designer never creates or edits inventory relationships.
+**Add from inventory** opens the card picker with every eligible card type listed. Click a type to see only that type, and click more types to add them. **All types** and **Reset filters** list everything again. Cards you ticked stay ticked while you filter or search. The designer then previews concepts, context cards and eligible relationships. Review the rows before applying them. **New concept** asks for a name, a definition and a group, and creates a concept that exists only in the model until you link it to a card. The designer never creates or edits inventory relationships.
 
-**Register in the inventory**, in the inspector of a concept that exists only in the model, creates a card with its name and definition and links the two. Cards that already have a similar name are offered first, so that you can link one of them. The new card starts as a draft and follows the inventory's normal approval. You need the permission to create cards.
+**Register in the inventory**, in the inspector of a concept that exists only in the model, opens a preview of what will happen. It shows cards that may already be the same thing, the name, type and definition of the proposed card, and the link that will be recorded. Choose one:
+
+- **Link to an existing card** links the concept to one of the similar cards, or to another card you search for.
+- **Register a new card** creates a card and links the concept to it. The card starts as a draft and follows the inventory's normal approval. If a card with the same name exists, you confirm that yours is something else.
+- **Cancel** changes nothing.
+
+Only card types that can stand for a concept, and that you may create, are offered. The link is kept in the model, and no relationship between inventory cards is created.
 
 Draw relationships using business wording, with an optional reverse label and definition. Cardinality is optional and available only between concepts: an unspecified value remains **Not stated**. Context cards provide business context without becoming entities. Hide context or filter by card type without changing the saved model.
 
 Select a concept, context card, relationship or group to inspect it. Concept definitions and group membership are editable; inventory metadata, including classification and personal-data indicators, is read-only. Attributes and keys that an older version stored on a concept remain under **Technical references — read-only**. **Traceability** shows the logical entities and tables linked to the concept, where you may view their models.
 
-Groups have their own names, definitions, order and layout. Moving a group moves its concepts; deleting it leaves the concepts intact. A group can explicitly reference a visible domain card. Groups never match inventory cards by name. **Auto-arrange** arranges groups and context while preserving the saved model's meaning.
+Groups have their own names, definitions, order and layout. Moving a group moves its concepts; deleting it leaves the concepts intact. A group can explicitly reference a visible domain card. Groups never match inventory cards by name. **Auto-arrange** places related concepts side by side within their group and context cards above the concepts they relate to, while preserving the saved model's meaning. Relationship names keep clear of the cards: a line bends around a card in its way, and a name that does not fit on its line stands beside it with a dotted lead.
 
 **Compare with inventory** lists the concepts that exist only in the model, the concepts whose card has another name, and the matched, changed, missing, manual and new relationships. Changes are never accepted silently: explicitly accept a difference or detach an inventory relationship to retain a manual one. Published revisions retain their saved topology, direction and labels.
 
@@ -60,7 +66,7 @@ The model explorer and the inspector become overlays on compact screens. Keyboar
 ### Working in the conceptual designer
 
 - The **model explorer** lists the concepts by group, then the business context. The pencil beside a group opens it. **Relationships** at the bottom finds a relationship and shows both its ends.
-- **New conceptual group** names a group and puts concepts in it in one step.
+- **More → New conceptual group** names a group and puts concepts in it in one step.
 - **Add business relationship** opens the relationship form, with the selected concept as **From**. **Connect cards** lets you click the two cards on the canvas instead: first From, then To. **Swap endpoints**, **Change From** and **Change To** correct the choice.
 - In the form, enter the relationship **verb** and check the sentence it reads back. The reverse wording, the inventory relation type, the cardinality and the definition are under **Additional details**.
 - **Context filters** hides the business context or shows one card type. Browsing to a hidden card shows it again.
@@ -153,7 +159,7 @@ An entity in a logical model can record the concept it **refines** in a conceptu
 A link always points to a more conceptual level, so links never form a circle.
 
 - **Version.** Keep *Working draft* to follow later changes to the target model, or pin the link to one of its published revisions.
-- **Suggestions.** Elements of two models that name the same inventory card are suggested as a match. **Suggested links** in the toolbar lists them for the whole model, and the **Traceability** tab for one element, each with its reason. A link is created only when you confirm it.
+- **Suggestions.** Elements of two models that name the same inventory card are suggested as a match. **Suggested links** in the toolbar lists them for the whole model, and the **Traceability** tab for one element, each with its reason. **Missing links** are for elements with no link at that level. **Other possible links** are for elements that already have one, which is shown beside the suggestion. An element may have several links when all are right. A link is created only when you confirm it.
 - **Removing.** Remove a link with the icon beside it.
 
 The **Traceability** tab also shows the element's place **from inventory to implementation**: its inventory card, concept, logical entity and tables. Click one to go straight to that element in its model. A level with nothing linked says so. No level is required.
@@ -225,6 +231,12 @@ A person's role is still the limit: **Edit** lets someone change the model only 
 
 Only an administrator can give a model a new owner, so a model is never locked away when its owner leaves.
 
+## Deleting a model
+
+Choose **Delete…** in the model's **⋮** menu on the list and confirm. Only the owner and administrators see it, and their role must be able to edit data models. A model with a published revision also needs `data_models.publish`.
+
+Deleting is permanent. It removes the model with its elements, views and published revisions. Links from other models to it are removed, and those models stay. Inventory cards stay too. If the model has its own Data Model card, you need permission to edit that card, and the card is kept without a model. To keep a copy, use **Export as JSON** first.
+
 ## Creating a physical model from a catalog
 
 When an administrator has connected a metadata catalog ([OpenMetadata](../admin/openmetadata.md)), **Explore catalog** shows the tables of the schemas it may read as a read-only diagram. Nothing is saved while you explore. The workspace has three panels, each of which you can resize by dragging its edge or collapse to a narrow rail:
@@ -271,7 +283,7 @@ A [workspace transfer](../admin/workspace-transfer.md) carries every model, owne
 | `data_models.import` | Import a model from JSON, or create one from a catalog |
 | `catalog.view` | Explore the connected metadata catalog |
 
-Administrators set these per role under [Users & Roles](../admin/users.md). Creating, editing, publishing, importing and sharing a model are recorded in the [Security & admin log](../admin/audit-log.md).
+Administrators set these per role under [Users & Roles](../admin/users.md). Creating, editing, publishing, importing, sharing and deleting a model are recorded in the [Security & admin log](../admin/audit-log.md).
 
 ### The relationship form
 

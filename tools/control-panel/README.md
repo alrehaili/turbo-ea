@@ -14,7 +14,8 @@ The window has one side for the backend and one for the frontend. Each side give
 - **Keep running**: if the app exits on its own, the panel restarts it after 2 s, 4 s,
   8 s… up to 30 s. It gives up after six crashes in a row, and the count resets once
   the app has stayed up for a minute;
-- backend only: **Auto-reload** (`uvicorn --reload`), on by default.
+- backend only: **Auto-reload**, on by default: `uvicorn --reload`, or `watchfiles` on Windows,
+  where `uvicorn --reload` hangs without a console window.
 
 *Settings…*, *Start both* and *Stop both* are at the top. Closing the window stops both
 apps, after asking. Only one panel can be open at a time.

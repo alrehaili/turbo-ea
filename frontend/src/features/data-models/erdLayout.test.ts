@@ -134,6 +134,16 @@ describe("placeBeside", () => {
     expect(at[0]).toEqual({ x: 400 + ENTITY_WIDTH + 2 * GAP, y: 40 });
     expectNoOverlap([...existing, ...at.map((p, i) => ({ ...p, ...sizes[i] }))]);
   });
+  it("keeps the space asked for between new boxes and the old ones", () => {
+    const old = { x: 0, y: 0, width: 100, height: 50 };
+    const size = { width: 100, height: 50 };
+    expect(placeBeside([old], [size, size, size, size], { x: 0, y: 0 }, { x: 200, y: 88 })).toEqual([
+      { x: 300, y: 0 },
+      { x: 600, y: 0 },
+      { x: 900, y: 0 },
+      { x: 300, y: 138 },
+    ]);
+  });
   it("uses the fallback point on an empty view", () => {
     expect(placeBeside([], [box(1)], { x: 7, y: 9 })).toEqual([{ x: 7, y: 9 }]);
   });

@@ -206,7 +206,7 @@ describe("CardMultiPicker", () => {
     await user.click(await row("SAP S/4HANA"));
     // Facet away from Applications — `useCardSearch` replaces `items` entirely,
     // so the ticked card is no longer anywhere in the loaded page.
-    await user.click(await railChip("Application"));
+    await user.click(await railChip("Business Capability"));
     await waitFor(async () => expect(await listHas("SAP S/4HANA")).toBe(false));
     await user.click(await row("Finance"));
 
@@ -220,6 +220,44 @@ describe("CardMultiPicker", () => {
       "Finance",
       "SAP S/4HANA",
     ]);
+  });
+
+  it("shows the clicked type, not every type but that one", async () => {
+    const user = userEvent.setup();
+    renderPicker({ types: ["Application", "BusinessCapability"] });
+    const rail = within(await screen.findByTestId("card-picker-rail"));
+    // A lit chip carries a check icon, whose ligature is part of its name.
+    const chip = (name: RegExp) => rail.getByRole("button", { name });
+
+    // Everything the caller offers is there first, with no type lit.
+    await row("SAP S/4HANA");
+    await row("Finance");
+    expect(chip(/All types$/)).toHaveAttribute("aria-pressed", "true");
+    expect(chip(/Application/)).toHaveAttribute("aria-pressed", "false");
+    expect(rail.queryByRole("button", { name: "Reset filters" })).toBeNull();
+
+    await user.click(chip(/Application/));
+    await waitFor(async () => expect(await listHas("Finance")).toBe(false));
+    await row("SAP S/4HANA");
+    expect(chip(/Application/)).toHaveAttribute("aria-pressed", "true");
+    expect(chip(/All types$/)).toHaveAttribute("aria-pressed", "false");
+
+    // A second type adds to the first.
+    await user.click(chip(/Business Capability/));
+    await row("Finance");
+    await row("SAP S/4HANA");
+
+    await user.click(chip(/Application/));
+    await waitFor(async () => expect(await listHas("SAP S/4HANA")).toBe(false));
+    await user.click(rail.getByRole("button", { name: "Reset filters" }));
+    await row("SAP S/4HANA");
+    expect(chip(/All types$/)).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("offers no All chip where nothing loads until a type is picked", async () => {
+    renderPicker();
+    await railChip("Application");
+    expect(screen.queryByText("All types")).toBeNull();
   });
 
   it("keeps a pick made before the search changed", async () => {
