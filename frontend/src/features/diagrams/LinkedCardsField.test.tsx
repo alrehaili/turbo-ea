@@ -33,7 +33,10 @@ import LinkedCardsField from "./LinkedCardsField";
 const pickerProps = () => picker.props as PickerProps;
 const asked = () => vi.mocked(fetchCardsByIdsLenient).mock.calls.map(([ids]) => ids);
 
-beforeEach(() => vi.mocked(fetchCardsByIdsLenient).mockClear());
+// In braces: Vitest would call a returned mock as the test's cleanup.
+beforeEach(() => {
+  vi.mocked(fetchCardsByIdsLenient).mockClear();
+});
 
 describe("LinkedCardsField", () => {
   it("names the linked cards and says they are not placed on the canvas", async () => {
