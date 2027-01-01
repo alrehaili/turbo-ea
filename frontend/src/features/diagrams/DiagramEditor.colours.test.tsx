@@ -243,10 +243,11 @@ describe("DiagramEditor colours", () => {
     await screen.findByText("Landscape");
 
     fireEvent.click(screen.getByText("sync-all"));
-    await waitFor(() => expect(shapes.markCellSynced).toHaveBeenCalledTimes(2));
+    // The preview comes first; the card of a type the metamodel does not know stays out.
+    fireEvent.click(await screen.findByRole("button", { name: /^Apply \d+ change/ }));
+    await waitFor(() => expect(shapes.markCellSynced).toHaveBeenCalledTimes(1));
     expect(vi.mocked(shapes.markCellSynced).mock.calls.map((c) => [c[1], c[3]])).toEqual([
       ["c1", APP_COLOR],
-      ["c2", DEFAULT_LAYER_COLOR],
     ]);
 
     // The synced card's chevron opens the expand menu; Show inserts its neighbours.

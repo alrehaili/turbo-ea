@@ -35,6 +35,7 @@ const APP_TO_BC: EdgeEndpoints = {
 function renderDialog(overrides: Partial<Props> = {}, relationTypes: RelationType[] = RELATION_TYPES) {
   const onClose = vi.fn();
   const onSelect = vi.fn();
+  const onKeepDrawing = vi.fn();
   const user = userEvent.setup();
   const result = render(
     <RelationPickerDialog
@@ -43,22 +44,23 @@ function renderDialog(overrides: Partial<Props> = {}, relationTypes: RelationTyp
       relationTypes={relationTypes}
       onClose={onClose}
       onSelect={onSelect}
+      onKeepDrawing={onKeepDrawing}
       {...overrides}
     />,
   );
-  return { ...result, user, onClose, onSelect };
+  return { ...result, user, onClose, onSelect, onKeepDrawing };
 }
 
 describe("RelationPickerDialog", () => {
   it("renders nothing without endpoints", () => {
     const { container } = renderDialog({ endpoints: null });
     expect(container).toBeEmptyDOMElement();
-    expect(screen.queryByText("Pick Relation Type")).not.toBeInTheDocument();
+    expect(screen.queryByText("Register this line as a relationship?")).not.toBeInTheDocument();
   });
 
   it("lists the relation types valid for the pair with the drawn direction", () => {
     renderDialog();
-    expect(screen.getByText("Pick Relation Type")).toBeInTheDocument();
+    expect(screen.getByText("Register this line as a relationship?")).toBeInTheDocument();
     // The endpoint chips name the two cards.
     expect(screen.getByText("ERP Core")).toBeInTheDocument();
     expect(screen.getByText("Finance")).toBeInTheDocument();
@@ -210,7 +212,7 @@ describe("RelationPickerDialog", () => {
       const { user, onClose, onSelect } = renderDialog({ endpoints: APP_TO_APP });
       await user.click(screen.getAllByRole("button", { name: /sends data to/ })[0]);
       await user.click(screen.getByRole("button", { name: "Back" }));
-      expect(screen.getByText("Pick Relation Type")).toBeInTheDocument();
+      expect(screen.getByText("Register this line as a relationship?")).toBeInTheDocument();
       expect(screen.getAllByRole("button", { name: /sends data to/ })).toHaveLength(2);
 
       await user.click(screen.getAllByRole("button", { name: /sends data to/ })[0]);
@@ -228,12 +230,28 @@ describe("RelationPickerDialog", () => {
         relationTypes: RELATION_TYPES,
         onClose: vi.fn(),
         onSelect: vi.fn(),
+        onKeepDrawing: vi.fn(),
       };
       rerender(<RelationPickerDialog open={false} {...props} />);
       rerender(<RelationPickerDialog open {...props} />);
-      expect(screen.getByText("Pick Relation Type")).toBeInTheDocument();
+      expect(screen.getByText("Register this line as a relationship?")).toBeInTheDocument();
       expect(screen.queryByText("Optional details")).not.toBeInTheDocument();
     });
+  });
+
+  it("keeps a new line as a drawing line when asked to", async () => {
+    const { user, onKeepDrawing, onSelect, onClose } = renderDialog();
+    expect(screen.getByText(/Or keep it as a drawing line/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep as a drawing line" }));
+    expect(onKeepDrawing).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("does not offer to keep a line that was already on the canvas", () => {
+    renderDialog({ endpoints: { ...APP_TO_BC, existing: true } });
+    expect(screen.queryByRole("button", { name: "Keep as a drawing line" })).toBeNull();
+    expect(screen.queryByText(/Or keep it as a drawing line/)).toBeNull();
   });
 
   it("closes from the list step's Cancel", async () => {

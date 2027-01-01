@@ -50,14 +50,17 @@ import {
   extractCardIds,
   extractEdgeRelationsFromXml,
   findExistingCardCellId,
+  freeRowBelow,
   getCellLabel,
   getGroupChildCardIds,
   isGroupExpanded,
   getGroupChildRelationIds,
   getNestedCardIds,
+  getSelectedCardIds,
   getVisibleCenter,
   insertCardIntoGraph,
   insertPendingCard,
+  insertRelationsBetweenCards,
   isContainerCell,
   isInsideContainer,
   isSwimlaneStyle,
@@ -86,6 +89,7 @@ import {
   type CardLook,
 } from "./drawio-shapes";
 import { archimateCellLook } from "./notation";
+import i18n from "@/i18n";
 import { ARCHIMATE_LAYER_FILL, ARCHIMATE_STENCIL_STROKE } from "@/theme/tokens";
 
 /** An iframe with no DrawIO behind it: every helper must answer its empty value. */
@@ -512,8 +516,11 @@ describe("overlays", () => {
     expect(addExpandOverlay(f.iframe, "c", true, onClick)).toBe(true);
 
     const overlays = f.graph.getCellOverlays(c)!;
-    expect(overlays).toHaveLength(1);
-    const [overlay] = overlays;
+    // The sign, and the badge that marks the shape as an Inventory card.
+    expect(overlays).toHaveLength(2);
+    const [overlay, badge] = overlays;
+    expect([badge.align, badge.verticalAlign, badge.image.width]).toEqual(["left", "bottom", 18]);
+    expect(badge.tooltip).toBe(i18n.t("diagrams:editor.inventoryBadge"));
     expect(overlay.image.width).toBe(24);
     expect(overlay.tooltip).toBe("Collapse");
     expect(overlay.align).toBe("right");
@@ -526,18 +533,18 @@ describe("overlays", () => {
     expect(addExpandOverlay(NO_GRAPH, "c", false, onClick)).toBe(false);
   });
 
-  it("addResyncOverlay adds a second, top-left overlay without clearing the first", () => {
+  it("addResyncOverlay adds a top-left overlay without clearing the others", () => {
     const c = app("c", "id-1", "A");
     const f = fakeIframe({ cells: [c] });
     const onClick = vi.fn();
     addExpandOverlay(f.iframe, "c", false, vi.fn());
     expect(addResyncOverlay(f.iframe, "c", onClick)).toBe(true);
     const overlays = f.graph.getCellOverlays(c)!;
-    expect(overlays).toHaveLength(2);
-    expect(overlays[1].align).toBe("left");
-    expect(overlays[1].verticalAlign).toBe("top");
-    expect(overlays[1].image.width).toBe(18);
-    overlays[1].click();
+    expect(overlays).toHaveLength(3);
+    expect(overlays[2].align).toBe("left");
+    expect(overlays[2].verticalAlign).toBe("top");
+    expect(overlays[2].image.width).toBe(18);
+    overlays[2].click();
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(addResyncOverlay(f.iframe, "missing", onClick)).toBe(false);
     expect(addResyncOverlay(NO_GRAPH, "c", onClick)).toBe(false);
@@ -1846,7 +1853,7 @@ describe("overlays on an ArchiMate stencil keep clear of its corner icon", () =>
     const f = fakeIframe({ cells: [c] });
     addChevronOverlay(f.iframe, "s", vi.fn());
     addResyncOverlay(f.iframe, "s", vi.fn());
-    const [chevron, resync] = f.graph.getCellOverlays(c)!;
+    const [chevron, , resync] = f.graph.getCellOverlays(c)!;
     expect([resync.align, resync.verticalAlign]).toEqual(["left", "top"]);
     expect(chevron.align).toBe("right");
   });
@@ -1858,13 +1865,13 @@ describe("overlays on an ArchiMate stencil keep clear of its corner icon", () =>
     addResyncOverlay(f.iframe, "c", vi.fn());
     const look = () => ({ color: APP_COLOR, archimate: COMPONENT });
     applyDiagramNotation(f.iframe, "archimate", look);
-    const [chevron, resync] = f.graph.getCellOverlays(c)!;
+    const [chevron, , resync] = f.graph.getCellOverlays(c)!;
     expect(chevron.offset).toEqual({ x: 0, y: 10 });
     expect(resync.offset).toEqual({ x: 0, y: 0 });
     expect(f.graph.refreshed).toContain(c);
     applyDiagramNotation(f.iframe, "standard", look);
     expect(f.graph.getCellOverlays(c)![0].offset).toEqual({ x: 0, y: -14 });
-    expect(f.graph.getCellOverlays(c)![1].offset).toEqual({ x: 0, y: 0 });
+    expect(f.graph.getCellOverlays(c)![2].offset).toEqual({ x: 0, y: 0 });
   });
 });
 
@@ -2194,5 +2201,58 @@ describe("Update ArchiMate shapes repaints a stencil drawn with an earlier layer
     const once = cell.style;
     expect(applyDiagramNotation(f.iframe, "archimate", look)).toMatchObject({ converted: 0, unchanged: 1 });
     expect(cell.style).toBe(once);
+  });
+});
+
+describe("relations between cards that are on the canvas already", () => {
+  const two = () => {
+    const a = cardCell("a", { cardId: "id-a", cardType: "Application", geometry: { x: 0, y: 0, width: 180, height: 60 } });
+    const b = cardCell("b", { cardId: "id-b", cardType: "Application", geometry: { x: 400, y: 0, width: 180, height: 60 } });
+    return { a, b, f: fakeIframe({ cells: [a, b] }) };
+  };
+  const relation = (relationId: string) => ({ relationType: "rel", relationId, relationLabel: "feeds", incoming: false });
+
+  it("draws one stamped line per relation and reports each", () => {
+    const { a, b, f } = two();
+    const drawn = insertRelationsBetweenCards(f.iframe, [
+      { sourceCellId: "a", targetCellId: "b", relations: [relation("r1"), relation("r2")] },
+    ]);
+    expect(drawn.map((e) => e.relationId)).toEqual(["r1", "r2"]);
+    const lines = drawn.map((e) => f.graph.getModel().getCell(e.edgeCellId)!);
+    expect(new Set(lines.map((l) => l.id)).size).toBe(2);
+    for (const line of lines) {
+      expect([line.source, line.target]).toEqual([a, b]);
+      expect(line.value.getAttribute("pending")).toBeNull();
+    }
+  });
+
+  it("skips a pair whose cell is gone, and an empty pair", () => {
+    const { f } = two();
+    expect(
+      insertRelationsBetweenCards(f.iframe, [
+        { sourceCellId: "a", targetCellId: "missing", relations: [relation("r1")] },
+        { sourceCellId: "a", targetCellId: "b", relations: [] },
+      ]),
+    ).toEqual([]);
+    expect(insertRelationsBetweenCards(NO_GRAPH, [])).toEqual([]);
+  });
+
+  it("reads the selected inventory cards once each, without lines, shapes or pending cards", () => {
+    const { a, b, f } = two();
+    const again = cardCell("a2", { cardId: "id-a", cardType: "Application" });
+    const pending = cardCell("p", { cardId: "pending-1", cardType: "Application", pending: true });
+    f.graph.getSelectionCells = () => [a, again, b, pending, plainCell("s"), edgeCell("e", a, b)];
+    expect(getSelectedCardIds(f.iframe)).toEqual(["id-a", "id-b"]);
+    expect(getSelectedCardIds(NO_GRAPH)).toEqual([]);
+  });
+
+  it("finds the first free row under what is on the canvas", () => {
+    const { f } = two();
+    expect(freeRowBelow(f.iframe, { x: 0, y: 20, width: 180, height: 60 })).toBe(100);
+    expect(freeRowBelow(f.iframe, { x: 0, y: 20, width: 180, height: 60 }, 10)).toBe(70);
+    // Clear of both cards: beside them, or already below them.
+    expect(freeRowBelow(f.iframe, { x: 200, y: 20, width: 100, height: 60 })).toBe(20);
+    expect(freeRowBelow(f.iframe, { x: 0, y: 60, width: 180, height: 60 })).toBe(60);
+    expect(freeRowBelow(NO_GRAPH, { x: 0, y: 5, width: 1, height: 1 })).toBe(5);
   });
 });

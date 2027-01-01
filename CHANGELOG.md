@@ -5,6 +5,25 @@ All notable changes to Turbo EA are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.101.0] - 2026-12-31
+
+### Added
+- **Add Inventory cards** in the diagram editor's toolbar places existing cards on the canvas. Cards already on the page are marked and cannot be added twice, and the relationships they already have can be drawn with them.
+- **Show relationships** draws the relationships the Inventory already holds between the selected cards, or between all cards on the page.
+- Shapes that stand for an Inventory card carry a small badge in the diagram editor.
+- A sync shows a preview of every change to the Inventory first, and sends nothing until you confirm. Changes the metamodel or your permissions do not allow are listed with the reason and left out.
+- A line between two cards can be kept as a drawing line, or registered as a relationship later from its right-click menu.
+
+### Changed
+- Removing a relationship line or moving a card between containers changes only the diagram, unless you choose to change the Inventory too.
+- The sync panel explains what a sync changes, what it reads and what stays on the diagram.
+- The *Diagrams* page shows a picture for diagrams without a thumbnail, wraps long names to two lines, and tells the cards on the canvas apart from the related cards. The actions that change diagrams are hidden from readers.
+- When you create a diagram, **Drawing style** replaces *Notation*, and **Related Inventory cards** explains that these cards are not placed on the canvas.
+- With the GovOrg metamodel, menus, reports and data models say *Data Entity* where they said *Data Object*, as the card type does.
+
+### Fixed
+- Lines between cards were missing from the viewer and the editor in some diagrams, among them the demo diagrams.
+
 ## [2.100.0] - 2026-12-31
 
 ### Added

@@ -30,6 +30,8 @@ export interface EdgeEndpoints {
   targetName: string;
   sourceColor: string;
   targetColor: string;
+  /** A plain line that was on the canvas before: cancelling leaves it there. */
+  existing?: boolean;
 }
 
 interface Props {
@@ -42,6 +44,8 @@ interface Props {
     direction: "as-is" | "reversed",
     attributes?: RelationAttributes,
   ) => void;
+  /** Leave the line as a drawing, with nothing registered for it. */
+  onKeepDrawing: () => void;
 }
 
 /**
@@ -60,6 +64,7 @@ export default function RelationPickerDialog({
   relationTypes,
   onClose,
   onSelect,
+  onKeepDrawing,
 }: Props) {
   const { t } = useTranslation(["diagrams", "cards", "common"]);
   const theme = useTheme();
@@ -129,6 +134,12 @@ export default function RelationPickerDialog({
           />
         </Box>
 
+        {!picked && (
+          <Typography variant="body2" color="text.secondary" sx={{ px: 2, pb: 1 }}>
+            {t(endpoints.existing ? "relationPicker.introExisting" : "relationPicker.intro")}
+          </Typography>
+        )}
+
         {picked ? (
           <Box sx={{ px: 2, pb: 1 }}>
             <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1 }}>
@@ -195,7 +206,14 @@ export default function RelationPickerDialog({
             </Button>
           </>
         ) : (
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
+          <>
+            <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
+            {!endpoints.existing && (
+              <Button variant="outlined" onClick={onKeepDrawing}>
+                {t("relationPicker.keepDrawing")}
+              </Button>
+            )}
+          </>
         )}
       </DialogActions>
     </Dialog>

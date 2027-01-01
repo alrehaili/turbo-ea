@@ -108,7 +108,7 @@ export default function DiagramSyncPanel({
     pendingParentChanges.length;
 
   return (
-    <Drawer anchor="right" open={open} onClose={onClose} PaperProps={{ sx: { width: 360 } }}>
+    <Drawer anchor="right" open={open} onClose={onClose} PaperProps={{ sx: { width: 420, maxWidth: "100vw" } }}>
       {/* Header */}
       <Box
         sx={{
@@ -152,6 +152,8 @@ export default function DiagramSyncPanel({
             {t("sync.checkUpdates")}
           </Button>
         </Box>
+
+        <SyncExplanation />
 
         {/* ---- Pending cards ---- */}
         {pendingCards.length > 0 && (
@@ -430,6 +432,29 @@ export default function DiagramSyncPanel({
 }
 
 /* ---- Small helpers ---- */
+
+/** What a sync reads, what it writes, and what it never touches. */
+function SyncExplanation() {
+  const { t } = useTranslation("diagrams");
+  return (
+    <Box
+      component="dl"
+      data-testid="sync-explanation"
+      sx={{ m: 0, p: 1.5, borderRadius: 1, border: "1px solid", borderColor: "divider" }}
+    >
+      {(["writes", "reads", "never"] as const).map((key) => (
+        <Box key={key} sx={{ "&:not(:last-child)": { mb: 1 } }}>
+          <Typography component="dt" variant="caption" fontWeight={700}>
+            {t(`sync.explain.${key}.title`)}
+          </Typography>
+          <Typography component="dd" variant="caption" color="text.secondary" sx={{ m: 0, display: "block" }}>
+            {t(`sync.explain.${key}.body`)}
+          </Typography>
+        </Box>
+      ))}
+    </Box>
+  );
+}
 
 function SectionTitle({ icon, label, count }: { icon: string; label: string; count: number }) {
   const theme = useTheme();

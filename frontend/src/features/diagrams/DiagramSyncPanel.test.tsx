@@ -155,14 +155,30 @@ function rowOf(text: string | RegExp): HTMLElement {
 }
 
 describe("DiagramSyncPanel", () => {
-  it("shows the all-in-sync state and disables Push all when nothing is pending", () => {
+  it("shows the all-in-sync state and disables Review and sync when nothing is pending", () => {
     renderPanel();
     expect(screen.getByText("Everything is in sync.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Push all \(0\)/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Review and sync \(0\)/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Check updates/ })).toBeEnabled();
   });
 
-  it("counts every pending kind into Push all and fires the bulk callbacks", async () => {
+  it("explains what a sync changes, what it reads and what stays on the diagram", () => {
+    renderPanel();
+    const explanation = screen.getByTestId("sync-explanation");
+    expect(within(explanation).getAllByRole("term").map((el) => el.textContent)).toEqual([
+      "What sync changes in the Inventory",
+      "What it reads from the Inventory",
+      "What stays on the diagram",
+    ]);
+    const answers = within(explanation).getAllByRole("definition");
+    expect(answers).toHaveLength(3);
+    expect(answers[0]).toHaveTextContent(/nothing is sent until you confirm it/);
+    expect(answers[1]).toHaveTextContent(/waits here for you to accept it/);
+    expect(answers[2]).toHaveTextContent(/never changes or deletes it in the Inventory/);
+    for (const answer of answers) expect(answer).toHaveStyle({ display: "block" });
+  });
+
+  it("counts every pending kind into Review and sync and fires the bulk callbacks", async () => {
     const { user, onSyncAll, onCheckUpdates, onClose } = renderPanel({
       pendingCards: [CARD],
       pendingRels: [REL],
@@ -170,7 +186,7 @@ describe("DiagramSyncPanel", () => {
       pendingParentChanges: [ATTACH],
     });
     expect(screen.queryByText("Everything is in sync.")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Push all \(4\)/ }));
+    await user.click(screen.getByRole("button", { name: /Review and sync \(4\)/ }));
     expect(onSyncAll).toHaveBeenCalledTimes(1);
     await user.click(screen.getByRole("button", { name: /Check updates/ }));
     expect(onCheckUpdates).toHaveBeenCalledTimes(1);
@@ -180,7 +196,7 @@ describe("DiagramSyncPanel", () => {
 
   it("disables the action buttons while syncing or checking", () => {
     renderPanel({ pendingCards: [CARD], syncing: true, checkingUpdates: true });
-    expect(screen.getByRole("button", { name: /Push all \(1\)/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Review and sync \(1\)/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Check updates/ })).toBeDisabled();
     const row = rowOf("Billing Portal");
     for (const b of within(row).getAllByRole("button")) expect(b).toBeDisabled();
@@ -199,7 +215,7 @@ describe("DiagramSyncPanel", () => {
 
   it("renders a pending relation with its verb between the two names", async () => {
     const { user, onSyncRel, onRemoveRel } = renderPanel({ pendingRels: [REL] });
-    expect(screen.getByText("New Relations")).toBeInTheDocument();
+    expect(screen.getByText("New Relationships")).toBeInTheDocument();
     const row = rowOf(/Billing Portal/);
     expect(within(row).getByText(/→ uses →/)).toBeInTheDocument();
     await user.click(within(row).getByRole("button", { name: "Push to inventory" }));
@@ -212,7 +228,7 @@ describe("DiagramSyncPanel", () => {
     const { user, onSyncRelRemoval, onDiscardRelRemoval } = renderPanel({
       pendingRelRemovals: [REMOVAL],
     });
-    expect(screen.getByText("Removed Relations")).toBeInTheDocument();
+    expect(screen.getByText("Removed Relationships")).toBeInTheDocument();
     const row = rowOf('Relation "uses"');
     expect(within(row).getByText("Will be deleted from inventory on sync")).toBeInTheDocument();
     await user.click(within(row).getByRole("button", { name: "Delete from inventory now" }));
@@ -250,8 +266,8 @@ describe("DiagramSyncPanel", () => {
       onAcceptAllStale,
     } = renderPanel({ staleItems: STALE });
     expect(screen.getByText("Inventory Changed")).toBeInTheDocument();
-    // Nothing is pending, so Push all is disabled — stale items are pulls.
-    expect(screen.getByRole("button", { name: /Push all \(0\)/ })).toBeDisabled();
+    // Nothing is pending, so Review and sync is disabled — stale items are pulls.
+    expect(screen.getByRole("button", { name: /Review and sync \(0\)/ })).toBeDisabled();
     expect(screen.queryByText("Everything is in sync.")).not.toBeInTheDocument();
 
     const renamed = rowOf("Old Name");
@@ -302,8 +318,8 @@ describe("DiagramSyncPanel", () => {
     expect(screen.getByText("Synchronise")).toBeInTheDocument();
     for (const heading of [
       "New Cards",
-      "New Relations",
-      "Removed Relations",
+      "New Relationships",
+      "Removed Relationships",
       "Hierarchy Changes",
       "Inventory Changed",
     ]) {

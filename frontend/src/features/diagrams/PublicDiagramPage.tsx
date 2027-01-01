@@ -20,6 +20,7 @@ import {
   type PublicSsoConfig,
 } from "@/lib/publicSso";
 import DiagramViewLegend from "./DiagramViewLegend";
+import { repairDiagramXml } from "./diagramXmlRepair";
 import {
   MULTI_VALUE,
   NO_VALUE,
@@ -296,7 +297,7 @@ export default function PublicDiagramPage() {
     // lightbox=1 → DrawIO's native viewer (pan / zoom / fit / page nav),
     // chrome=0   → canvas + the floating zoom toolbar only.
     const params = new URLSearchParams({ lightbox: "1", chrome: "0", nav: "1" });
-    return `${DRAWIO_EMBED_BASE}?${params.toString()}#R${encodeURIComponent(diagram.xml)}`;
+    return `${DRAWIO_EMBED_BASE}?${params.toString()}#R${encodeURIComponent(repairDiagramXml(diagram.xml))}`;
   }, [diagram]);
 
   if (loading || (signingIn && !framed)) {

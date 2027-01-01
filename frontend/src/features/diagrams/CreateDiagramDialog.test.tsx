@@ -36,14 +36,14 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 function pickNotation(label: string) {
-  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Notation" }));
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Drawing style" }));
   fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: label }));
 }
 
 describe("CreateDiagramDialog notation", () => {
   it("starts on standard and stamps it on the new diagram", async () => {
     renderDialog();
-    const select = await screen.findByRole("combobox", { name: "Notation" });
+    const select = await screen.findByRole("combobox", { name: "Drawing style" });
     expect(select).toHaveTextContent("Standard");
     // The choice explains itself under the field.
     const helper = document.getElementById(select.getAttribute("aria-describedby")!.split(" ")[0])!;
@@ -55,9 +55,9 @@ describe("CreateDiagramDialog notation", () => {
 
   it("writes ArchiMate when the user picks it", async () => {
     renderDialog();
-    await screen.findByRole("combobox", { name: "Notation" });
+    await screen.findByRole("combobox", { name: "Drawing style" });
     pickNotation("ArchiMate®");
-    expect(screen.getByRole("combobox", { name: "Notation" })).toHaveTextContent("ArchiMate®");
+    expect(screen.getByRole("combobox", { name: "Drawing style" })).toHaveTextContent("ArchiMate®");
     const body = await create("Layered");
     expect(body.data).toEqual({ notation: "archimate" });
   });
@@ -87,9 +87,9 @@ describe("CreateDiagramDialog notation", () => {
         <CreateDiagramDialog open onClose={() => {}} navigateOnCreate={false} />
       </MemoryRouter>,
     );
-    await screen.findByRole("combobox", { name: "Notation" });
+    await screen.findByRole("combobox", { name: "Drawing style" });
     pickNotation("ArchiMate®");
-    expect(screen.getByRole("combobox", { name: "Notation" })).toHaveTextContent("ArchiMate®");
+    expect(screen.getByRole("combobox", { name: "Drawing style" })).toHaveTextContent("ArchiMate®");
     for (const open of [false, true]) {
       view.rerender(
         <MemoryRouter>
@@ -98,7 +98,7 @@ describe("CreateDiagramDialog notation", () => {
       );
     }
     await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Notation" })).toHaveTextContent("Standard"),
+      expect(screen.getByRole("combobox", { name: "Drawing style" })).toHaveTextContent("Standard"),
     );
     const body = await create("Again");
     expect(body.data).toEqual({ notation: "standard" });

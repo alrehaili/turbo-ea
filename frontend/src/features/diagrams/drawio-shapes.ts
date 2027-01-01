@@ -7,6 +7,7 @@
  * it avoids XML merge root-cell conflicts and plugin lifecycle issues.
  */
 
+import i18n from "i18next";
 import { logoGutterFor } from "./cardLogoImage";
 import { ICON_PATHS } from "./iconPaths";
 import { rootSwapWatcher } from "./pageSideTables";
@@ -1685,6 +1686,16 @@ export function applyEdgeFlowDirection(
   return true;
 }
 
+/** SVG data URI for the mark that says "this shape is an Inventory card". */
+const INVENTORY_BADGE = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' +
+    '<circle cx="10" cy="10" r="9" fill="#fff" stroke="rgba(0,0,0,0.35)" stroke-width="1"/>' +
+    '<g fill="none" stroke="rgba(0,0,0,0.7)" stroke-width="1.5" stroke-linejoin="round">' +
+    '<rect x="5.5" y="5" width="9" height="3" rx="0.5"/>' +
+    '<path d="M6.5 8v6.5h7V8M8.7 10.7h2.6" stroke-linecap="round"/></g>' +
+    '</svg>',
+)}`;
+
 /** SVG data URI for the "out of sync" resync overlay icon (orange !) */
 const RESYNC_OVERLAY = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' +
@@ -1915,6 +1926,25 @@ function rightEdgeOverlayOffset(win: any, graph: any, cell: any): unknown {
 }
 
 /**
+ * Mark a card cell as an Inventory card, bottom-left, so it can be told from an
+ * ordinary drawing shape of the same colour. An overlay, so it is on screen in
+ * the editor only: never in the saved XML, an export or the published diagram.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function addInventoryBadge(win: any, graph: any, cell: any): void {
+  graph.addCellOverlay(
+    cell,
+    new win.mxCellOverlay(
+      new win.mxImage(INVENTORY_BADGE, 18, 18),
+      i18n.t("diagrams:editor.inventoryBadge"),
+      win.mxConstants.ALIGN_LEFT,
+      win.mxConstants.ALIGN_BOTTOM,
+      new win.mxPoint(0, 0),
+    ),
+  );
+}
+
+/**
  * Add a +/− overlay icon to a card cell.
  */
 export function addExpandOverlay(
@@ -1946,6 +1976,7 @@ export function addExpandOverlay(
   overlay.addListener(win.mxEvent.CLICK, () => onClick());
 
   graph.addCellOverlay(cell, overlay);
+  addInventoryBadge(win, graph, cell);
   return true;
 }
 
@@ -2069,28 +2100,23 @@ function insertRelationEdges(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   vertex: any,
   baseEdgeCellId: string,
-  ch: ExpandChildData,
+  rels: ExpandChildRelation[],
   hideLabels: boolean,
+  opts: {
+    /** Right-angled routing for a lone line too. */
+    orthogonal?: boolean;
+    /** The two cards' boxes when they do not share one coordinate system. */
+    boxes?: [Box | null, Box | null];
+  } = {},
 ): ExpandedRelationEdge[] {
   const model = graph.getModel();
   const xmlDoc = win.mxUtils.createXmlDocument();
 
-  const rels: ExpandChildRelation[] = [
-    {
-      relationType: ch.relationType,
-      relationId: ch.relationId,
-      relationLabel: ch.relationLabel,
-      incoming: ch.incoming,
-      flow: ch.flow,
-      relationArchimate: ch.relationArchimate,
-    },
-    ...(ch.extraRelations ?? []),
-  ];
   const fan = rels.length > 1;
 
   // Both cards' boxes, the basis for every fanned line's corridor.
-  const fromGeo = fan ? model.getGeometry(parentCell) : null;
-  const toGeo = fan ? model.getGeometry(vertex) : null;
+  const fromGeo = fan ? (opts.boxes ? opts.boxes[0] : model.getGeometry(parentCell)) : null;
+  const toGeo = fan ? (opts.boxes ? opts.boxes[1] : model.getGeometry(vertex)) : null;
   const canFan = fan && !!fromGeo && !!toGeo;
 
   const out: ExpandedRelationEdge[] = [];
@@ -2107,7 +2133,7 @@ function insertRelationEdges(
         flow: rel.flow,
         // `hideLabels` is the diagram's own choice; an ArchiMate line never shows a verb.
         hideLabel: relationLabelHidden(hideLabels, !!rel.relationArchimate),
-        ...(fan ? { orthogonal: true } : {}),
+        ...(fan || opts.orthogonal ? { orthogonal: true } : {}),
         ...(rel.relationArchimate ? { archimate: rel.relationArchimate } : {}),
       }),
     );
@@ -2144,11 +2170,131 @@ function insertRelationEdges(
   return out;
 }
 
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Every relation of an expansion child, the first one and any further ones. */
+function childRelations(ch: ExpandChildData): ExpandChildRelation[] {
+  return [
+    {
+      relationType: ch.relationType,
+      relationId: ch.relationId,
+      relationLabel: ch.relationLabel,
+      incoming: ch.incoming,
+      flow: ch.flow,
+      relationArchimate: ch.relationArchimate,
+    },
+    ...(ch.extraRelations ?? []),
+  ];
+}
+
+/** A cell's box in canvas coordinates, whatever container it sits in. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function absoluteBox(model: any, cell: any): Box | null {
+  const geo = model.getGeometry(cell);
+  if (!geo) return null;
+  let { x, y } = geo;
+  for (let p = model.getParent(cell); p; p = model.getParent(p)) {
+    const g = p.vertex ? model.getGeometry(p) : null;
+    if (g) {
+      x += g.x;
+      y += g.y;
+    }
+  }
+  return { x, y, width: geo.width, height: geo.height };
+}
+
+/** One pair of cards on the canvas and the existing relations to draw between them. */
+export interface CanvasRelationPair {
+  sourceCellId: string;
+  targetCellId: string;
+  /** `incoming` is read from the source cell, as for an expansion. */
+  relations: ExpandChildRelation[];
+}
+
 /**
- * Remove all descendant cells (and their edges) belonging to a parent group.
- * Recurses into children that are themselves expanded, so nested expansions
- * are cleaned up correctly.
+ * Draw relations that exist in the inventory between cards already on the
+ * canvas: one line per relation, stamped with its id, side by side when a pair
+ * has several. Right-angled routing, because the cards sit wherever the user
+ * put them rather than beside each other as in an expansion. One undo step.
  */
+export function insertRelationsBetweenCards(
+  iframe: HTMLIFrameElement,
+  pairs: CanvasRelationPair[],
+  hideLabels = false,
+): ExpandedRelationEdge[] {
+  const ctx = getMxGraph(iframe);
+  if (!ctx) return [];
+  const { win, graph } = ctx;
+  const model = graph.getModel();
+  const root = graph.getDefaultParent();
+  const out: ExpandedRelationEdge[] = [];
+  model.beginUpdate();
+  try {
+    pairs.forEach((pair, i) => {
+      const source = model.getCell(pair.sourceCellId);
+      const target = model.getCell(pair.targetCellId);
+      if (!source || !target || pair.relations.length === 0) return;
+      const baseId = `rel-${Date.now().toString(36)}-${i}-${Math.random().toString(36).slice(2, 8)}`;
+      out.push(
+        ...insertRelationEdges(win, graph, root, source, target, baseId, pair.relations, hideLabels, {
+          orthogonal: true,
+          boxes: [absoluteBox(model, source), absoluteBox(model, target)],
+        }),
+      );
+    });
+  } finally {
+    model.endUpdate();
+  }
+  return out;
+}
+
+/** The inventory cards among the selected shapes, each once. */
+export function getSelectedCardIds(iframe: HTMLIFrameElement): string[] {
+  const ctx = getMxGraph(iframe);
+  if (!ctx) return [];
+  const ids = new Set<string>();
+  for (const cell of ctx.graph.getSelectionCells?.() ?? []) {
+    if (!cell?.vertex) continue;
+    const cardId = cell.value?.getAttribute?.("cardId");
+    if (cardId && !cardId.startsWith("pending-")) ids.add(cardId);
+  }
+  return Array.from(ids);
+}
+
+/**
+ * The first row at or below `box` where it covers no shape already on the
+ * canvas, so cards added from the toolbar never land on top of others.
+ */
+export function freeRowBelow(
+  iframe: HTMLIFrameElement,
+  box: Box,
+  gap = 40,
+): number {
+  const ctx = getMxGraph(iframe);
+  if (!ctx) return box.y;
+  const model = ctx.graph.getModel();
+  const taken = (ctx.graph.getChildVertices?.(ctx.graph.getDefaultParent()) ?? [])
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .map((c: any) => absoluteBox(model, c))
+    .filter(Boolean) as Box[];
+  let y = box.y;
+  // Each pass moves below at least one shape, so there are never more than that.
+  for (let pass = 0; pass <= taken.length; pass++) {
+    const hit = taken.filter(
+      (b) =>
+        b.x < box.x + box.width && b.x + b.width > box.x && b.y < y + box.height && b.y + b.height > y,
+    );
+    if (hit.length === 0) break;
+    y = Math.max(...hit.map((b) => b.y + b.height)) + gap;
+  }
+  return y;
+}
+
 /**
  * Remove all descendant cells (and their edges) belonging to a parent group.
  * Recurses into children that are themselves expanded, so nested expansions
@@ -4127,6 +4273,7 @@ export function addChevronOverlay(
     onClick({ x, y });
   });
   graph.addCellOverlay(cell, overlay);
+  addInventoryBadge(win, graph, cell);
   return true;
 }
 
@@ -4270,7 +4417,7 @@ function insertChildVertex(
   // the authoritative source for in-session deletes — see the
   // `getRelationIdForEdge` resolver in CellLifecycleHandlers.
   const edgeInfos = insertRelationEdges(
-    win, graph, root, parentCell, vertex, edgeCellId, ch, hideLabels,
+    win, graph, root, parentCell, vertex, edgeCellId, childRelations(ch), hideLabels,
   );
 
   return {

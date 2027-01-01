@@ -197,6 +197,24 @@ describe("CardMultiPicker", () => {
     expect(rail).toBeNull();
   });
 
+  it("shows a locked card with its reason and never picks it", async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const { onChange } = renderPicker({
+      types: ["Application"],
+      lockedIds: new Set(["sap"]),
+      lockedLabel: "On this page",
+      footer: <span>footer text</span>,
+    });
+    const label = await within(await list()).findByText("SAP S/4HANA", { exact: true });
+    expect(label.closest('[aria-disabled="true"]')).not.toBeNull();
+    expect(within(await list()).getAllByText("On this page")).toHaveLength(1);
+    expect(screen.getByText("footer text")).toBeInTheDocument();
+    await user.click(label);
+    await user.click(await row("Salesforce"));
+    await user.click(screen.getByRole("button", { name: /^Apply/ }));
+    expect(onChange.mock.calls[0][0]).toEqual(["sfdc"]);
+  });
+
   // ── The two regressions the Map-based selection exists to prevent ──────────
 
   it("keeps a pick made before the facet changed", async () => {

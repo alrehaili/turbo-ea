@@ -26,6 +26,7 @@ import {
   logoLookupFor,
   readCardBoxesFromXml,
 } from "./drawio-shapes";
+import { withRepairedXml } from "./diagramXmlRepair";
 import { composeCardLogoImage } from "./cardLogoImage";
 import { DEFAULT_LAYER_COLOR } from "@/theme/tokens";
 import DiagramViewLegend from "./DiagramViewLegend";
@@ -191,7 +192,7 @@ export default function DiagramViewer() {
       if (!id) return;
       let stored: DiagramData;
       try {
-        stored = await api.get<DiagramData>(`/diagrams/${id}`, { signal });
+        stored = withRepairedXml(await api.get<DiagramData>(`/diagrams/${id}`, { signal }));
       } catch {
         if (!isCurrent()) return;
         setSnackMsg(t("editor.errors.loadFailed"));

@@ -1,5 +1,7 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import Checkbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import CardMultiPicker, { type PickedCard } from "@/components/CardMultiPicker";
 import { useMetamodel } from "@/hooks/useMetamodel";
 import type { CardType } from "@/types";
@@ -13,7 +15,18 @@ interface Props {
    *  Change-Linked-Card and Link-to-Existing-Card flows. */
   mode?: InsertMode;
   onClose: () => void;
-  onInsert: (cards: PickedCard[], cardTypeKeysByCardId: Map<string, CardType>) => void;
+  onInsert: (
+    cards: PickedCard[],
+    cardTypeKeysByCardId: Map<string, CardType>,
+    options: InsertOptions,
+  ) => void;
+  /** Cards on the page already: listed, but not offered a second time. */
+  placedCardIds?: ReadonlySet<string>;
+}
+
+export interface InsertOptions {
+  /** Also draw the relations the inventory already holds for these cards. */
+  showRelations: boolean;
 }
 
 /**
@@ -31,10 +44,15 @@ interface Props {
  * cards, and only the diagram needs the type's colour and icon to draw a
  * shape.
  */
-export default function InsertCardsDialog({ open, mode = "multi", onClose, onInsert }: Props) {
+export default function InsertCardsDialog({ open, mode = "multi", onClose, onInsert, placedCardIds }: Props) {
   const { t } = useTranslation(["diagrams", "common"]);
   const { types } = useMetamodel();
   const typeMap = useMemo(() => new Map(types.map((tp) => [tp.key, tp] as const)), [types]);
+
+  const [showRelations, setShowRelations] = useState(true);
+  useEffect(() => {
+    if (open) setShowRelations(true);
+  }, [open]);
 
   const handleChange = useCallback(
     (_ids: string[], picked: PickedCard[]) => {
@@ -44,9 +62,9 @@ export default function InsertCardsDialog({ open, mode = "multi", onClose, onIns
         const ct = typeMap.get(c.type);
         if (ct) byCard.set(c.id, ct);
       }
-      onInsert(picked, byCard);
+      onInsert(picked, byCard, { showRelations });
     },
-    [typeMap, onInsert],
+    [typeMap, onInsert, showRelations],
   );
 
   return (
@@ -60,6 +78,22 @@ export default function InsertCardsDialog({ open, mode = "multi", onClose, onIns
       onChange={handleChange}
       showSelectAll
       title={mode === "multi" ? t("insertDialog.titleMulti") : t("insertDialog.titleSingle")}
+      helperText={mode === "multi" ? t("insertDialog.helper") : undefined}
+      lockedIds={mode === "multi" ? placedCardIds : undefined}
+      lockedLabel={t("insertDialog.alreadyPlaced")}
+      footer={
+        <FormControlLabel
+          control={
+            <Checkbox
+              size="small"
+              checked={showRelations}
+              onChange={(e) => setShowRelations(e.target.checked)}
+            />
+          }
+          label={t("insertDialog.showRelations")}
+          slotProps={{ typography: { variant: "body2" } }}
+        />
+      }
       applyLabel={(count) => t("insertDialog.insertSelected", { count })}
     />
   );

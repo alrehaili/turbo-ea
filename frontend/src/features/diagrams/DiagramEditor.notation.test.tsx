@@ -264,6 +264,8 @@ describe("DiagramEditor notation", () => {
 
   it("inserts picked cards as their element, a subtype's own element first, unmapped types as today", async () => {
     stored = { xml: "", notation: "archimate" };
+    // None of the picked cards is on the page yet; one that is would be skipped.
+    vi.mocked(shapes.scanDiagramItems).mockReturnValue({ ...SCAN, syncedFS: [] } as never);
     renderEditor();
     await screen.findByText("Landscape");
     fireEvent.click(screen.getByText("insert-cards"));
@@ -315,7 +317,10 @@ describe("DiagramEditor notation", () => {
     await screen.findByText("Landscape");
 
     // An expansion gives the group a memory.
+    // None of the picked cards is on the page yet; one that is would be skipped.
+    vi.mocked(shapes.scanDiagramItems).mockReturnValue({ ...SCAN, syncedFS: [] } as never);
     fireEvent.click(screen.getByText("insert-cards"));
+    vi.mocked(shapes.scanDiagramItems).mockReturnValue(SCAN as never);
     const chevron = vi.mocked(shapes.addChevronOverlay).mock.calls[0][2];
     act(() => chevron({ x: 0, y: 0 }));
     fireEvent.click(await screen.findByText("pick-show"));
@@ -812,13 +817,14 @@ describe("DiagramEditor builds cards in the diagram's notation on every path", (
     // The cell has since become an IT Component: the cell is the authority.
     vi.mocked(shapes.scanDiagramItems).mockReturnValue(pending("ITComponent") as never);
     fireEvent.click(screen.getByText("sync-fs"));
+    fireEvent.click(await screen.findByRole("button", { name: /^Apply \d+ change/ }));
     await waitFor(() => expect(shapes.markCellSynced).toHaveBeenCalledTimes(1));
     const call = vi.mocked(shapes.markCellSynced).mock.calls[0];
     expect(call.slice(1, 3)).toEqual(["p-cell", "itc-9"]);
     expect(call[4]).toEqual(archimateCellLook("technology-service"));
   });
 
-  it("falls back to the panel's own type when the cell is gone", async () => {
+  it("sends nothing when the pending cell is gone from the canvas", async () => {
     stored = { xml: "", notation: "archimate" };
     vi.mocked(shapes.scanDiagramItems).mockReturnValue({
       ...SCAN,
@@ -831,8 +837,9 @@ describe("DiagramEditor builds cards in the diagram's notation on every path", (
     fireEvent.click(screen.getByText("create-app"));
     vi.mocked(shapes.scanDiagramItems).mockReturnValue(SCAN as never);
     fireEvent.click(screen.getByText("sync-fs"));
-    await waitFor(() => expect(shapes.markCellSynced).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(shapes.markCellSynced).mock.calls[0][4]).toEqual(archimateCellLook("node"));
+    expect(screen.queryByText("Review changes to the Inventory")).toBeNull();
+    expect(api.post).not.toHaveBeenCalled();
+    expect(shapes.markCellSynced).not.toHaveBeenCalled();
   });
 
   it("relinks the cell DrawIO asked about, drawn as the picked card's element", async () => {

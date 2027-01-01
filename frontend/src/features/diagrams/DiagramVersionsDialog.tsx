@@ -25,6 +25,7 @@ import type {
   DiagramVersionDetail,
   DiagramVersionSummary,
 } from "@/types";
+import { repairDiagramXml } from "./diagramXmlRepair";
 import { buildViewerSrc, EMPTY_DIAGRAM } from "./viewerSrc";
 
 interface Props {
@@ -171,7 +172,7 @@ export default function DiagramVersionsDialog({
           ) : preview.data ? (
             <Box sx={{ height: "70vh", position: "relative" }}>
               <iframe
-                src={buildViewerSrc(preview.data.data?.xml || EMPTY_DIAGRAM)}
+                src={buildViewerSrc(repairDiagramXml(preview.data.data?.xml || EMPTY_DIAGRAM))}
                 title={t("versions.previewFrame", { version: preview.data.version_no })}
                 style={{
                   position: "absolute",

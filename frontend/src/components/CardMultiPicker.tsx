@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -103,6 +103,9 @@ export default function CardMultiPicker({
   title,
   helperText,
   applyLabel,
+  lockedIds,
+  lockedLabel,
+  footer,
 }: {
   open: boolean;
   onClose: () => void;
@@ -133,6 +136,12 @@ export default function CardMultiPicker({
   helperText?: string;
   /** Overrides the Apply button's label, e.g. "Insert selected (3)". */
   applyLabel?: (count: number) => string;
+  /** Cards that are listed but cannot be picked, e.g. already on the canvas. */
+  lockedIds?: ReadonlySet<string>;
+  /** Why a locked card cannot be picked, shown in its row. */
+  lockedLabel?: string;
+  /** An option of the caller's own, above the buttons (multi mode only). */
+  footer?: ReactNode;
 }) {
   const { t } = useTranslation(["common"]);
   const theme = useTheme();
@@ -401,11 +410,12 @@ export default function CardMultiPicker({
     toggle(card);
   };
 
+  const isLocked = (id: string) => lockedIds?.has(id) ?? false;
   const selectAllShown = () => {
     setPicked((prev) => {
       const next = new Map(prev);
       for (const row of rows) {
-        if (!row.implied) next.set(row.card.id, row.card);
+        if (!row.implied && !isLocked(row.card.id)) next.set(row.card.id, row.card);
       }
       if (!roots) return next;
       const kept = new Set(dedupeScopeRoots(Array.from(next.keys()), parentById));
@@ -643,14 +653,17 @@ export default function CardMultiPicker({
             ) : (
               rows.map((row) => {
                 const tp = typeMap.get(row.card.type);
+                const locked = isLocked(row.card.id);
+                const inert = row.implied || locked;
                 return (
                   <Box
                     key={row.card.id}
                     role="button"
                     tabIndex={0}
-                    onClick={() => !row.implied && rowClick(row.card)}
+                    aria-disabled={locked || undefined}
+                    onClick={() => !inert && rowClick(row.card)}
                     onKeyDown={(e) => {
-                      if (row.implied) return;
+                      if (inert) return;
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
                         rowClick(row.card);
@@ -663,12 +676,12 @@ export default function CardMultiPicker({
                       pr: 2,
                       pl: 2 + row.depth * 2,
                       py: 0.5,
-                      cursor: row.implied ? "default" : "pointer",
-                      opacity: row.implied ? 0.6 : 1,
+                      cursor: inert ? "default" : "pointer",
+                      opacity: inert ? 0.6 : 1,
                       borderBottom: "1px solid",
                       borderColor: "divider",
                       bgcolor: row.selected ? "action.selected" : "transparent",
-                      "&:hover": { bgcolor: row.implied ? undefined : "action.hover" },
+                      "&:hover": { bgcolor: inert ? undefined : "action.hover" },
                     }}
                   >
                     {isMulti && (
@@ -678,7 +691,7 @@ export default function CardMultiPicker({
                         // An implied row is already in scope; ticking it would
                         // add a root the dedupe immediately drops.
                         indeterminate={row.implied}
-                        disabled={row.implied}
+                        disabled={inert}
                         tabIndex={-1}
                         inputProps={{ "aria-label": row.card.name }}
                         sx={{ p: 0.5 }}
@@ -710,6 +723,11 @@ export default function CardMultiPicker({
                         </Typography>
                       )}
                     </Box>
+                    {locked && lockedLabel && (
+                      <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+                        {lockedLabel}
+                      </Typography>
+                    )}
                     {row.implied ? (
                       <Typography variant="caption" color="text.secondary">
                         {t("cardPicker.included")}
@@ -737,6 +755,10 @@ export default function CardMultiPicker({
         </Box>
       </DialogContent>
 
+      {isMulti && footer && (
+        <Box sx={{ borderTop: "1px solid", borderColor: "divider", px: 2, py: 0.5 }}>{footer}</Box>
+      )}
+
       {isMulti && (
         <DialogActions sx={{ borderTop: "1px solid", borderColor: "divider", px: 2, py: 1 }}>
           <Button size="small" onClick={() => setPicked(new Map())} disabled={picked.size === 0}>
@@ -745,7 +767,9 @@ export default function CardMultiPicker({
           <Box sx={{ flex: 1 }} />
           {showSelectAll && (
             <Button size="small" onClick={selectAllShown} disabled={rows.length === 0}>
-              {t("cardPicker.selectAllShown", { count: rows.length })}
+              {t("cardPicker.selectAllShown", {
+                count: rows.filter((row) => !isLocked(row.card.id)).length,
+              })}
             </Button>
           )}
           <Button size="small" onClick={onClose}>

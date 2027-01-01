@@ -925,8 +925,10 @@ def _make_cell(
         f"fontStyle=1;arcSize=12;shadow=1"
     )
     return (
-        f'<object label="{label}" cardId="{card_id}" cardType="{card_type}">'
-        f'<mxCell id="{cell_id}" vertex="1" parent="1" '
+        # The id belongs on the wrapper: DrawIO ignores one on the inner cell,
+        # renumbers the shape, and every line naming it disappears.
+        f'<object id="{cell_id}" label="{label}" cardId="{card_id}" cardType="{card_type}">'
+        f'<mxCell vertex="1" parent="1" '
         f'style="{style}">'
         f'<mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/>'
         f"</mxCell></object>"
@@ -991,10 +993,10 @@ DIAGRAM_DEFS: list[dict] = [
         "card_refs": [
             (CARD_SAP_S4, "Application", "#0f7eb5", 260, 40),
             (CARD_SF_SALES, "Application", "#0f7eb5", 40, 160),
-            (CARD_NEXACLOUD, "Application", "#0f7eb5", 480, 160),
+            (CARD_NEXACLOUD, "Application", "#0f7eb5", 580, 160),
             (CARD_KAFKA, "Application", "#0f7eb5", 260, 280),
-            (CARD_SAP_ARIBA, "Application", "#0f7eb5", 480, 280),
-            (CARD_AZURE_IOT, "Application", "#0f7eb5", 480, 40),
+            (CARD_SAP_ARIBA, "Application", "#0f7eb5", 580, 280),
+            (CARD_AZURE_IOT, "Application", "#0f7eb5", 580, 40),
         ],
         "edges": [
             ("e1", 0, 1, "SAP \u2194 SF"),
