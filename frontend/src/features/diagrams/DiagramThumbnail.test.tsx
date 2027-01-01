@@ -42,17 +42,21 @@ describe("diagramPreviewSvg", () => {
 });
 
 describe("DiagramThumbnail", () => {
-  let show: () => void = () => {};
+  let show: (...seen: boolean[]) => void = () => {};
+  const observed = vi.fn();
+  const disconnected = vi.fn();
   beforeEach(() => {
+    observed.mockReset();
+    disconnected.mockReset();
     vi.mocked(api.get).mockReset();
     vi.stubGlobal(
       "IntersectionObserver",
       class {
         constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
-          show = () => cb([{ isIntersecting: true }]);
+          show = (...seen) => cb((seen.length ? seen : [true]).map((isIntersecting) => ({ isIntersecting })));
         }
-        observe() {}
-        disconnect() {}
+        observe = observed;
+        disconnect = disconnected;
       },
     );
   });
@@ -72,6 +76,47 @@ describe("DiagramThumbnail", () => {
     act(() => show());
     expect((await screen.findByRole("img", { name: "Landscape" })).getAttribute("src")).toContain("CRM");
     expect(vi.mocked(api.get).mock.calls[0][0]).toBe("/diagrams/d1");
+  });
+
+  it("shows a thumbnail stored as plain SVG, whole and on white paper", () => {
+    render(<DiagramThumbnail diagram={{ ...diagram, thumbnail: '<svg id="x"/>' }} />);
+    const img = screen.getByRole("img", { name: "Landscape" });
+    expect(img).toHaveAttribute("src", `data:image/svg+xml;charset=utf-8,${encodeURIComponent('<svg id="x"/>')}`);
+    expect(img).toHaveStyle({ maxWidth: "100%", maxHeight: "100%" });
+    expect(img.parentElement).toHaveStyle({
+      backgroundColor: "rgb(255, 255, 255)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+    });
+    expect(observed).not.toHaveBeenCalled();
+  });
+
+  it("waits for a card that is out of view, and stops watching once it was seen", async () => {
+    vi.mocked(api.get).mockResolvedValue({ data: { xml: page(box("a", "CRM", 0)) } } as never);
+    render(<DiagramThumbnail diagram={diagram} />);
+    act(() => show(false));
+    expect(api.get).not.toHaveBeenCalled();
+    expect(disconnected).not.toHaveBeenCalled();
+    act(() => show(false, true));
+    expect(await screen.findByRole("img", { name: "Landscape" })).toBeInTheDocument();
+    expect(disconnected).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(api.get).mock.calls[0][1]).toEqual({ signal: expect.any(AbortSignal) });
+  });
+
+  it("stops watching when the card goes away", () => {
+    const { unmount } = render(<DiagramThumbnail diagram={diagram} />);
+    expect(observed).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(disconnected).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts watching when the stored thumbnail is gone", () => {
+    const { rerender } = render(<DiagramThumbnail diagram={{ ...diagram, thumbnail: "data:image/png;base64,AAA" }} />);
+    expect(observed).not.toHaveBeenCalled();
+    rerender(<DiagramThumbnail diagram={diagram} />);
+    expect(observed).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the icon when the file cannot be read", async () => {

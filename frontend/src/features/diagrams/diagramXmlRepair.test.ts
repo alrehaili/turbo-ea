@@ -38,6 +38,15 @@ describe("repairDiagramXml", () => {
     expect(ends(repairDiagramXml(xml))).toEqual(["App 1", "App 0"]);
   });
 
+  it("counts past nine when it looks for a renumbered card, and reads only the seed's own ids", () => {
+    const cards = savedCard("2", 0) + savedCard("12", 10);
+    expect(ends(repairDiagramXml(page(cards + line("c10", "c0"))))).toEqual(["App 10", "App 0"]);
+    for (const other of ["xc0", "c0x"]) {
+      const xml = page(cards + line(other, "2"));
+      expect(repairDiagramXml(xml)).toBe(xml);
+    }
+  });
+
   it("leaves a line end alone when the renumbered cell is missing or is a plain shape", () => {
     const shape = '<mxCell id="3" value="Note" vertex="1" parent="1"/>';
     for (const xml of [

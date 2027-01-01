@@ -162,6 +162,22 @@ describe("DiagramSyncPanel", () => {
     expect(screen.getByRole("button", { name: /Check updates/ })).toBeEnabled();
   });
 
+  it("explains what a sync changes, what it reads and what stays on the diagram", () => {
+    renderPanel();
+    const explanation = screen.getByTestId("sync-explanation");
+    expect(within(explanation).getAllByRole("term").map((el) => el.textContent)).toEqual([
+      "What sync changes in the Inventory",
+      "What it reads from the Inventory",
+      "What stays on the diagram",
+    ]);
+    const answers = within(explanation).getAllByRole("definition");
+    expect(answers).toHaveLength(3);
+    expect(answers[0]).toHaveTextContent(/nothing is sent until you confirm it/);
+    expect(answers[1]).toHaveTextContent(/waits here for you to accept it/);
+    expect(answers[2]).toHaveTextContent(/never changes or deletes it in the Inventory/);
+    for (const answer of answers) expect(answer).toHaveStyle({ display: "block" });
+  });
+
   it("counts every pending kind into Review and sync and fires the bulk callbacks", async () => {
     const { user, onSyncAll, onCheckUpdates, onClose } = renderPanel({
       pendingCards: [CARD],
