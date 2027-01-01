@@ -82,7 +82,7 @@ function currentPageName(frame: Frame): Promise<string> {
   );
 }
 
-/** How many overlays (the expand chevron, the collapse button) each card cell on screen carries. */
+/** How many overlays (the expand chevron or collapse button, and the Inventory badge) each card cell on screen carries. */
 function overlayCounts(frame: Frame): Promise<Record<string, number>> {
   return frame.evaluate(() => {
     type Cell = { id: string; edge?: boolean; value?: { getAttribute?: (k: string) => string | null } };
@@ -181,8 +181,8 @@ test.describe("diagram editor pages", () => {
     );
     expect(two.edges).toEqual([{ cellId: "two-edge", relationId: r2.id }]);
     await expect(deletePrompt(page)).toBeHidden();
-    // The expand chevron is hung on the cards of the page now on screen.
-    await expect.poll(() => overlayCounts(frame)).toEqual({ "two-src": 1, "two-tgt": 1 });
+    // The expand chevron and the Inventory badge are hung on the cards of the page now on screen.
+    await expect.poll(() => overlayCounts(frame)).toEqual({ "two-src": 2, "two-tgt": 2 });
 
     // Saving while the second page is on screen stores both pages linked.
     const saved = page.waitForResponse(
@@ -217,7 +217,7 @@ test.describe("diagram editor pages", () => {
     );
     expect(one.edges).toEqual([{ cellId: "one-edge", relationId: r1.id }]);
     await expect(deletePrompt(page)).toBeHidden();
-    await expect.poll(() => overlayCounts(frame)).toEqual({ "one-src": 1, "one-tgt": 1 });
+    await expect.poll(() => overlayCounts(frame)).toEqual({ "one-src": 2, "one-tgt": 2 });
   });
 
   test("deleting a synced edge after a page switch still asks before deleting the relation", async ({ page }) => {

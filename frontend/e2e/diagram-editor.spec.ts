@@ -211,6 +211,10 @@ test.describe("diagram editor", () => {
       { timeout: 30_000 },
     );
     await page.getByRole("button", { name: t("diagrams:sync.pushToInventory") }).first().click();
+    // Nothing is sent before the preview is confirmed.
+    const preview = page.getByRole("dialog", { name: t("diagrams:syncPreview.title") });
+    await expect(preview.getByTestId("sync-preview-createCard")).toContainText(name);
+    await preview.getByRole("button", { name: t("diagrams:syncPreview.confirm", { count: 1 }) }).click();
     const response = await created;
     expect(response.ok(), `POST /cards answered ${response.status()}`).toBeTruthy();
     const card = (await response.json()) as { id: string; name: string; description: string | null };

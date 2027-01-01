@@ -288,7 +288,11 @@ describe("DiagramEditor version history", () => {
       editor: { modified: false },
     };
     // Opening the sync panel scans the canvas: one card waits to be synced.
-    fireEvent.click(screen.getByLabelText("Synchronise diagram with inventory").querySelector("button")!);
+    fireEvent.click(
+      screen
+        .getByLabelText("Review what this diagram would change in the Inventory, and what changed there")
+        .querySelector("button")!,
+    );
     expect(await screen.findByLabelText("1 unsynced change — click to review")).toBeInTheDocument();
 
     const dialog = await openVersionsFromMenu();

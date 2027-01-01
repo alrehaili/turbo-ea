@@ -248,7 +248,9 @@ describe("DiagramEditor pages", () => {
     await act(async () => {
       vi.advanceTimersByTime(1000);
     });
-    expect(screen.getByLabelText("Synchronise diagram with inventory")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Review what this diagram would change in the Inventory, and what changed there"),
+    ).toBeInTheDocument();
 
     // Page two holds a card that is not in the inventory yet.
     vi.mocked(shapes.scanDiagramItems).mockReturnValue({
